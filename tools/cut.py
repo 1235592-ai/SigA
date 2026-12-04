@@ -35,16 +35,31 @@ def boxes_of(bg, min_size=70, merge=5):
         cur.append(b)
     return res + sorted(cur), lab
 
-def cut(src, bg, lab, box, f, colors):
+def cut(src, bg, lab, box, f, colors, mesh=False):
+    """box = (x0, y0, x1, y1, 덩어리 번호 또는 None). mesh=True 는 철망처럼 구멍이 촘촘한 물건용."""
     x0, y0, x1, y1, idx = box
-    c = src.crop((x0, y0, x1, y1)); m = bg[y0:y1, x0:x1] | (lab[y0:y1, x0:x1] != idx)
+    c = src.crop((x0, y0, x1, y1)); m = bg[y0:y1, x0:x1].copy()
+    if idx is not None and lab is not None: m |= (lab[y0:y1, x0:x1] != idx)
     w, h = c.size; nw, nh = max(1, round(w / f)), max(1, round(h / f))
     cov = np.array(Image.fromarray((~m * 255).astype('uint8')).resize((nw, nh), Image.BOX))
+    out = np.zeros((nh + 2, nw + 2, 4), 'uint8')
+    S = np.zeros((nh + 2, nw + 2), bool); E = np.zeros_like(S)
+    if mesh:
+        # 배경을 뺀 색만 평균 내고, 절반 가까이 덮인 칸을 살린다. 안쪽 구멍은 비워 둔다
+        arr = np.array(c).astype(float) * (~m)[:, :, None]
+        num = np.array([np.array(Image.fromarray(arr[:, :, k]).resize((nw, nh), Image.BOX)) for k in range(3)])
+        den = np.maximum(cov / 255.0, 1e-3)
+        rgb = np.clip(num / den, 0, 255).transpose(1, 2, 0).astype('uint8')
+        q = np.array(Image.fromarray(rgb).quantize(colors, dither=Image.NONE).convert('RGBA'))
+        out[1:-1, 1:-1] = q; S[1:-1, 1:-1] = cov >= 105
+        out[~S] = 0
+        sil = ndimage.binary_fill_holes(ndimage.binary_closing(S, iterations=2) | S)
+        ring = ndimage.binary_dilation(S, structure=[[0, 1, 0], [1, 1, 1], [0, 1, 0]]) & ~S & ~sil
+        out[ring] = OUTLINE
+        return Image.fromarray(out)
     q = np.array(c.resize((nw, nh), Image.BOX).quantize(colors, dither=Image.NONE).convert('RGBA'))
     solid = cov >= 250; edge = (cov >= 90) & ~solid
-    out = np.zeros((nh + 2, nw + 2, 4), 'uint8'); out[1:-1, 1:-1] = q
-    S = np.zeros((nh + 2, nw + 2), bool); S[1:-1, 1:-1] = solid
-    E = np.zeros_like(S); E[1:-1, 1:-1] = edge
+    out[1:-1, 1:-1] = q; S[1:-1, 1:-1] = solid; E[1:-1, 1:-1] = edge
     out[~S] = 0; out[E] = OUTLINE
     ring = ndimage.binary_dilation(S, structure=[[0, 1, 0], [1, 1, 1], [0, 1, 0]]) & ~S & ~E
     out[ring] = OUTLINE
