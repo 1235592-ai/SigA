@@ -52,3 +52,5 @@ https://game-icons.net 의 아이콘이다. CC BY 3.0 (https://creativecommons.o
 | dir | poison-bottle → poison | lorc |
 
 글꼴: Galmuri11 Bold (https://github.com/quiple/galmuri), SIL OFL 1.1. `assets/fonts/OFL.md`
+
+방향 선 아이콘 여섯 개(flame, wind, droplet, leaf, mountain, skull): Lucide (https://lucide.dev), ISC License. `js/data.js`에 들어 있다.

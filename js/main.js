@@ -71,12 +71,12 @@ function pixIcon(path, color) {
   x.putImageData(o, 0, 0); return IC[key] = c.toDataURL();
 }
 const ic = (path, color, px) => `<img class="px" src="${pixIcon(path, color)}" alt="" style="width:${px}px;height:${px}px">`;
-const dic = (i, px) => ic('dir/' + DIRS[i].k, DIRS[i].c, px);
+const dvec = (i, px) => `<svg viewBox="0 0 24 24" width="${px}" height="${px}" fill="none" stroke="${DIRS[i].c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none">${DVEC[DIRS[i].k]}</svg>`;
 const sic = (id, px) => ic('misc/plant-seed', DIRS[ITEMS[id].d].c, px);
 const iic = (id, px) => ic(ITEMS[id].ic, DIRS[ITEMS[id].d].c, px);
 const pic = (p, px) => ic('potion/' + BOTTLE[p.t], DIRS[p.m].c, px);
 const K = '<i class="k a"></i><i class="k b"></i><i class="k c"></i><i class="k d"></i>';
-const tag = (i, t) => `<span class="tag" style="color:${DIRS[i].c}" aria-label="${DIRS[i].n} ${t}">${dic(i, 20)}${t}</span>`;
+const tag = (i, t) => `<span class="tag" style="color:${DIRS[i].c}" aria-label="${DIRS[i].n} ${t}">${dvec(i, 14)}${t}</span>`;
 const ttl = t => `<div class="ttl">${t}<button class="x" data-a="close" aria-label="닫기">✕</button></div>`;
 function itags(id) {
   const it = ITEMS[id];
@@ -188,7 +188,7 @@ function scan(c, back) {
 
 // ---------- 솥
 function hexSVG(net) {
-  const X = 195, Y = 66, R = 50, sc = Math.max(10, ...net);
+  const X = 195, Y = 72, R = 46, sc = Math.max(10, ...net);
   const pt = (r, i) => { const a = (-90 + 60 * i) * Math.PI / 180; return [X + r * Math.cos(a), Y + r * Math.sin(a)]; };
   const poly = f => [0, 1, 2, 3, 4, 5].map(i => pt(f(i), i).map(n => n.toFixed(1)).join(',')).join(' ');
   let s = `<circle cx="${X}" cy="${Y}" r="${R + 10}" fill="rgba(8,14,26,.74)"/><circle class="ring" cx="${X}" cy="${Y}" r="${R + 8}" fill="none" stroke="#6ea8ff" stroke-width="1.5" stroke-dasharray="2 7 14 7" opacity=".8"/>
@@ -197,11 +197,12 @@ function hexSVG(net) {
   for (let i = 0; i < 6; i++) { const [x, y] = pt(R, i); s += `<line x1="${X}" y1="${Y}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#34507a"/>`; }
   s += `<polygon points="${poly(i => Math.max(3, R * net[i] / sc))}" fill="rgba(110,170,255,.42)" stroke="#cfe2ff" stroke-width="2"/>`;
   for (let i = 0; i < 6; i++) {
-    let [x, y] = pt(R + 22, i); const dx = i === 0 || i === 3 ? 10 : i < 3 ? -8 : -24; if (i === 0) y += 22; if (i === 3) y -= 22;
-    s += `<image href="${pixIcon('dir/' + DIRS[i].k, DIRS[i].c)}" x="${(x + dx).toFixed(0)}" y="${(y - 10).toFixed(0)}" width="20" height="20" style="image-rendering:pixelated"><title>${DIRS[i].n}</title></image>
-<text x="${(x + dx + 22).toFixed(0)}" y="${(y + 5).toFixed(0)}" fill="${DIRS[i].c}" font-size="13" stroke="#060a12" stroke-width="3" paint-order="stroke">${net[i]}</text>`;
+    const [x, y] = pt(R + 12, i), t = '' + net[i], w = t.length * 7, mid = i === 0 || i === 3;
+    const ix = mid ? x - (14 + 3 + w) / 2 : x - 7, tx = mid ? ix + 17 : i < 3 ? x + 10 : x - 10;
+    s += `<g transform="translate(${ix.toFixed(1)},${(y - 7).toFixed(1)}) scale(${14 / 24})" fill="none" stroke="${DIRS[i].c}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><title>${DIRS[i].n}</title>${DVEC[DIRS[i].k]}</g>
+<text x="${tx.toFixed(1)}" y="${(y + 4.5).toFixed(1)}" text-anchor="${mid || i < 3 ? 'start' : 'end'}" fill="${DIRS[i].c}" font-size="12" stroke="#060a12" stroke-width="3" paint-order="stroke">${t}</text>`;
   }
-  return `<svg viewBox="0 0 390 140" role="img" aria-label="여섯 방향 그래프" shape-rendering="crispEdges">${s}</svg>`;
+  return `<svg viewBox="0 0 390 140" role="img" aria-label="여섯 방향 그래프">${s}</svg>`;
 }
 const left = id => (S.inv[id] || 0) - C.s.filter(x => x === id).length;
 function brew() {
@@ -236,10 +237,10 @@ const W = {
     const ids = Object.keys(ITEMS).filter(id => S.inv[id]);
     const bag = ids.map(id => `<button class="cell" data-a="put" data-x="${id}" aria-label="${ITEMS[id].n}">${id === sel ? K : ''}${iic(id, 40)}<b class="num">${left(id)}</b></button>`).join('');
     open('pot', `<div class="pot"><div class="wall"></div><div class="floor"></div><div class="dim"></div>
-<img src="assets/jinwi/1.png" alt="" style="left:calc(50% + 56px);top:150px;width:48px;height:57px">
-<img src="assets/objects/room/cauldron.png" alt="솥" style="left:calc(50% - 46px);top:120px;width:93px;height:90px;filter:hue-rotate(${hue}deg) saturate(${r.m < 0 ? .3 : 1.25})" ${fx ? 'class="shake"' : ''}>
+<img src="assets/jinwi/1.png" alt="" style="left:calc(50% + 56px);top:158px;width:48px;height:57px">
+<img src="assets/objects/room/cauldron.png" alt="솥" style="left:calc(50% - 46px);top:128px;width:93px;height:90px;filter:hue-rotate(${hue}deg) saturate(${r.m < 0 ? .3 : 1.25})" ${fx ? 'class="shake"' : ''}>
 ${fx && fx !== 'fail' ? `<div class="fly">${pic(fx, 40)}</div>` : ''}
-${C.s.length ? [-18, 0, 14].map((x, i) => `<span style="left:calc(50% + ${x}px);top:${126 - i % 2 * 4}px;background:${col};animation-delay:${i * .8}s"></span>`).join('') : ''}
+${C.s.length ? [-18, 0, 14].map((x, i) => `<span style="left:calc(50% + ${x}px);top:${134 - i % 2 * 4}px;background:${col};animation-delay:${i * .8}s"></span>`).join('') : ''}
 ${hexSVG(r.net)}</div>
 <div class="box gold">${K}<div style="display:flex;gap:8px;align-items:center"><div style="flex:1"><div class="sub" style="color:#c9a65a">이대로 달이면</div>${pv}</div>
 ${r.c && !S.known[r.c] ? `<button class="btn" data-a="scanpv" data-x="${r.c}">분석<br><span class="num" style="font-size:10px">MP ${COST.scan}</span></button>` : ''}</div></div>
@@ -326,7 +327,7 @@ ${dry && !S.up.water ? `<div class="line" style="color:#ff8f80"><span>물 안 �
 <div class="sub">저장 코드</div><textarea id="code" aria-label="저장 코드"></textarea>
 <div style="display:flex;gap:6px"><button class="btn" data-a="exp" style="flex:1">코드 만들기</button><button class="btn" data-a="imp" style="flex:1">코드로 불러오기</button></div>
 <button class="btn" data-a="reset" style="height:40px;color:#ff8f80;border-color:#a04a40">처음부터</button>
-<div style="font-size:11px;color:#8ba3c7;line-height:1.5">아이콘: Lorc, Delapouite 외 (game-icons.net, CC BY 3.0) · 글꼴: Galmuri (quiple, OFL)</div>`);
+<div style="font-size:11px;color:#8ba3c7;line-height:1.5">아이콘: Lorc, Delapouite 외 (game-icons.net, CC BY 3.0), Lucide (ISC) · 글꼴: Galmuri (quiple, OFL)</div>`);
   }
 };
 
@@ -566,7 +567,7 @@ pad.addEventListener('contextmenu', e => e.preventDefault());
 const KD = { ArrowDown: 0, ArrowLeft: 1, ArrowRight: 2, ArrowUp: 3 };
 addEventListener('keydown', e => { if (e.target.tagName === 'TEXTAREA') return; if (e.key in KD) { held = KD[e.key]; e.preventDefault(); } else if (e.key === 'z' || e.key === 'Enter' || e.key === ' ') press('a'); else if (e.key === 'x' || e.key === 'Escape') press('b'); });
 addEventListener('keyup', e => { if (e.key in KD && held === KD[e.key]) held = null; });
-const ICONS = [...new Set(Object.values(ITEMS).map(i => i.ic).concat(BOTTLE.slice(1).map(b => 'potion/' + b), DIRS.map(d => 'dir/' + d.k), ['misc/plant-seed']))];
+const ICONS = [...new Set(Object.values(ITEMS).map(i => i.ic).concat(BOTTLE.slice(1).map(b => 'potion/' + b), ['misc/plant-seed']))];
 const loadIcon = p => fetch('assets/icons/' + p + '.svg').then(r => r.text()).then(t => new Promise(r => {
   const i = new Image(); i.onload = () => { SVG[p] = i; r(); }; i.onerror = r;
   i.src = URL.createObjectURL(new Blob([t.replace('<svg ', '<svg width="256" height="256" ').replace(/currentColor/g, '#000')], { type: 'image/svg+xml' }));
