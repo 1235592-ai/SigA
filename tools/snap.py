@@ -1,0 +1,92 @@
+"""생성 그림을 도트 격자에 맞춰 선명하게 딴다. cut.py 는 평균을 내서 줄이기 때문에 색 경계가 번진다.
+쓰는 법: python3 tools/snap.py <그림> <내보낼 폴더> [도트 한 칸 크기 어림값]
+- 물건마다 그림 속 도트 격자(한 칸 크기와 시작 위치)를 찾는다: 색이 바뀌는 자리가 격자선에 가장 많이 걸리는 값
+- 칸마다 가운데 쪽에서 가장 많이 나온 색 하나로 그 칸을 칠한다. 섞인 색을 만들지 않는다
+- 배경이 절반 넘는 칸은 비운다. 외곽선을 따로 덧그리지 않는다
+- 글자 딱지 같은 작은 덩어리는 먼저 지운다
+"""
+import sys, os
+import numpy as np
+from PIL import Image
+from scipy import ndimage
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from cut import bg_mask, boxes_of
+
+def edges(rgb, axis):
+    d = np.abs(np.diff(rgb.astype(int), axis=axis)).sum(2) > 50
+    return d.sum(1 - axis).astype(float)          # 길이 n-1, i 와 i+1 사이 경계
+
+def fit(e, p0):
+    best = (-1, p0, 0.0)
+    for p in np.arange(p0 * .8, p0 * 1.3, .02):
+        for ph in np.arange(0, p, .5):
+            pos = np.round(np.arange(ph, len(e), p)).astype(int) - 1
+            pos = pos[(pos >= 0) & (pos < len(e))]
+            if len(pos) < 3: continue
+            s = (e[pos].sum() + .5 * e[np.clip(pos - 1, 0, len(e) - 1)].sum() + .5 * e[np.clip(pos + 1, 0, len(e) - 1)].sum()) / len(pos)
+            if s > best[0]: best = (s, p, ph)
+    return best[1], best[2]
+
+def guess_pitch(rgb):
+    runs = []
+    for row in rgb[::5].astype(int):
+        ch = np.flatnonzero(np.abs(np.diff(row, axis=0)).sum(1) > 60)
+        runs += [d for d in np.diff(ch) if 3 < d < 80]
+    if not runs: return 8.0
+    h = np.bincount(runs); p = h.argmax()
+    near = [r for r in runs if abs(r - p) <= 1]
+    return float(np.mean(near))
+
+def snap(src, bg, box, p0, lab=None, colors=40):
+    x0, y0, x1, y1, k = box
+    c = src.crop((x0, y0, x1, y1)); m = bg[y0:y1, x0:x1].copy()
+    if k is not None and lab is not None: m |= lab[y0:y1, x0:x1] != k
+    q = c.quantize(colors, dither=Image.NONE); pal = np.array(q.getpalette()[:colors * 3]).reshape(-1, 3)
+    idx = np.array(q).astype(int); idx[m] = colors                      # 배경은 따로 한 색
+    rgb = np.array(c).copy(); rgb[m] = (255, 0, 255)
+    px, fx = fit(edges(rgb, 1), p0); py, fy = fit(edges(rgb, 0), p0)
+    xs = np.arange(fx - px, idx.shape[1] + px, px); ys = np.arange(fy - py, idx.shape[0] + py, py)
+    out = np.zeros((len(ys) - 1, len(xs) - 1, 4), np.uint8)
+    for j in range(len(ys) - 1):
+        a, b = ys[j], ys[j + 1]; ya, yb = int(round(a + (b - a) * .2)), int(round(b - (b - a) * .2))
+        ya, yb = max(ya, 0), min(max(yb, ya + 1), idx.shape[0])
+        if ya >= idx.shape[0] or yb <= 0: continue
+        for i in range(len(xs) - 1):
+            a, b = xs[i], xs[i + 1]; xa, xb = int(round(a + (b - a) * .2)), int(round(b - (b - a) * .2))
+            xa, xb = max(xa, 0), min(max(xb, xa + 1), idx.shape[1])
+            if xa >= idx.shape[1] or xb <= 0: continue
+            cell = idx[ya:yb, xa:xb].ravel()
+            if cell.size == 0: continue
+            cnt = np.bincount(cell, minlength=colors + 1)
+            if cnt[colors] * 2 > cell.size: continue
+            v = cnt[:colors].argmax(); out[j, i, :3] = pal[v]; out[j, i, 3] = 255
+    op = out[..., 3] > 0
+    if not op.any(): return Image.fromarray(out), px, py
+    r = np.flatnonzero(op.any(1)); cc = np.flatnonzero(op.any(0))
+    return Image.fromarray(out[r[0]:r[-1] + 1, cc[0]:cc[-1] + 1]), px, py
+
+def clean(a, bg, maxh=26, maxw=60):
+    lab, n = ndimage.label(~bg)
+    c0 = np.median(np.concatenate([a[:6].reshape(-1, 3), a[-6:].reshape(-1, 3)]), 0)
+    for i, s in enumerate(ndimage.find_objects(lab)):
+        if s[0].stop - s[0].start <= maxh and s[1].stop - s[1].start <= maxw:
+            sub = a[s]; sub[lab[s] == i + 1] = c0
+    return a
+
+def main(path, outdir, p0=None, drop_small=True):
+    src = Image.open(path).convert('RGB'); a = np.array(src).astype(int)
+    scale = max(1, round(max(a.shape[:2]) / 1500))                       # 큰 그림은 덩어리 기준을 키운다
+    bg = bg_mask(a)
+    if drop_small:
+        a = clean(a, bg, 26 * scale, 60 * scale); src = Image.fromarray(a.astype(np.uint8)); bg = bg_mask(a)
+    boxes, lab = boxes_of(bg, min_size=70 * scale)
+    if p0 is None:
+        p0 = guess_pitch(np.array(src))
+    os.makedirs(outdir, exist_ok=True); stem = os.path.splitext(os.path.basename(path))[0]
+    print('pitch guess %.2f' % p0)
+    for k, b in enumerate(boxes):
+        im, px, py = snap(src, bg, b, p0, lab)
+        im.save(os.path.join(outdir, '%s-%02d.png' % (stem, k))); print(k, im.size, 'pitch %.2f %.2f' % (px, py))
+
+if __name__ == '__main__':
+    main(sys.argv[1], sys.argv[2], float(sys.argv[3]) if len(sys.argv) > 3 else None)
