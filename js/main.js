@@ -95,7 +95,17 @@ let tt;
 function say(t) { if (performance.now() - sndT > 150) SND.note(); const e = $('#toast'); e.innerHTML = t; e.style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => e.style.display = 'none', 2600); }
 function open(name, html, solid) { win = name; $('#mm').classList.remove('on'); const e = $('#win'); e.className = solid ? 'solid' : ''; e.innerHTML = `<div class="wbody">${html}</div><button class="wclose" data-a="close">닫기</button>`; e.style.display = 'flex'; held = null;
   if (!(history.state && history.state.w)) history.pushState({ w: 1 }, ''); }
-function close() { win = null; sel = null; $('#win').style.display = 'none'; hud(); save(); setTimeout(() => { if (!win && history.state && history.state.w) history.back(); }, 0); }
+function close() { win = null; sel = null; $('#mm').style.display = ''; $('#win').style.display = 'none'; hud(); save(); setTimeout(() => { if (!win && history.state && history.state.w) history.back(); }, 0); }
+// 대화 화면: 장면을 가라앉히고 그 위에 스탠딩을 세운다. 그림은 assets/stand (한 칸이 화면 1픽셀). STAND 에 없는 사람은 스탠딩 없이 대사만 뜬다
+const STAND = { daniel: '박다니엘', geiz: '가이츠', theo: '테오도르', jaun: '허자운', sosia: '소시아' };
+let talkS = null;
+function talk(who, name, lines) { talkS = { who, name, q: lines.slice() }; win = 'talk'; $('#mm').classList.remove('on'); $('#mm').style.display = 'none'; held = null; if (!(history.state && history.state.w)) history.pushState({ w: 1 }, ''); talkNext(); }
+function talkNext() {
+  if (!talkS || !talkS.q.length) { talkS = null; return close(); }
+  const e = $('#win'); e.className = 'talk';
+  e.innerHTML = `<div class="tstage">${STAND[talkS.who] ? `<img class="px" src="assets/stand/${talkS.who}.png" alt="">` : ''}</div><button class="tbox" data-a="talknext"><b class="tname">${talkS.name}</b><span>${talkS.q.shift()}</span><i class="tnext">▼</i></button>`;
+  e.style.display = 'flex';
+}
 // 휴대폰 뒤로가기로 창 닫기
 addEventListener('popstate', () => { if (win) { SND.tap(); close(); } });
 
@@ -388,6 +398,7 @@ function settle() {
 
 // ---------- 단추
 const A = {
+  talknext() { talkNext(); },
   mm() { const e = $('#mm'), on = e.classList.toggle('on'); e.firstChild.setAttribute('aria-expanded', on); },
   mute() { S.mute = S.mute ? 0 : 1; save(); W.menu(); },
   travel(sc) { close(); const e = sc === 'yard' ? [5, 10, 3] : PLACES[sc].enter; go(sc, e[0], e[1], e[2]); },
@@ -583,6 +594,7 @@ function step(d) {
   anim = { fx: S.px, fy: S.py, t0: performance.now() }; S.px = nx; S.py = ny; stepN++;
 }
 function press(k) {
+  if (win === 'talk') { SND.tap(); if (k === 'b') { talkS = null; close(); } else talkNext(); return; }
   if (win) { if (k === 'b') { SND.tap(); close(); } return; }
   const a = SC[S.scene].act(S.px + DX[S.dir], S.py + DY[S.dir], k); if (a) { SND.act(); a[1](); }
 }
@@ -609,6 +621,7 @@ function frame() {
   const h = a && a[0] ? `A: ${a[0]}` + (S.scene === 'farm' && plotAt(S.px + DX[S.dir], S.py + DY[S.dir]) >= 0 ? ' · B: 살피기' : '') : ({ yard: '집 앞 · 왼쪽 길은 밭 · 대문 밖은 상점가', room: '공방', farm: '밭 · 오른쪽 길은 집' }[S.scene] || PLACES[S.scene].name);
   if (h !== lastHint) $('#hint').textContent = lastHint = h;
   requestAnimationFrame(frame);
+  const st = new URLSearchParams(location.search).get('st'); if (st && STAND[st]) talk(st, STAND[st], ['(임시 대사) 대화 화면 시안이다. 누르면 다음으로 넘어간다.', '(임시 대사) 두 번째 줄.']);   // 확인용: ?st=사람
 }
 
 // ---------- 도트 단추
@@ -678,5 +691,6 @@ Promise.all(ICONS.map(loadIcon).concat(FILES.concat(PLFILES).map(p => new Promis
   const q = new URLSearchParams(location.search).get('sc'); if (q && SC[q]) { const e = PLACES[q] ? PLACES[q].enter : [5, 8, 0]; S.scene = q; S.px = e[0]; S.py = e[1]; S.dir = e[2]; }   // 확인용: ?sc=장면
   if (!SC[S.scene]) { S.scene = 'room'; S.px = 5; S.py = 8; }
   requestAnimationFrame(frame);
+  const st = new URLSearchParams(location.search).get('st'); if (st && STAND[st]) talk(st, STAND[st], ['(임시 대사) 대화 화면 시안이다. 누르면 다음으로 넘어간다.', '(임시 대사) 두 번째 줄.']);   // 확인용: ?st=사람
   if (S.day === 1 && !Object.keys(S.pot).length && !S.seen.wflower) say('공방이다. 솥 앞에서 A를 누르면 달인다. 침대에서 자면 하루가 넘어간다.');
 });

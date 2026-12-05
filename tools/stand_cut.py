@@ -1,0 +1,31 @@
+"""스탠딩 그림의 배경을 투명하게 딴다. 바깥과 이어진 배경색은 전부 배경.
+갇힌 배경색 덩어리는 눈으로 보고 정한 번호(BGIDS)와 크기 기준(MINBG)만 배경으로 하고, 나머지(눈 흰자, 이, 렌즈 반사, 소매 끝)는 남긴다.
+쓰는 법: python3 tools/stand_cut.py   (저장소 맨 위에서. assets/stand 에 쓴다)
+배경 바로 옆(2칸 안)에 붙은 작은 점은 배경으로 친다."""
+import numpy as np, sys
+from PIL import Image
+from scipy import ndimage
+import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from stand_an import native, bgmask, BG
+BGIDS={'daniel':[4,8,6,5,11],'geiz':[58,60,74,73],'theo':[7,9],'jaun':[],'sosia':[3,14,15]}
+MINBG={'jaun':5}
+out=sys.argv[1] if len(sys.argv)>1 else 'assets/stand'
+for n in BG:
+    c=native(n); m=bgmask(n,c); lab,k=ndimage.label(m)
+    border=set(lab[0].tolist())|set(lab[-1].tolist())|set(lab[:,0].tolist())|set(lab[:,-1].tolist()); border.discard(0)
+    sizes=ndimage.sum(m,lab,range(1,k+1))
+    bg=np.isin(lab,list(border)+BGIDS[n])
+    if n in MINBG: bg|=np.isin(lab,[i for i in range(1,k+1) if sizes[i-1]>=MINBG[n]])
+    for _ in range(3):
+        near=ndimage.binary_dilation(bg,iterations=2)
+        add=[i for i in range(1,k+1) if sizes[i-1]<=6 and (near&(lab==i)).any() and not bg[lab==i].all()]
+        if not add: break
+        bg|=np.isin(lab,add)
+    lt=(c.min(2)>200)&~bg; l2,k2=ndimage.label(lt,structure=np.ones((3,3))); s2=ndimage.sum(lt,l2,range(1,k2+1)); nb=ndimage.binary_dilation(bg)
+    fr=[i for i in range(1,k2+1) if s2[i-1]<=4 and (nb&(l2==i)).any()]
+    bg|=np.isin(l2,fr); print('   밝은 찌꺼기',len(fr))
+    kept=m&~bg
+    print(n,'배경',int(bg.sum()),'남긴 흰 칸',int(kept.sum()))
+    rgba=np.dstack([c,np.where(bg,0,255).astype(np.uint8)]); rgba[bg]=0
+    ys,xs=np.where(~bg); rgba=rgba[ys.min():ys.max()+1, xs.min():xs.max()+1]
+    Image.fromarray(rgba).save('%s/%s.png'%(out,n)); print('  ',rgba.shape[1],'x',rgba.shape[0])
