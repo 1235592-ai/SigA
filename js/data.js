@@ -1,27 +1,27 @@
 'use strict';
 // 고치기 쉬우라고 내용과 숫자를 여기 모았다. 이름은 임시다.
 const DIRS = [
-  { n: '불', e: '공격', c: '#ff8f80', hue: 5 },
-  { n: '바람', e: '향', c: '#86ead6', hue: 165 },
-  { n: '물', e: '치유', c: '#9cc0ff', hue: 215 },
-  { n: '식물', e: '생장', c: '#97e676', hue: 110 },
-  { n: '대지', e: '방어', c: '#d8b384', hue: 35 },
-  { n: '독', e: '환혹', c: '#eaa4f0', hue: 295 }
+  { k: 'fire', n: '불', e: '공격', c: '#ff8f80', hue: 5 },
+  { k: 'wind', n: '바람', e: '향', c: '#86ead6', hue: 165 },
+  { k: 'water', n: '물', e: '치유', c: '#9cc0ff', hue: 215 },
+  { k: 'plant', n: '식물', e: '생장', c: '#97e676', hue: 110 },
+  { k: 'earth', n: '대지', e: '방어', c: '#d8b384', hue: 35 },
+  { k: 'poison', n: '독', e: '환혹', c: '#eaa4f0', hue: 295 }
 ];
 // v: 불 바람 물 식물 대지 독. crop이 있으면 밭에 심을 수 있다. hs: [바꿀 색조 범위 시작, 끝, 더할 값]
 const ITEMS = {
-  fberry: { n: '불씨열매', d: 0, v: [3, 1, 0, 0, 0, 0], ic: 'fire/chili-pepper', crop: 'berry', g: 8 },
-  coal: { n: '숯가루', d: 0, v: [4, 0, 0, 0, 0, 1], ic: 'fire/coal-pile', g: 14 },
-  puff: { n: '솜털꽃', d: 1, v: [0, 3, 1, 0, 0, 0], ic: 'wind/dandelion-flower', crop: 'flower', hs: [180, 270, -55], g: 8 },
-  feather: { n: '깃털', d: 1, v: [1, 4, 0, 0, 0, 0], ic: 'wind/feather', g: 14 },
-  wflower: { n: '물방울꽃', d: 2, v: [0, 1, 3, 0, 0, 0], ic: 'water/lotus-flower', crop: 'flower', g: 8 },
-  pearl: { n: '진주조개', d: 2, v: [0, 0, 4, 1, 0, 0], ic: 'water/oyster-pearl', g: 14 },
-  pleaf: { n: '푸른잎', d: 3, v: [0, 0, 1, 3, 0, 0], ic: 'plant/herbs-bundle', crop: 'grass', g: 8 },
-  fern: { n: '고사리순', d: 3, v: [0, 0, 0, 4, 1, 0], ic: 'plant/fern', g: 14 },
-  eroot: { n: '굳은흙 뿌리', d: 4, v: [0, 0, 0, 1, 3, 0], ic: 'earth/plant-roots', crop: 'root', g: 8 },
-  ore: { n: '광석 조각', d: 4, v: [0, 0, 0, 0, 4, 1], ic: 'earth/ore', g: 14 },
-  shroom: { n: '얼룩버섯', d: 5, v: [0, 0, 0, 0, 1, 3], ic: 'poison/spotted-mushroom', crop: 'berry', hs: [330, 30, -75], g: 8 },
-  sting: { n: '전갈 꼬리', d: 5, v: [1, 0, 0, 0, 0, 4], ic: 'poison/scorpion-tail', g: 14 }
+  fberry: { n: '불씨열매', d: 0, v: [3, 1, 0, 0, 0, 0], ic: 'fire/chili-pepper', crop: 'berry', g: 12 },
+  coal: { n: '숯가루', d: 0, v: [4, 0, 0, 0, 0, 1], ic: 'fire/coal-pile', g: 16 },
+  puff: { n: '솜털꽃', d: 1, v: [0, 3, 1, 0, 0, 0], ic: 'wind/dandelion-flower', crop: 'flower', hs: [180, 270, -55], g: 12 },
+  feather: { n: '깃털', d: 1, v: [1, 4, 0, 0, 0, 0], ic: 'wind/feather', g: 16 },
+  wflower: { n: '물방울꽃', d: 2, v: [0, 1, 3, 0, 0, 0], ic: 'water/lotus-flower', crop: 'flower', g: 12 },
+  pearl: { n: '진주조개', d: 2, v: [0, 0, 4, 1, 0, 0], ic: 'water/oyster-pearl', g: 16 },
+  pleaf: { n: '푸른잎', d: 3, v: [0, 0, 1, 3, 0, 0], ic: 'plant/herbs-bundle', crop: 'grass', g: 12 },
+  fern: { n: '고사리순', d: 3, v: [0, 0, 0, 4, 1, 0], ic: 'plant/fern', g: 16 },
+  eroot: { n: '굳은흙 뿌리', d: 4, v: [0, 0, 0, 1, 3, 0], ic: 'earth/plant-roots', crop: 'root', g: 12 },
+  ore: { n: '광석 조각', d: 4, v: [0, 0, 0, 0, 4, 1], ic: 'earth/ore', g: 16 },
+  shroom: { n: '얼룩버섯', d: 5, v: [0, 0, 0, 0, 1, 3], ic: 'poison/spotted-mushroom', crop: 'berry', hs: [330, 30, -75], g: 12 },
+  sting: { n: '전갈 꼬리', d: 5, v: [1, 0, 0, 0, 0, 4], ic: 'poison/scorpion-tail', g: 16 }
 };
 const TIER = ['', '하급', '중급', '상급', '최상급'];
 const TH = [3, 6, 10, 15];           // 등급 문턱
@@ -44,11 +44,12 @@ const COMBO = {
 const GAIN = [0, 1, 2, 4, 7];        // 성장 계열이 올려 주는 양
 const MPBACK = [0, 10, 20, 35, 60];  // 마력 회복량
 const COST = { brew: 6, scan: 3 };
+const SEED = 3;   // 씨앗 한 알 값
+const YIELD = 3;  // 한 칸에서 나는 기본 개수
 const UPS = [
-  { k: 'p6', n: '밭 6칸', g: 150 },
-  { k: 'p8', n: '밭 8칸', g: 400, need: 'p6' },
-  { k: 'p12', n: '밭 12칸', g: 1000, need: 'p8' },
-  { k: 'multi', n: '한 번에 심고 물주기', g: 200, need: 'p6' },
+  { k: 'p8', n: '밭 8칸', g: 150 },
+  { k: 'p12', n: '밭 12칸', g: 600, need: 'p8' },
+  { k: 'multi', n: '한 번에 심고 물주기', g: 200 },
   { k: 'water', n: '물주기 자동', g: 500, need: 'multi' },
   { k: 'harv', n: '수확 자동', g: 800, need: 'water' },
   { k: 'plant', n: '심기 자동', g: 1200, need: 'harv' },

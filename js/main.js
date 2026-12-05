@@ -4,18 +4,18 @@ const cv = $('#cv'), cx = cv.getContext('2d');
 const DX = [0, -1, 1, 0], DY = [1, 0, 0, -1], KEY = 'siga1';
 const ri = n => Math.floor(Math.random() * n);
 const r1 = x => Math.round(x * 10) / 10;
-let S, IMG = {}, CR = {}, win = null, held = null, anim = null, C = { s: [] }, sel = null, lastHint = '';
+let S, IMG = {}, CR = {}, SVG = {}, IC = {}, win = null, held = null, anim = null, C = { s: [] }, sel = null, lastHint = '', stepN = 0, lastGold = null, AC;
 
 // ---------- 상태
 function fresh() {
   return {
-    v: 1, day: 1, gold: 60, mp: 30, max: 30, cp: 0, sk: 0, over: 0, inv: { wflower: 3, pleaf: 3 }, pot: {},
+    v: 1, day: 1, gold: 60, mp: 30, max: 30, cp: 0, sk: 0, over: 0, inv: { wflower: 2, pleaf: 2 }, seed: { wflower: 3, pleaf: 3 }, mute: 0, pot: {},
     plots: Array.from({ length: 12 }, () => ({ id: null, st: 0, wet: false, lv: 0, mul: 0 })),
     up: {}, known: {}, seen: {}, tol: { max: 0, cp: 0, sk: 0 }, drank: {}, boost: 0, list: [], req: [], dem: [1, 1, 1, 1, 1, 1],
     scene: 'room', px: 5, py: 8, dir: 0
   };
 }
-const nplot = () => S.up.p12 ? 12 : S.up.p8 ? 8 : S.up.p6 ? 6 : 4;
+const nplot = () => S.up.p12 ? 12 : S.up.p8 ? 8 : 6;
 const nslot = () => S.up.s4 ? 4 : S.up.s3 ? 3 : 2;
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
 function load() {
@@ -55,28 +55,66 @@ function mix(ids, eff) {
 }
 
 // ---------- 그림 조각
-const ic = (path, color, px) => `<i class="ic" style="width:${px}px;height:${px}px;color:${color};-webkit-mask-image:url(assets/icons/${path}.svg);mask-image:url(assets/icons/${path}.svg)"></i>`;
+function pixIcon(path, color) {
+  const key = path + color; if (IC[key]) return IC[key];
+  const im = SVG[path], N = 20, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d');
+  if (!im) return '';
+  x.drawImage(im, 1, 1, N - 2, N - 2);
+  const a = x.getImageData(0, 0, N, N).data, on = (i, j) => i >= 0 && j >= 0 && i < N && j < N && a[(j * N + i) * 4 + 3] > 96;
+  const o = x.createImageData(N, N), h = parseInt(color.slice(1), 16), R = h >> 16, G = h >> 8 & 255, B = h & 255;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const q = (j * N + i) * 4; let f = 0;
+    if (on(i, j)) f = !on(i, j - 1) || !on(i - 1, j) ? 1.25 : !on(i, j + 1) || !on(i + 1, j) ? .62 : 1;
+    else if (on(i - 1, j) || on(i + 1, j) || on(i, j - 1) || on(i, j + 1)) { o.data[q] = 6; o.data[q + 1] = 10; o.data[q + 2] = 18; o.data[q + 3] = 255; continue; }
+    if (f) { o.data[q] = Math.min(255, R * f); o.data[q + 1] = Math.min(255, G * f); o.data[q + 2] = Math.min(255, B * f); o.data[q + 3] = 255; }
+  }
+  x.putImageData(o, 0, 0); return IC[key] = c.toDataURL();
+}
+const ic = (path, color, px) => `<img class="px" src="${pixIcon(path, color)}" alt="" style="width:${px}px;height:${px}px">`;
+const dic = (i, px) => ic('dir/' + DIRS[i].k, DIRS[i].c, px);
+const sic = (id, px) => ic('misc/plant-seed', DIRS[ITEMS[id].d].c, px);
 const iic = (id, px) => ic(ITEMS[id].ic, DIRS[ITEMS[id].d].c, px);
 const pic = (p, px) => ic('potion/' + BOTTLE[p.t], DIRS[p.m].c, px);
 const K = '<i class="k a"></i><i class="k b"></i><i class="k c"></i><i class="k d"></i>';
-const tag = (i, t) => `<span class="tag" style="color:${DIRS[i].c};border-color:${DIRS[i].c}66">${DIRS[i].n} ${t}</span>`;
+const tag = (i, t) => `<span class="tag" style="color:${DIRS[i].c}" aria-label="${DIRS[i].n} ${t}">${dic(i, 20)}${t}</span>`;
 const ttl = t => `<div class="ttl">${t}<button class="x" data-a="close" aria-label="닫기">✕</button></div>`;
 function itags(id) {
   const it = ITEMS[id];
-  return it.v.map((x, i) => !x ? '' : i === it.d || S.seen[id] ? tag(i, x) : '<span class="tag unk" style="border-color:#7a6a30">? ?</span>').join(' ');
+  return it.v.map((x, i) => !x ? '' : i === it.d || S.seen[id] ? tag(i, x) : '<span class="tag unk" style="padding:1px 6px">? ?</span>').join(' ');
 }
 
 // ---------- 화면 위쪽, 알림
 function hud() {
   const on = Math.ceil(S.mp / S.max * 10);
   let seg = ''; for (let i = 0; i < 10; i++) seg += `<span class="${i < on ? 'on' : S.mp <= 0 ? 'low' : ''}"></span>`;
-  $('#hud').innerHTML = `<b class="num">${S.day}일차</b><span style="flex:1"></span><span class="coin"></span><span class="num" style="color:#ffd978">${S.gold}</span>
+  const pop = lastGold !== null && lastGold !== S.gold; if (pop) SND.coin(); lastGold = S.gold;
+  $('#hud').innerHTML = `<b class="num">${S.day}일차</b><span style="flex:1"></span><span class="coin"></span><span class="num${pop ? ' pop' : ''}" style="color:#ffd978">${S.gold}</span>
 <span class="sub" style="margin-left:6px">MP</span><span class="seg" role="img" aria-label="마력 ${Math.floor(S.max)} 중 ${Math.floor(S.mp)}">${seg}</span><span class="num">${Math.floor(S.mp)}<span style="color:#4d6f9f">/${Math.floor(S.max)}</span></span>`;
 }
 let tt;
 function say(t) { const e = $('#toast'); e.innerHTML = t; e.style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => e.style.display = 'none', 2600); }
 function open(name, html, solid) { win = name; $('#mm').classList.remove('on'); const e = $('#win'); e.className = solid ? 'solid' : ''; e.innerHTML = html; e.style.display = 'flex'; held = null; }
 function close() { win = null; sel = null; $('#win').style.display = 'none'; hud(); save(); }
+
+// ---------- 소리
+function beep(f, d, t, w, v) {
+  if (S.mute) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume();
+    const o = AC.createOscillator(), g = AC.createGain(), t0 = AC.currentTime + (w || 0);
+    o.type = t || 'square'; o.frequency.setValueAtTime(f, t0); g.gain.setValueAtTime(v || .05, t0); g.gain.exponentialRampToValueAtTime(.001, t0 + d);
+    o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0 + d);
+  } catch (e) { }
+}
+const SND = {
+  tap: () => beep(660, .04), put: () => beep(520, .06, 'triangle', 0, .12),
+  brew: () => [0, .07, .14, .21].forEach(w => beep(160 + ri(140), .09, 'sine', w, .18)),
+  done: () => { beep(660, .08, 'square', .3); beep(880, .08, 'square', .39); beep(1320, .16, 'square', .48); },
+  fail: () => beep(150, .3, 'sawtooth', .3, .07), coin: () => { beep(1320, .05); beep(1760, .12, 'square', .06); },
+  plant: () => beep(200, .09, 'triangle', 0, .18), water: () => [900, 700, 500].forEach((f, i) => beep(f, .06, 'sine', i * .05, .12)),
+  pick: () => { beep(520, .05, 'triangle', 0, .12); beep(780, .08, 'triangle', .06, .12); }, no: () => beep(140, .12, 'sawtooth', 0, .06),
+  sleep: () => [440, 330, 262].forEach((f, i) => beep(f, .25, 'triangle', i * .2, .12))
+};
 
 // ---------- 밭
 const plotAt = (x, y) => PLOTS.findIndex(p => p[0] === x && p[1] === y);
@@ -85,16 +123,16 @@ function harvest(i) {
   let out = [];
   (S.up.multi ? live() : [S.plots[i]]).forEach(p => {
     if (!p.id || p.st < 2) return;
-    const n = (2 + p.lv) * (1 + p.mul); give(S.inv, p.id, n); out.push(ITEMS[p.id].n + ' ' + n);
+    const n = (YIELD + p.lv) * (1 + p.mul); give(S.inv, p.id, n); out.push(ITEMS[p.id].n + ' ' + n);
     p.id = null; p.st = 0; p.wet = false; p.mul = 0;
   });
-  say('거뒀다: ' + out.join(', ')); save();
+  SND.pick(); say('거뒀다: ' + out.join(', ')); save();
 }
-function water(i) { (S.up.multi ? live() : [S.plots[i]]).forEach(p => { if (p.id) p.wet = true; }); say('물을 줬다.'); save(); }
+function water(i) { (S.up.multi ? live() : [S.plots[i]]).forEach(p => { if (p.id) p.wet = true; }); SND.water(); say('물을 줬다.'); save(); }
 function sow(i, id) {
   let n = 0;
-  (S.up.multi ? live() : [S.plots[i]]).forEach(p => { if (!p.id && S.inv[id]) { p.id = id; p.st = 0; p.wet = false; give(S.inv, id, -1); n++; } });
-  close(); say(`${ITEMS[id].n}을(를) ${n}칸에 심었다.`);
+  (S.up.multi ? live() : [S.plots[i]]).forEach(p => { if (!p.id && S.seed[id]) { p.id = id; p.st = 0; p.wet = false; give(S.seed, id, -1); n++; } });
+  close(); SND.plant(); say(`${ITEMS[id].n}을(를) ${n}칸에 심었다.`);
 }
 function plotFx(p, pl) {
   const f = [];
@@ -114,7 +152,7 @@ function spray(i, k) {
     else if (!was) out.push('흙에는 아무 일도 없다.');
     if (!was) out.push(`<b>${COMBO[p.c][0]}</b> — ${COMBO[p.c][1]}`);
   }
-  give(S.pot, k, -1); save(); W.plot(i); say(out.join(' '));
+  give(S.pot, k, -1); save(); SND.water(); W.plot(i); say(out.join(' '));
 }
 
 // ---------- 마시기, 분석
@@ -150,7 +188,7 @@ function scan(c, back) {
 
 // ---------- 솥
 function hexSVG(net) {
-  const X = 195, Y = 80, R = 56, sc = Math.max(10, ...net);
+  const X = 195, Y = 66, R = 50, sc = Math.max(10, ...net);
   const pt = (r, i) => { const a = (-90 + 60 * i) * Math.PI / 180; return [X + r * Math.cos(a), Y + r * Math.sin(a)]; };
   const poly = f => [0, 1, 2, 3, 4, 5].map(i => pt(f(i), i).map(n => n.toFixed(1)).join(',')).join(' ');
   let s = `<circle cx="${X}" cy="${Y}" r="${R + 10}" fill="rgba(8,14,26,.74)"/><circle class="ring" cx="${X}" cy="${Y}" r="${R + 8}" fill="none" stroke="#6ea8ff" stroke-width="1.5" stroke-dasharray="2 7 14 7" opacity=".8"/>
@@ -159,10 +197,11 @@ function hexSVG(net) {
   for (let i = 0; i < 6; i++) { const [x, y] = pt(R, i); s += `<line x1="${X}" y1="${Y}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#34507a"/>`; }
   s += `<polygon points="${poly(i => Math.max(3, R * net[i] / sc))}" fill="rgba(110,170,255,.42)" stroke="#cfe2ff" stroke-width="2"/>`;
   for (let i = 0; i < 6; i++) {
-    const [x, y] = pt(R + 14, i), a = i === 0 || i === 3 ? 'middle' : i < 3 ? 'start' : 'end';
-    s += `<text x="${x.toFixed(0)}" y="${(y + (i === 0 ? 0 : i === 3 ? 10 : 4)).toFixed(0)}" text-anchor="${a}" fill="${DIRS[i].c}" font-size="12" font-weight="700" stroke="#060a12" stroke-width="3" paint-order="stroke">${DIRS[i].n} ${net[i]}</text>`;
+    let [x, y] = pt(R + 22, i); const dx = i === 0 || i === 3 ? 10 : i < 3 ? -8 : -24; if (i === 0) y += 22; if (i === 3) y -= 22;
+    s += `<image href="${pixIcon('dir/' + DIRS[i].k, DIRS[i].c)}" x="${(x + dx).toFixed(0)}" y="${(y - 10).toFixed(0)}" width="20" height="20" style="image-rendering:pixelated"><title>${DIRS[i].n}</title></image>
+<text x="${(x + dx + 22).toFixed(0)}" y="${(y + 5).toFixed(0)}" fill="${DIRS[i].c}" font-size="13" stroke="#060a12" stroke-width="3" paint-order="stroke">${net[i]}</text>`;
   }
-  return `<svg viewBox="0 0 390 170" role="img" aria-label="여섯 방향 그래프">${s}</svg>`;
+  return `<svg viewBox="0 0 390 140" role="img" aria-label="여섯 방향 그래프" shape-rendering="crispEdges">${s}</svg>`;
 }
 const left = id => (S.inv[id] || 0) - C.s.filter(x => x === id).length;
 function brew() {
@@ -170,20 +209,20 @@ function brew() {
   const eff = spend(COST.brew), r = mix(C.s, eff);
   C.s.forEach(id => { give(S.inv, id, -1); S.seen[id] = 1; });
   S.sk = Math.round((S.sk + .2 * eff) * 100) / 100;
-  let m;
-  if (r.m < 0) m = '탁한 물이 됐다. 버렸다.';
+  let m, made = null; SND.brew();
+  if (r.m < 0) { m = '탁한 물이 됐다. 버렸다.'; SND.fail(); }
   else {
     if (S.boost) { S.boost--; r.t = Math.min(4, r.t + 1); if (r.c) r.ct = Math.min(4, r.ct + 1); }
     const n = Math.random() < Math.min(.4, .05 + S.sk * .005) ? 2 : 1;
-    give(S.pot, pk(r), n); m = `${pname(r)}${ctext(r)} ${n}병` + (n > 1 ? ' — 잘 됐다!' : '');
+    give(S.pot, pk(r), n); made = r; SND.done(); m = `${pname(r)}${ctext(r)} ${n}병` + (n > 1 ? ' — 잘 됐다!' : '');
   }
   const keep = []; C.s.forEach(id => { if ((S.inv[id] || 0) > keep.filter(x => x === id).length) keep.push(id); }); C.s = keep;
-  hud(); save(); W.pot(); say(m);
+  hud(); save(); W.pot(made || 'fail'); say(m);
 }
 
 // ---------- 창
 const W = {
-  pot() {
+  pot(fx) {
     const eff = effNow(COST.brew), r = mix(C.s, eff), ns = nslot();
     const hue = r.m < 0 ? 0 : DIRS[r.m].hue - 110, col = r.m < 0 ? '#9aa' : DIRS[r.m].c;
     let pv;
@@ -192,14 +231,15 @@ const W = {
     else pv = `<div style="font-size:17px;font-weight:700;color:#fff0c4">${pname(r)}${ctext(r)}</div>
 <div style="font-size:12px;color:#b9c6dc;margin-top:2px">${r.c ? (S.known[r.c] ? COMBO[r.c][1] : `${DIRS[+r.c[0]].n}과 ${DIRS[+r.c[1]].n}이 함께 문턱을 넘었다. 처음 보는 효과가 붙는다.`) : '한 방향으로만 올라갔다.'}${S.boost ? ' 솥의 기운으로 한 등급 오른다.' : ''}</div>`;
     let slots = '';
-    for (let i = 0; i < ns; i++) slots += C.s[i] ? `<button class="cell" data-a="out" data-x="${i}" style="border-color:#d5e6ff" aria-label="${ITEMS[C.s[i]].n} 빼기">${iic(C.s[i], 36)}</button>` : '<div class="cell" style="border-style:dashed"></div>';
+    for (let i = 0; i < ns; i++) slots += C.s[i] ? `<button class="cell" data-a="out" data-x="${i}" style="border-color:#d5e6ff" aria-label="${ITEMS[C.s[i]].n} 빼기">${iic(C.s[i], 40)}</button>` : '<div class="cell" style="border-style:dashed"></div>';
     if (ns < 4) slots += `<div class="cell" style="border-style:dashed;flex-direction:column;font-size:10px;color:#7f93b3"><span>잠김</span></div>`;
     const ids = Object.keys(ITEMS).filter(id => S.inv[id]);
-    const bag = ids.map(id => `<button class="cell" data-a="put" data-x="${id}" style="border-color:${DIRS[ITEMS[id].d].c}88" aria-label="${ITEMS[id].n}">${id === sel ? K : ''}${iic(id, 34)}<b class="num">${left(id)}</b></button>`).join('');
+    const bag = ids.map(id => `<button class="cell" data-a="put" data-x="${id}" aria-label="${ITEMS[id].n}">${id === sel ? K : ''}${iic(id, 40)}<b class="num">${left(id)}</b></button>`).join('');
     open('pot', `<div class="pot"><div class="wall"></div><div class="floor"></div><div class="dim"></div>
-<img src="assets/jinwi/1.png" alt="" style="left:calc(50% + 56px);top:160px;width:48px;height:57px">
-<img src="assets/objects/room/cauldron.png" alt="솥" style="left:calc(50% - 46px);top:130px;width:93px;height:90px;filter:hue-rotate(${hue}deg) saturate(${r.m < 0 ? .3 : 1.25})">
-${C.s.length ? [-18, 0, 14].map((x, i) => `<span style="left:calc(50% + ${x}px);top:${136 - i % 2 * 4}px;background:${col};animation-delay:${i * .8}s"></span>`).join('') : ''}
+<img src="assets/jinwi/1.png" alt="" style="left:calc(50% + 56px);top:150px;width:48px;height:57px">
+<img src="assets/objects/room/cauldron.png" alt="솥" style="left:calc(50% - 46px);top:120px;width:93px;height:90px;filter:hue-rotate(${hue}deg) saturate(${r.m < 0 ? .3 : 1.25})" ${fx ? 'class="shake"' : ''}>
+${fx && fx !== 'fail' ? `<div class="fly">${pic(fx, 40)}</div>` : ''}
+${C.s.length ? [-18, 0, 14].map((x, i) => `<span style="left:calc(50% + ${x}px);top:${126 - i % 2 * 4}px;background:${col};animation-delay:${i * .8}s"></span>`).join('') : ''}
 ${hexSVG(r.net)}</div>
 <div class="box gold">${K}<div style="display:flex;gap:8px;align-items:center"><div style="flex:1"><div class="sub" style="color:#c9a65a">이대로 달이면</div>${pv}</div>
 ${r.c && !S.known[r.c] ? `<button class="btn" data-a="scanpv" data-x="${r.c}">분석<br><span class="num" style="font-size:10px">MP ${COST.scan}</span></button>` : ''}</div></div>
@@ -207,17 +247,20 @@ ${r.c && !S.known[r.c] ? `<button class="btn" data-a="scanpv" data-x="${r.c}">�
 <div class="ttl">가방</div><div class="grid">${bag || '<div style="grid-column:1/-1;font-size:12px;color:#8ba3c7">재료가 없다. 밭에서 거두거나 마켓에서 산다.</div>'}</div>
 ${sel && ITEMS[sel] ? `<div class="row" style="border-left:3px solid ${DIRS[ITEMS[sel].d].c}"><div class="g"><b>${ITEMS[sel].n}</b></div>${itags(sel)}</div>` : ''}
 <div style="flex:1"></div>
-<button class="box gold big" data-a="brew" ${C.s.length ? '' : 'disabled'}>${K}달이기<small class="num">MP ${COST.brew} · 효율 ${Math.round(eff * 100)}%</small></button>`, true);
+<button class="box gold big stick" data-a="brew" ${C.s.length ? '' : 'disabled'}>${K}달이기<small class="num">MP ${COST.brew} · 효율 ${Math.round(eff * 100)}%</small></button>`, true);
   },
   bag(t) {
     t = t || 'm';
     const ids = Object.keys(ITEMS).filter(id => S.inv[id]), ps = Object.keys(S.pot);
     let g, d = '';
     if (t === 'm') {
-      g = ids.map(id => `<button class="cell" data-a="selm" data-x="${id}" style="border-color:${DIRS[ITEMS[id].d].c}88" aria-label="${ITEMS[id].n}">${id === sel ? K : ''}${iic(id, 34)}<b class="num">${S.inv[id]}</b></button>`).join('');
-      if (sel && ITEMS[sel]) d = `<div class="box"><b>${ITEMS[sel].n}</b> <span style="font-size:12px;color:#8ba3c7">${ITEMS[sel].crop ? '밭에 심을 수 있다' : '심을 수 없다'}</span><div style="margin-top:6px">${itags(sel)}</div></div>`;
+      g = ids.map(id => `<button class="cell" data-a="selm" data-x="${id}" aria-label="${ITEMS[id].n}">${id === sel ? K : ''}${iic(id, 40)}<b class="num">${S.inv[id]}</b></button>`).join('');
+      if (sel && ITEMS[sel]) d = `<div class="box"><b>${ITEMS[sel].n}</b> <span style="font-size:12px;color:#8ba3c7">${ITEMS[sel].crop ? '밭에서 난다' : '마켓에서만 구한다'}</span><div style="margin-top:6px">${itags(sel)}</div></div>`;
+    } else if (t === 's') {
+      g = Object.keys(S.seed).map(id => `<div class="cell" aria-label="${ITEMS[id].n} 씨앗">${sic(id, 40)}<b class="num">${S.seed[id]}</b></div>`).join('');
+      d = '<div class="sub">밭의 빈 칸 앞에서 A를 누르면 심는다</div>';
     } else {
-      g = ps.map(k => { const p = pp(k); return `<button class="cell" data-a="selp" data-x="${k}" style="border-color:${DIRS[p.m].c}88" aria-label="${pname(p)}">${k === sel ? K : ''}${pic(p, 34)}<b class="num">${S.pot[k]}</b>${p.c ? `<em>${S.known[p.c] ? '+' : '?'}</em>` : ''}</button>`; }).join('');
+      g = ps.map(k => { const p = pp(k); return `<button class="cell" data-a="selp" data-x="${k}" aria-label="${pname(p)}">${k === sel ? K : ''}${pic(p, 40)}<b class="num">${S.pot[k]}</b>${p.c ? `<em>${S.known[p.c] ? '+' : '?'}</em>` : ''}</button>`; }).join('');
       if (sel && S.pot[sel]) {
         const p = pp(sel);
         d = `<div class="box gold">${K}<div style="font-size:16px;font-weight:700;color:#fff0c4">${pname(p)}${ctext(p)}</div>
@@ -225,19 +268,19 @@ ${sel && ITEMS[sel] ? `<div class="row" style="border-left:3px solid ${DIRS[ITEM
 <div style="display:flex;gap:6px"><button class="btn y" data-a="drink" data-x="${sel}">마시기</button>${p.c && !S.known[p.c] ? `<button class="btn" data-a="scanbag" data-x="${p.c}">분석 MP ${COST.scan}</button>` : ''}</div></div>`;
       }
     }
-    open('bag', `${ttl('가방')}<div class="tabs"><button class="${t === 'm' ? 'on' : ''}" data-a="bag" data-x="m">재료</button><button class="${t === 'p' ? 'on' : ''}" data-a="bag" data-x="p">포션</button></div>
+    open('bag', `${ttl('가방')}<div class="tabs"><button class="${t === 'm' ? 'on' : ''}" data-a="bag" data-x="m">재료</button><button class="${t === 'p' ? 'on' : ''}" data-a="bag" data-x="p">포션</button><button class="${t === 's' ? 'on' : ''}" data-a="bag" data-x="s">씨앗</button></div>
 <div class="grid">${g || '<div style="grid-column:1/-1;font-size:12px;color:#8ba3c7">비어 있다.</div>'}</div>${d}`);
   },
   seed(i) {
-    const ids = Object.keys(ITEMS).filter(id => ITEMS[id].crop && S.inv[id]);
-    open('seed', `${ttl('심기')}${ids.length ? ids.map(id => `<button class="row" data-a="sow" data-x="${i},${id}" style="text-align:left;color:inherit">${iic(id, 28)}<span class="g">${ITEMS[id].n}<small>${S.inv[id]}개</small></span>${tag(ITEMS[id].d, ITEMS[id].v[ITEMS[id].d])}</button>`).join('') : '<div class="box">심을 것이 없다. 마켓의 사기에서 구한다.</div>'}
+    const ids = Object.keys(S.seed);
+    open('seed', `${ttl('심기')}${ids.length ? ids.map(id => `<button class="row" data-a="sow" data-x="${i},${id}" style="text-align:left;color:inherit">${sic(id, 30)}<span class="g">${ITEMS[id].n} 씨앗<small>${S.seed[id]}알</small></span>${tag(ITEMS[id].d, ITEMS[id].v[ITEMS[id].d])}</button>`).join('') : '<div class="box">씨앗이 없다. 마켓의 사기에서 구한다.</div>'}
 ${S.up.multi ? '<div class="sub">빈 칸에 한꺼번에 심는다</div>' : ''}`);
   },
   plot(i) {
     const pl = S.plots[i];
-    const rows = Object.keys(S.pot).map(k => { const p = pp(k), f = plotFx(p, pl); return f.length ? `<div class="row">${pic(p, 26)}<span class="g">${pname(p)}${ctext(p)}<small>${f.join(' · ')} · ${S.pot[k]}병</small></span><button class="btn y" data-a="spray" data-x="${i},${k}">뿌리기</button></div>` : ''; }).join('');
+    const rows = Object.keys(S.pot).map(k => { const p = pp(k), f = plotFx(p, pl); return f.length ? `<div class="row">${pic(p, 30)}<span class="g">${pname(p)}${ctext(p)}<small>${f.join(' · ')} · ${S.pot[k]}병</small></span><button class="btn y" data-a="spray" data-x="${i},${k}">뿌리기</button></div>` : ''; }).join('');
     open('plot', `${ttl('밭 살피기')}<div class="box"><div class="line"><span>심긴 것</span><b>${pl.id ? ITEMS[pl.id].n + (pl.st >= 2 ? ' · 다 자람' : pl.wet ? ' · 자라는 중' : ' · 물 필요') : '빈 칸'}</b></div>
-<div class="line"><span>칸 단계</span><b class="num">${pl.lv} / 4</b></div><div class="line"><span>한 번 거두면</span><b class="num">${(2 + pl.lv) * (1 + pl.mul)}개</b></div></div>
+<div class="line"><span>칸 단계</span><b class="num">${pl.lv} / 4</b></div><div class="line"><span>한 번 거두면</span><b class="num">${(YIELD + pl.lv) * (1 + pl.mul)}개</b></div></div>
 <div class="sub">뿌릴 수 있는 포션</div>${rows || '<div style="font-size:12px;color:#8ba3c7">지금 이 칸에 쓸 포션이 없다.</div>'}`);
   },
   market(t) {
@@ -246,15 +289,17 @@ ${S.up.multi ? '<div class="sub">빈 칸에 한꺼번에 심는다</div>' : ''}`
     let b = '';
     if (t === 's') {
       b = `<div class="sub">진열 ${S.list.length}/5 · 자고 나면 팔렸는지 나온다</div>` + S.list.map((o, i) => {
-        const p = pp(o.k); return `<div class="row">${pic(p, 26)}<span class="g">${pname(p)}${ctext(p)}<small>팔릴 확률 <b class="num" style="color:#97e676">${Math.round(prob(o) * 100)}%</b></small></span>
+        const p = pp(o.k); return `<div class="row">${pic(p, 30)}<span class="g">${pname(p)}${ctext(p)}<small>팔릴 확률 <b class="num" style="color:#97e676">${Math.round(prob(o) * 100)}%</b></small></span>
 <button class="btn" data-a="pr" data-x="${i},-1" style="min-width:34px" aria-label="값 내리기">−</button><b class="num" style="color:#ffd978;min-width:38px;text-align:center">${o.g}</b><button class="btn" data-a="pr" data-x="${i},1" style="min-width:34px" aria-label="값 올리기">+</button>
 <button class="btn" data-a="unlist" data-x="${i}" style="min-width:40px">내림</button></div>`;
-      }).join('') + '<div class="sub" style="margin-top:4px">가진 포션</div>' + (Object.keys(S.pot).map(k => { const p = pp(k); return `<div class="row">${pic(p, 26)}<span class="g">${pname(p)}${ctext(p)}<small>${S.pot[k]}병 · 기준 값 ${val(p)}</small></span><button class="btn y" data-a="list" data-x="${k}" ${S.list.length >= 5 ? 'disabled' : ''}>올리기</button></div>`; }).join('') || '<div style="font-size:12px;color:#8ba3c7">팔 포션이 없다.</div>');
+      }).join('') + '<div class="sub" style="margin-top:4px">가진 포션</div>' + (Object.keys(S.pot).map(k => { const p = pp(k); return `<div class="row">${pic(p, 30)}<span class="g">${pname(p)}${ctext(p)}<small>${S.pot[k]}병 · 기준 값 ${val(p)}</small></span><button class="btn y" data-a="list" data-x="${k}" ${S.list.length >= 5 ? 'disabled' : ''}>올리기</button></div>`; }).join('') || '<div style="font-size:12px;color:#8ba3c7">팔 포션이 없다.</div>');
     } else if (t === 'r') {
       b = S.req.map((q, i) => { const k = reqKey(q); return `<div class="row"><span class="g"><b>${q.nick}</b><small>${DIRS[q.d].e} 포션 ${TIER[q.t]} 이상 한 병</small></span><span class="coin"></span><b class="num" style="color:#ffd978">${q.g}</b><button class="btn y" data-a="req" data-x="${i}" ${k ? '' : 'disabled'}>납품</button></div>`; }).join('') || '<div class="box">오늘 의뢰는 다 끝냈다.</div>';
     } else if (t === 'b') {
-      b = Object.keys(ITEMS).map(id => `<div class="row">${iic(id, 26)}<span class="g">${ITEMS[id].n}<small>${ITEMS[id].crop ? '심을 수 있음' : '재료'} · 가진 것 ${S.inv[id] || 0}</small></span>${tag(ITEMS[id].d, ITEMS[id].v[ITEMS[id].d])}
-<button class="btn" data-a="buy" data-x="${id},1">${ITEMS[id].g}</button><button class="btn" data-a="buy" data-x="${id},5">×5</button></div>`).join('');
+      b = '<div class="sub">씨앗 · 심으면 이틀 뒤 ' + YIELD + '개</div>' + Object.keys(ITEMS).filter(id => ITEMS[id].crop).map(id => `<div class="row">${sic(id, 30)}<span class="g">${ITEMS[id].n} 씨앗<small>가진 것 ${S.seed[id] || 0}</small></span>
+<button class="btn y" data-a="buy" data-x="s,${id},1">${SEED}</button><button class="btn y" data-a="buy" data-x="s,${id},5">×5</button></div>`).join('')
+        + '<div class="sub" style="margin-top:4px">재료</div>' + Object.keys(ITEMS).map(id => `<div class="row">${iic(id, 30)}<span class="g">${ITEMS[id].n}<small>가진 것 ${S.inv[id] || 0}</small></span>${tag(ITEMS[id].d, ITEMS[id].v[ITEMS[id].d])}
+<button class="btn" data-a="buy" data-x="m,${id},1">${ITEMS[id].g}</button><button class="btn" data-a="buy" data-x="m,${id},5">×5</button></div>`).join('');
     } else {
       b = UPS.map(u => S.up[u.k] ? `<div class="row" style="opacity:.5"><span class="g">${u.n}</span>완료</div>` : u.need && !S.up[u.need] ? '' : `<div class="row"><span class="g">${u.n}</span><span class="coin"></span><b class="num" style="color:#ffd978">${u.g}</b><button class="btn y" data-a="up" data-x="${u.k}" ${S.gold < u.g ? 'disabled' : ''}>산다</button></div>`).join('');
     }
@@ -277,10 +322,11 @@ ${dry && !S.up.water ? `<div class="line" style="color:#ff8f80"><span>물 안 �
   },
   menu() {
     open('menu', `${ttl('설정')}<div class="box"><div class="line"><span>마력량</span><b class="num">${S.max}</b></div><div class="line"><span>전투력</span><b class="num">${S.cp}</b></div><div class="line"><span>기술력</span><b class="num">${S.sk}</b></div><div class="line"><span>솥 칸</span><b class="num">${nslot()}</b></div></div>
+<button class="btn" data-a="mute" style="height:40px">소리 ${S.mute ? '꺼짐' : '켜짐'}</button>
 <div class="sub">저장 코드</div><textarea id="code" aria-label="저장 코드"></textarea>
 <div style="display:flex;gap:6px"><button class="btn" data-a="exp" style="flex:1">코드 만들기</button><button class="btn" data-a="imp" style="flex:1">코드로 불러오기</button></div>
 <button class="btn" data-a="reset" style="height:40px;color:#ff8f80;border-color:#a04a40">처음부터</button>
-<div style="font-size:11px;color:#8ba3c7;line-height:1.5">아이콘: Lorc, Delapouite 외 (game-icons.net, CC BY 3.0)</div>`);
+<div style="font-size:11px;color:#8ba3c7;line-height:1.5">아이콘: Lorc, Delapouite 외 (game-icons.net, CC BY 3.0) · 글꼴: Galmuri (quiple, OFL)</div>`);
   }
 };
 
@@ -302,22 +348,23 @@ function settle() {
   });
   if (S.up.harv) live().forEach(p => {
     if (!p.id || p.st < 2) return;
-    const id = p.id, n = (2 + p.lv) * (1 + p.mul); give(S.inv, id, n); got.push(ITEMS[id].n + ' ' + n);
+    const id = p.id, n = (YIELD + p.lv) * (1 + p.mul); give(S.inv, id, n); got.push(ITEMS[id].n + ' ' + n);
     p.id = null; p.st = 0; p.mul = 0;
-    if (S.up.plant && S.inv[id]) { p.id = id; give(S.inv, id, -1); }
+    if (S.up.plant && S.seed[id]) { p.id = id; give(S.seed, id, -1); }
   });
   L.push(['밭', `${grew}칸 자람 · ${ripe}칸 다 자람`]);
   if (got.length) L.push(['거둔 것', got.join(', ')]);
   Object.keys(S.tol).forEach(k => { if (!S.drank[k]) S.tol[k] = Math.max(0, S.tol[k] - 1); });
-  S.drank = {}; S.gold += earn; S.day++; S.mp = S.max; S.over = 0; newDay(); save(); hud();
+  SND.sleep(); S.drank = {}; S.gold += earn; S.day++; S.mp = S.max; S.over = 0; newDay(); save(); hud();
   W.settle(L, earn);
 }
 
 // ---------- 단추
 const A = {
   mm() { const e = $('#mm'), on = e.classList.toggle('on'); e.firstChild.setAttribute('aria-expanded', on); },
+  mute() { S.mute = S.mute ? 0 : 1; save(); W.menu(); },
   close, bag: t => { if (!t) sel = null; W.bag(t); }, market: t => W.market(t), menu: () => W.menu(), brew, settle,
-  put(id) { sel = id; if (C.s.length < nslot() && left(id) > 0) C.s.push(id); W.pot(); },
+  put(id) { sel = id; if (C.s.length < nslot() && left(id) > 0) { C.s.push(id); SND.put(); } else SND.no(); W.pot(); },
   out(i) { C.s.splice(+i, 1); W.pot(); },
   scanpv: c => scan(c, W.pot), scanbag: c => scan(c, () => W.bag('p')),
   selm(id) { sel = id; W.bag('m'); }, selp(k) { sel = k; W.bag('p'); }, drink,
@@ -327,7 +374,7 @@ const A = {
   unlist(i) { const o = S.list.splice(+i, 1)[0]; give(S.pot, o.k, 1); save(); W.market('s'); },
   pr(x) { const [i, d] = x.split(',').map(Number), o = S.list[i]; o.g = Math.max(1, o.g + d * Math.max(1, Math.round(val(pp(o.k)) * .1))); save(); W.market('s'); },
   req(i) { const q = S.req[+i], k = reqKey(q); if (!k) return; give(S.pot, k, -1); S.gold += q.g; S.req.splice(+i, 1); hud(); save(); W.market('r'); say(`${q.nick}에게 넘겼다. +${q.g}`); },
-  buy(x) { const [id, n] = x.split(','), g = ITEMS[id].g * n; if (S.gold < g) return say('골드가 모자라다.'); S.gold -= g; give(S.inv, id, +n); hud(); save(); W.market('b'); },
+  buy(x) { const [k, id, n] = x.split(','), g = (k === 's' ? SEED : ITEMS[id].g) * n; if (S.gold < g) { SND.no(); return say('골드가 모자라다.'); } S.gold -= g; give(k === 's' ? S.seed : S.inv, id, +n); hud(); save(); W.market('b'); },
   up(k) { const u = UPS.find(u => u.k === k); if (S.gold < u.g) return; S.gold -= u.g; S.up[k] = 1; hud(); save(); W.market('u'); say(u.n + ' — 됐다.'); },
   exp() { const t = $('#code'); t.value = btoa(unescape(encodeURIComponent(JSON.stringify(S)))); t.select(); say('코드를 만들었다. 복사해 둔다.'); },
   imp() { try { S = Object.assign(fresh(), JSON.parse(decodeURIComponent(escape(atob($('#code').value.trim()))))); save(); close(); say('불러왔다.'); } catch (e) { say('코드가 맞지 않다.'); } },
@@ -441,7 +488,7 @@ function step(d) {
   if (e) return go(...e);
   if (nx < 0 || ny < 0 || nx > 11 || ny > 11) return;
   if (sc.solid(nx, ny)) return sc.auto(nx, ny);
-  anim = { fx: S.px, fy: S.py, t0: performance.now() }; S.px = nx; S.py = ny;
+  anim = { fx: S.px, fy: S.py, t0: performance.now() }; S.px = nx; S.py = ny; stepN++;
 }
 function press(k) {
   if (win) { if (k === 'b') close(); return; }
@@ -453,8 +500,14 @@ function frame() {
   if (!anim && !win && held !== null) step(held);
   const sc = SC[S.scene]; sc.bg();
   const k = anim ? Math.min(1, (now - anim.t0) / 110) : 1, x = anim ? anim.fx + (S.px - anim.fx) * k : S.px, y = anim ? anim.fy + (S.py - anim.fy) * k : S.py;
-  const j = IMG['jinwi/' + S.dir], L = sc.objs(); L.push([j, Math.round(x * 16 + 8 - j.width / 2), Math.round(y * 16 + 15)]);
-  L.sort((a, b) => a[2] - b[2]).forEach(([im, ox, b]) => im && cx.drawImage(im, ox, b - im.height));
+  const j = IMG['jinwi/' + S.dir], L = sc.objs(); L.push([j, Math.round(x * 16 + 8 - j.width / 2), Math.round(y * 16 + 15), 1]);
+  L.sort((a, b) => a[2] - b[2]).forEach(([im, ox, b, me]) => {
+    if (!im) return;
+    if (!me || !anim) return cx.drawImage(im, ox, b - im.height);
+    const up = k < .5 ? 1 : 0, sh = up * (stepN % 2 ? 1 : -1), h = im.height - 3;
+    cx.drawImage(im, 0, 0, im.width, h, ox, b - im.height - up, im.width, h);
+    cx.drawImage(im, 0, h, im.width, 3, ox + sh, b - 3, im.width, 3);
+  });
   const a = win ? null : sc.act(S.px + DX[S.dir], S.py + DY[S.dir], 'a');
   const h = a && a[0] ? `A: ${a[0]}` + (S.scene === 'farm' && plotAt(S.px + DX[S.dir], S.py + DY[S.dir]) >= 0 ? ' · B: 살피기' : '') : { yard: '집 앞 · 왼쪽 길은 밭', room: '공방', farm: '밭 · 오른쪽 길은 집' }[S.scene];
   if (h !== lastHint) $('#hint').textContent = lastHint = h;
@@ -462,7 +515,7 @@ function frame() {
 }
 
 // ---------- 도트 단추
-const WOOD = ['#1a1216', '#d9a066', '#b5793f', '#7a4a26'], GOLD = ['#1a1216', '#ffe08a', '#e6b043', '#a8701f'], STONE = ['#1a1216', '#aab4c2', '#7c8796', '#4c5563'];
+const NAVY = ['#05080f', '#5d82b5', '#22365a', '#121d33'], NAVA = ['#05080f', '#9cc4ff', '#345a96', '#1b2f52'];
 const GL = {
   A: ['..#..', '.#.#.', '#...#', '#...#', '#####', '#...#', '#...#'], B: ['####.', '#...#', '#...#', '####.', '#...#', '#...#', '####.'],
   3: ['...#...', '..###..', '.#####.', '#######'], 0: ['#######', '.#####.', '..###..', '...#...'],
@@ -489,9 +542,9 @@ function pix(w, h, round, P, g, gc, gs, down) {
 }
 function skin(e, w, h, round, P, g, gc, gs) { e.style.setProperty('--u', pix(w, h, round, P, g, gc, gs, 0)); e.style.setProperty('--d', pix(w, h, round, P, g, gc, gs, 1)); }
 function skins() {
-  document.querySelectorAll('.dpad .pb').forEach(e => skin(e, 15, 15, 0, WOOD, GL[e.dataset.d], '#fff0c4', 1));
-  skin($('.ab .a'), 24, 24, 1, GOLD, GL.A, '#3a2208', 2); skin($('.ab .b'), 15, 15, 1, STONE, GL.B, '#f4f6fa', 1);
-  document.querySelectorAll('#mm .pb').forEach(e => skin(e, 29, 20, 0, WOOD));
+  document.querySelectorAll('.dpad .pb').forEach(e => skin(e, 15, 15, 0, NAVY, GL[e.dataset.d], '#cfe2ff', 1));
+  skin($('.ab .a'), 26, 26, 1, NAVA, GL.A, '#e6f0ff', 2); skin($('.ab .b'), 13, 13, 1, NAVY, GL.B, '#9db4d6', 1);
+  document.querySelectorAll('#mm .pb').forEach(e => skin(e, 29, 20, 0, NAVY));
   const fit = () => { const w = Math.min(innerWidth, 420); $('#pad').style.setProperty('--c', innerHeight - w - 70 >= 196 && w >= 356 ? '60px' : '45px'); };
   fit(); addEventListener('resize', fit);
 }
@@ -504,7 +557,7 @@ const FILES = ['tiles/grass', 'tiles/path', 'tiles/wood', 'tiles/wall', 'tiles/s
   'objects/crops/sprout', 'objects/crops/berry-1', 'objects/crops/berry-2', 'objects/crops/flower-1', 'objects/crops/flower-2', 'objects/crops/grass-1', 'objects/crops/grass-2', 'objects/crops/root-1', 'objects/crops/root-2'];
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-a],[data-k]'); if (!b || b.disabled) return;
-  if (b.dataset.k) press(b.dataset.k); else A[b.dataset.a](b.dataset.x);
+  if (b.dataset.k) press(b.dataset.k); else { if (!/^(put|brew|buy|settle)$/.test(b.dataset.a)) SND.tap(); A[b.dataset.a](b.dataset.x); }
 });
 const pad = $('.dpad');
 pad.addEventListener('pointerdown', e => { const b = e.target.closest('[data-d]'); if (b) { held = +b.dataset.d; e.preventDefault(); } });
@@ -513,8 +566,13 @@ pad.addEventListener('contextmenu', e => e.preventDefault());
 const KD = { ArrowDown: 0, ArrowLeft: 1, ArrowRight: 2, ArrowUp: 3 };
 addEventListener('keydown', e => { if (e.target.tagName === 'TEXTAREA') return; if (e.key in KD) { held = KD[e.key]; e.preventDefault(); } else if (e.key === 'z' || e.key === 'Enter' || e.key === ' ') press('a'); else if (e.key === 'x' || e.key === 'Escape') press('b'); });
 addEventListener('keyup', e => { if (e.key in KD && held === KD[e.key]) held = null; });
-load(); hud();
-Promise.all(FILES.map(p => new Promise(r => { const i = new Image(); i.onload = () => { IMG[p.replace('objects/', 'objects/')] = i; r(); }; i.onerror = r; i.src = 'assets/' + p + '.png'; }))).then(() => {
-  cx.imageSmoothingEnabled = false; requestAnimationFrame(frame);
+const ICONS = [...new Set(Object.values(ITEMS).map(i => i.ic).concat(BOTTLE.slice(1).map(b => 'potion/' + b), DIRS.map(d => 'dir/' + d.k), ['misc/plant-seed']))];
+const loadIcon = p => fetch('assets/icons/' + p + '.svg').then(r => r.text()).then(t => new Promise(r => {
+  const i = new Image(); i.onload = () => { SVG[p] = i; r(); }; i.onerror = r;
+  i.src = URL.createObjectURL(new Blob([t.replace('<svg ', '<svg width="256" height="256" ').replace(/currentColor/g, '#000')], { type: 'image/svg+xml' }));
+})).catch(() => { });
+load();
+Promise.all(ICONS.map(loadIcon).concat(FILES.map(p => new Promise(r => { const i = new Image(); i.onload = () => { IMG[p.replace('objects/', 'objects/')] = i; r(); }; i.onerror = r; i.src = 'assets/' + p + '.png'; })))).then(() => {
+  cx.imageSmoothingEnabled = false; hud(); requestAnimationFrame(frame);
   if (S.day === 1 && !Object.keys(S.pot).length && !S.seen.wflower) say('공방이다. 솥 앞에서 A를 누르면 달인다. 침대에서 자면 하루가 넘어간다.');
 });
