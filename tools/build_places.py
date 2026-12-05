@@ -88,6 +88,10 @@ for sheet, items in SHEETS.items():
         im, px, py = snap.snap(src, bg, tuple(b), o.get('p', p0), lab, fixed='p' in o, bands=o.get('bands', ()), keep=.34)   # 가는 선 지키기(사용자가 표에서 고름)
         im = thin(im)
         z = np.array(im); mg = (z[..., 0] > 150) & (z[..., 2] > 150) & (z[..., 1] < 100); z[mg] = 0; im = Image.fromarray(z)   # 남은 자홍 얼룩
+        z = np.array(im)                                            # 가장자리에 한두 점만 삐져나온 줄은 잘라 낸다
+        while z.shape[0] > 4 and (z[-1, :, 3] > 0).sum() < 3: z = z[:-1]
+        while z.shape[0] > 4 and (z[0, :, 3] > 0).sum() < 2: z = z[1:]
+        im = Image.fromarray(z)
         got[name] = im; print('%-14s %-16s %3dx%-3d 칸 %.1f' % (sheet, name, im.width, im.height, px))
 
 # 색 맞추기와 변형
