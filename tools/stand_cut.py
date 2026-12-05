@@ -9,6 +9,8 @@ import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from stand_an import native, bgmask, BG
 BGIDS={'daniel':[4,8,6,5,11],'geiz':[58,60,74,73],'theo':[7,9],'jaun':[],'sosia':[3,14,15]}
 MINBG={'jaun':5}
+# 머리카락 색들, 손대지 않을 얼굴 상자(원래 도트 좌표), 눌러 칠할 색
+HAIRFIX={'jaun':([(90,54,38),(12,7,6),(106,64,44),(72,43,30),(53,32,22),(33,20,14),(132,80,55)],(92,40,166,122),(12,7,6))}
 out=sys.argv[1] if len(sys.argv)>1 else 'assets/stand'
 for n in BG:
     c=native(n); m=bgmask(n,c); lab,k=ndimage.label(m)
@@ -26,6 +28,14 @@ for n in BG:
     bg|=np.isin(l2,fr); print('   밝은 찌꺼기',len(fr))
     kept=m&~bg
     print(n,'배경',int(bg.sum()),'남긴 흰 칸',int(kept.sum()))
+    if n in HAIRFIX:                                                  # 머리카락 가장자리에 붙은 밝은 점을 선 색으로 눌러 버린다(사용자 지시)
+        hair,(fx0,fy0,fx1,fy1),ink=HAIRFIX[n]
+        ish=np.zeros(bg.shape,bool)
+        for col in hair: ish|=(np.abs(c.astype(int)-np.array(col)).sum(2)<=3)
+        oth=~bg&~ish; l3,k3=ndimage.label(oth,structure=np.ones((3,3))); s3=ndimage.sum(oth,l3,range(1,k3+1)); nb=ndimage.binary_dilation(bg,iterations=3)
+        yy,xx=np.mgrid[:bg.shape[0],:bg.shape[1]]; face=(xx>=fx0)&(xx<fx1)&(yy>=fy0)&(yy<fy1)
+        fix=[i for i in range(1,k3+1) if s3[i-1]<=12 and (nb&(l3==i)).any() and not (face&(l3==i)).any()]
+        sel=np.isin(l3,fix)|(m&~bg); c[sel]=ink; print('   머리카락 밝은 점',int(sel.sum()),'칸')
     rgba=np.dstack([c,np.where(bg,0,255).astype(np.uint8)]); rgba[bg]=0
     ys,xs=np.where(~bg); rgba=rgba[ys.min():ys.max()+1, xs.min():xs.max()+1]
     Image.fromarray(rgba).save('%s/%s.png'%(out,n)); print('  ',rgba.shape[1],'x',rgba.shape[0])
