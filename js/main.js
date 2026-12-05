@@ -501,13 +501,13 @@ function frame() {
   if (!anim && !win && held !== null) step(held);
   const sc = SC[S.scene]; sc.bg();
   const k = anim ? Math.min(1, (now - anim.t0) / 110) : 1, x = anim ? anim.fx + (S.px - anim.fx) * k : S.px, y = anim ? anim.fy + (S.py - anim.fy) * k : S.py;
-  const j = IMG['jinwi/' + S.dir], L = sc.objs(); L.push([j, Math.round(x * 16 + 8 - j.width / 2), Math.round(y * 16 + 15), 1]);
+  const j = IMG['jinwi/walk'], L = sc.objs(); L.push([j, Math.round(x * 16 - 4), Math.round(y * 16 + 15), 1]);
   L.sort((a, b) => a[2] - b[2]).forEach(([im, ox, b, me]) => {
     if (!im) return;
-    if (!me || !anim) return cx.drawImage(im, ox, b - im.height);
-    const up = k < .5 ? 1 : 0, sh = up * (stepN % 2 ? 1 : -1), h = im.height - 3;
-    cx.drawImage(im, 0, 0, im.width, h, ox, b - im.height - up, im.width, h);
-    cx.drawImage(im, 0, h, im.width, 3, ox + sh, b - 3, im.width, 3);
+    if (!me) return cx.drawImage(im, ox, b - im.height);
+    // 걷는 그림: 가로 왼발·서기·오른발, 세로 방향. 한 칸에 한 장씩 넘기고 서기 장에서만 통째로 한 칸 든다
+    const f = anim ? [0, 1, 2, 1][stepN % 4] : 1;
+    cx.drawImage(im, f * 24, S.dir * 24, 24, 24, ox, b - 23 - (anim && f === 1 ? 1 : 0), 24, 24);
   });
   const a = win ? null : sc.act(S.px + DX[S.dir], S.py + DY[S.dir], 'a');
   const h = a && a[0] ? `A: ${a[0]}` + (S.scene === 'farm' && plotAt(S.px + DX[S.dir], S.py + DY[S.dir]) >= 0 ? ' · B: 살피기' : '') : { yard: '집 앞 · 왼쪽 길은 밭', room: '공방', farm: '밭 · 오른쪽 길은 집' }[S.scene];
@@ -552,7 +552,7 @@ function skins() {
 skins();
 
 // ---------- 시작
-const FILES = ['tiles/grass', 'tiles/path', 'tiles/wood', 'tiles/wall', 'tiles/soil', 'tiles/soil-wet', 'jinwi/0', 'jinwi/1', 'jinwi/2', 'jinwi/3',
+const FILES = ['tiles/grass', 'tiles/path', 'tiles/wood', 'tiles/wall', 'tiles/soil', 'tiles/soil-wet', 'jinwi/walk',
   'objects/house/window', 'objects/room/door', 'objects/room/bookshelf', 'objects/room/potion-shelf', 'objects/room/drawer', 'objects/room/workbench', 'objects/room/cauldron', 'objects/room/bed',
   'objects/farm/tree', 'objects/farm/bush', 'objects/farm/crate', 'objects/farm/fence-gate', 'objects/farm/fence-h', 'objects/farm/well', 'objects/farm/scarecrow', 'objects/farm/watering-can',
   'objects/crops/sprout', 'objects/crops/berry-1', 'objects/crops/berry-2', 'objects/crops/flower-1', 'objects/crops/flower-2', 'objects/crops/grass-1', 'objects/crops/grass-2', 'objects/crops/root-1', 'objects/crops/root-2'];
