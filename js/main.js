@@ -93,8 +93,11 @@ function hud() {
 }
 let tt;
 function say(t) { if (performance.now() - sndT > 150) SND.note(); const e = $('#toast'); e.innerHTML = t; e.style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => e.style.display = 'none', 2600); }
-function open(name, html, solid) { win = name; $('#mm').classList.remove('on'); const e = $('#win'); e.className = solid ? 'solid' : ''; e.innerHTML = html; e.style.display = 'flex'; held = null; }
-function close() { win = null; sel = null; $('#win').style.display = 'none'; hud(); save(); }
+function open(name, html, solid) { win = name; $('#mm').classList.remove('on'); const e = $('#win'); e.className = solid ? 'solid' : ''; e.innerHTML = `<div class="wbody">${html}</div><button class="wclose" data-a="close">닫기</button>`; e.style.display = 'flex'; held = null;
+  if (!(history.state && history.state.w)) history.pushState({ w: 1 }, ''); }
+function close() { win = null; sel = null; $('#win').style.display = 'none'; hud(); save(); setTimeout(() => { if (!win && history.state && history.state.w) history.back(); }, 0); }
+// 휴대폰 뒤로가기로 창 닫기
+addEventListener('popstate', () => { if (win) { SND.tap(); close(); } });
 
 // ---------- 소리
 let sndT = 0;
@@ -109,8 +112,8 @@ function beep(f, d, t, w, v) {
   } catch (e) { }
 }
 const SND = {
-  tap: () => beep(660, .04), act: () => beep(520, .07, 'sine', 0, .12), note: () => { beep(784, .1, 'sine', 0, .09); beep(1047, .16, 'sine', .08, .09); },
-  door: () => { beep(294, .08, 'sine', 0, .12); beep(220, .1, 'sine', .07, .1); }, put: () => beep(520, .06, 'triangle', 0, .12),
+  tap: () => beep(660, .04), act: () => beep(700, .08, 'triangle', 0, .3), note: () => { beep(880, .1, 'triangle', 0, .2); beep(1175, .16, 'triangle', .08, .2); },
+  door: () => { beep(440, .08, 'triangle', 0, .25); beep(330, .1, 'triangle', .07, .22); }, put: () => beep(520, .06, 'triangle', 0, .12),
   brew: () => [0, .07, .14, .21].forEach(w => beep(160 + ri(140), .09, 'sine', w, .18)),
   done: () => { beep(660, .08, 'square', .3); beep(880, .08, 'square', .39); beep(1320, .16, 'square', .48); },
   fail: () => beep(150, .3, 'sawtooth', .3, .07), coin: () => { beep(1320, .05); beep(1760, .12, 'square', .06); },
