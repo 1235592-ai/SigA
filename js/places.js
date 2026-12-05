@@ -2,6 +2,7 @@
 // bg: [타일, x0, y0, x1, y1] 차례로 깐다. 타일은 assets/tiles 의 이름
 // objs: [그림, x, 바닥 y, 옵션]  그림은 assets/objects 아래 경로
 //   옵션 w:1 벽에 붙음(막지 않음)  walk:1 밟고 지나감(늘 발밑에 그림)  d:2 두 줄 깊이로 막음  up:n 그림만 n칸 올려 그림(좌판 위 물건)
+// w: 가로 칸 수(없으면 12). 12보다 넓으면 화면이 주인공을 따라 가로로 움직인다
 // wall: 위에서 몇 줄이 막혔는지   name: 아래 안내줄에 뜨는 이름   at: 지도에서 속한 구역
 // links: [[칸들], 가는 장면, x, y, 방향, 이름]  막힌 칸에 부딪히거나 A 를 누르면 넘어간다
 // out: 아래로 나가면 지도(true) 또는 [장면, x, y, 방향]. outx: 나갈 수 있는 x 칸 범위
@@ -9,89 +10,89 @@
 const P = n => 'pl/' + n;
 const PLACES = {
   shops: {
-    name: '10구역 상점가 · 왼쪽 길은 집', at: 10, wall: 3,
-    bg: [['pl-cobble', 0, 0, 192, 192], ['pl-conc', 0, 0, 192, 64]],
-    objs: [[P('shop-a'), 6, 60], [P('shop-g'), 72, 60], [P('shop-shut'), 140, 60], [P('lamp-round'), 124, 76],
-      [P('forge'), 6, 124], [P('anvil'), 42, 124], [P('toolshelf'), 114, 126], [P('stall-shut'), 152, 124],
-      [P('stall-empty'), 6, 186], [P('seedlings'), 22, 187, { up: 13, walk: 1 }], [P('sack-bean'), 46, 188], [P('sack-flower'), 62, 188], [P('sack-leaf'), 114, 188], [P('seedstall'), 134, 186]],
-    left: ['yard', 5, 10, 3], lefty: [4, 5, 6], out: true, outx: [5, 6], enter: [5, 10, 3]
+    name: '10구역 상점가 · 왼쪽 길은 집', at: 10, wall: 3, w: 20,
+    bg: [['pl-cobble', 0, 0, 320, 192], ['pl-conc', 0, 0, 320, 64]],
+    objs: [[P('shop-a'), 10, 60], [P('shop-g'), 86, 60], [P('lamp-round'), 144, 76], [P('shop-shut'), 166, 60], [P('stall-shut'), 236, 60], [P('lamp'), 288, 78],
+      [P('forge'), 8, 124], [P('anvil'), 46, 124], [P('toolshelf'), 232, 126], [P('toolshelf-a'), 278, 124],
+      [P('stall-empty'), 8, 186], [P('seedlings'), 24, 187, { up: 13, walk: 1 }], [P('sack-bean'), 52, 188], [P('sack-flower'), 70, 188], [P('sack-leaf'), 226, 188], [P('seedstall'), 252, 186]],
+    left: ['yard', 5, 10, 3], lefty: [4, 5, 6], out: true, outx: [6, 13], enter: [10, 10, 3]
   },
   plaza: {
-    name: '2구역 광장 · 관리청 앞', at: 2, wall: 3,
-    bg: [['pl-slab', 0, 48, 192, 192], ['pl-bwall-win', 0, 0, 48, 48], ['pl-bwall', 48, 0, 144, 48], ['pl-bwall-win', 144, 0, 192, 48], ['#shade', 0, 48, 192, 51]],
-    objs: [[P('gate'), 66, 50, { w: 1 }], [P('billboard'), 4, 100], [P('lamp'), 166, 100], [P('fountain'), 75, 140, { d: 2 }],
-      [P('bench'), 22, 134], [P('bench'), 138, 134], [P('planter'), 4, 190], [P('planter2'), 134, 190]],
-    links: [[[[5, 2], [6, 2]], 'lobby', 5, 10, 3, '관리청']], out: true, enter: [5, 10, 3]
+    name: '2구역 광장 · 관리청 앞', at: 2, wall: 3, w: 20,
+    bg: [['pl-slab', 0, 48, 320, 192], ['pl-bwall', 0, 0, 320, 48], ['pl-bwall-win', 0, 0, 48, 48], ['pl-bwall-win', 240, 0, 288, 48], ['#shade', 0, 48, 320, 51]],
+    objs: [[P('gate'), 131, 50, { w: 1 }], [P('billboard'), 22, 104], [P('lamp'), 98, 100], [P('lamp'), 210, 100], [P('fountain'), 139, 150, { d: 2 }],
+      [P('bench'), 60, 142], [P('bench'), 232, 142], [P('planter'), 8, 190], [P('planter2'), 258, 190], [P('planter'), 258, 100]],
+    links: [[[[9, 2], [10, 2]], 'lobby', 7, 10, 3, '관리청']], out: true, enter: [7, 10, 3]
   },
   lobby: {
-    name: '관리청 로비', at: 2, wall: 3,
-    bg: [['pl-floor-lobby', 0, 48, 192, 192], ['pl-wall-in', 0, 0, 192, 48], ['#shade', 0, 48, 192, 51], ['#mat', 80, 186, 112, 192]],
-    objs: [[P('screen'), 10, 42, { w: 1 }], [P('elevator'), 138, 50, { w: 1 }], [P('counter'), 112, 102], [P('ticket'), 90, 102], [P('checkup'), 6, 106],
-      [P('desk'), 10, 158], [P('chairs'), 126, 152], [P('plant'), 166, 190], [P('sign'), 8, 190]],
-    out: ['plaza', 5, 3, 0], outx: [5, 6], enter: [5, 10, 3]
+    name: '관리청 로비', at: 2, wall: 3, w: 16,
+    bg: [['pl-floor-lobby', 0, 48, 256, 192], ['pl-wall-in', 0, 0, 256, 48], ['#shade', 0, 48, 256, 51], ['#mat', 112, 186, 144, 192]],
+    objs: [[P('screen'), 14, 42, { w: 1 }], [P('elevator'), 200, 50, { w: 1 }], [P('counter'), 150, 100], [P('ticket'), 126, 100], [P('sign'), 72, 104], [P('checkup'), 10, 106],
+      [P('desk'), 14, 162], [P('chairs'), 184, 158], [P('plant'), 232, 190], [P('plant'), 4, 190]],
+    out: ['plaza', 9, 3, 0], outx: [7, 8], enter: [7, 10, 3]
   },
   park: {
-    name: '6구역 공원', at: 6, wall: 1,
-    bg: [['grass', 0, 0, 192, 192], ['pl-brickpath', 0, 96, 192, 128], ['pl-brickpath', 80, 128, 112, 192], ['pl-brickpath', 16, 48, 64, 96]],
-    objs: [[P('subway'), 12, 48, { w: 1 }], [P('tree'), 72, 58], [P('tree'), 130, 62], [P('drink'), 66, 94], [P('lamp-round'), 114, 94], [P('bench-wood'), 142, 92],
-      [P('planter-flower'), 10, 162], [P('planter-flower'), 134, 162], ['farm/tree', 2, 192], ['farm/tree', 152, 192], ['farm/bush', 172, 30]],
-    solid: ['0,2', '1,2', '2,2', '3,2', '0,1', '1,1', '2,1', '3,1'],
-    links: [[[[1, 2], [2, 2]], 'gym', 5, 10, 3, '지하철 입구']], out: true, enter: [5, 10, 3]
+    name: '6구역 공원', at: 6, wall: 1, w: 20,
+    bg: [['grass', 0, 0, 320, 192], ['pl-brickpath', 0, 96, 320, 128], ['pl-brickpath', 144, 128, 176, 192], ['pl-brickpath', 32, 48, 80, 96]],
+    objs: [[P('subway'), 30, 48, { w: 1 }], [P('tree'), 110, 58], [P('tree'), 190, 62], [P('tree'), 264, 56], [P('drink'), 92, 94], [P('lamp-round'), 132, 94], [P('bench-wood'), 208, 92],
+      [P('bench-wood'), 62, 158], [P('planter-flower'), 8, 162], [P('planter-flower'), 250, 162], [P('lamp-round'), 220, 160], ['farm/tree', 2, 192], ['farm/tree', 282, 192], ['farm/bush', 296, 94]],
+    solid: ['1,2', '2,2', '3,2', '4,2', '1,1', '2,1', '3,1', '4,1'],
+    links: [[[[2, 2], [3, 2]], 'gym', 7, 10, 3, '지하철 입구']], out: true, enter: [9, 10, 3]
   },
   gym: {
-    name: '각원 수련실', at: 6, wall: 3,
-    bg: [['pl-floor-gym', 0, 48, 192, 192], ['pl-mat', 48, 96, 144, 160], ['pl-wall-in', 0, 0, 192, 48], ['#shade', 0, 48, 192, 51], ['#mat', 80, 186, 112, 192]],
-    objs: [[P('case-sword'), 8, 62], [P('case-ring'), 38, 62], [P('case-orb'), 68, 62], [P('sandbag'), 106, 64], [P('locker'), 152, 56],
-      [P('dummy'), 162, 108], [P('target'), 162, 158], [P('rack'), 4, 124], [P('checkup'), 6, 186], [P('plant'), 166, 190]],
-    out: ['park', 1, 3, 0], outx: [5, 6], enter: [5, 10, 3]
+    name: '각원 수련실', at: 6, wall: 3, w: 16,
+    bg: [['pl-floor-gym', 0, 48, 256, 192], ['pl-mat', 80, 96, 176, 160], ['pl-wall-in', 0, 0, 256, 48], ['#shade', 0, 48, 256, 51], ['#mat', 112, 186, 144, 192]],
+    objs: [[P('case-sword'), 10, 62], [P('case-ring'), 42, 62], [P('case-orb'), 74, 62], [P('sandbag'), 120, 64], [P('chairs'), 144, 64], [P('locker'), 208, 56],
+      [P('dummy'), 216, 110], [P('target'), 216, 160], [P('rack'), 8, 126], [P('checkup'), 8, 186], [P('plant'), 232, 190]],
+    out: ['park', 2, 3, 0], outx: [7, 8], enter: [7, 10, 3]
   },
   market: {
-    name: '9구역 야시장', at: 9, wall: 3,
-    bg: [['pl-asph', 0, 48, 192, 192], ['pl-brick', 0, 0, 192, 48], ['#shade', 0, 48, 192, 51]],
-    objs: [[P('lantern'), 4, 30, { w: 1 }], [P('lantern'), 42, 30, { w: 1 }], [P('lantern'), 80, 30, { w: 1 }], [P('lantern'), 118, 30, { w: 1 }], [P('lantern'), 156, 30, { w: 1 }],
-      ['room/door', 77, 51, { w: 1 }], [P('stall'), 8, 100], [P('stall-blue'), 148, 100], [P('stall-green'), 148, 150],
-      [P('cart'), 12, 150], [P('table-plastic'), 66, 140], [P('table-plastic'), 60, 180], [P('boxes'), 124, 104], [P('drum'), 6, 190], [P('drum'), 24, 190]],
-    links: [[[[5, 2], [6, 2]], 'tavern', 5, 10, 3, '선술집']], out: true, enter: [8, 10, 3]
+    name: '9구역 야시장', at: 9, wall: 3, w: 20,
+    bg: [['pl-asph', 0, 48, 320, 192], ['pl-brick', 0, 0, 320, 48], ['#shade', 0, 48, 320, 51]],
+    objs: [[P('lantern'), 4, 30, { w: 1 }], [P('lantern'), 42, 30, { w: 1 }], [P('lantern'), 80, 30, { w: 1 }], [P('lantern'), 200, 30, { w: 1 }], [P('lantern'), 238, 30, { w: 1 }], [P('lantern'), 276, 30, { w: 1 }],
+      ['room/door', 141, 51, { w: 1 }], [P('stall'), 10, 100], [P('stall-blue'), 64, 100], [P('boxes'), 216, 104], [P('stall-green'), 250, 100], [P('stall'), 282, 152],
+      [P('cart'), 14, 154], [P('table-plastic'), 92, 152], [P('table-plastic'), 196, 152], [P('lamp'), 134, 104], [P('drum'), 6, 190], [P('drum'), 24, 190]],
+    links: [[[[9, 2], [10, 2]], 'tavern', 7, 10, 3, '선술집']], out: true, enter: [9, 10, 3]
   },
   tavern: {
-    name: '선술집', at: 9, wall: 3,
-    bg: [['wood', 0, 48, 192, 192], ['wall', 0, 0, 192, 48], ['#shade', 0, 48, 192, 51], ['#mat', 80, 186, 112, 192]],
-    objs: [[P('walllamp-b'), 4, 30, { w: 1 }], [P('bottles-a'), 22, 44, { w: 1 }], [P('bottles-b'), 52, 44, { w: 1 }], [P('walllamp-a'), 90, 30, { w: 1 }],
-      [P('board-a'), 114, 42, { w: 1 }], [P('board-b'), 150, 42, { w: 1 }], [P('bar-a'), 10, 88], [P('bar-b'), 52, 88],
-      [P('barrel-a'), 172, 72], [P('barrel-b'), 154, 74], [P('barrel-b'), 172, 188],
-      [P('table-a'), 20, 138], [P('table-b'), 116, 130], [P('table-b'), 24, 180], [P('table-a'), 124, 174]],
-    out: ['market', 5, 3, 0], outx: [5, 6], enter: [5, 10, 3]
+    name: '선술집', at: 9, wall: 3, w: 16,
+    bg: [['wood', 0, 48, 256, 192], ['wall', 0, 0, 256, 48], ['#shade', 0, 48, 256, 51], ['#mat', 112, 186, 144, 192]],
+    objs: [[P('walllamp-b'), 8, 30, { w: 1 }], [P('bottles-a'), 30, 44, { w: 1 }], [P('bottles-b'), 62, 44, { w: 1 }], [P('walllamp-a'), 100, 30, { w: 1 }],
+      [P('board-a'), 150, 42, { w: 1 }], [P('board-b'), 188, 42, { w: 1 }], [P('walllamp-b'), 234, 30, { w: 1 }], [P('bar-a'), 20, 90], [P('bar-b'), 62, 90],
+      [P('barrel-a'), 234, 72], [P('barrel-b'), 216, 74], [P('barrel-b'), 234, 188],
+      [P('table-a'), 22, 142], [P('table-b'), 108, 134], [P('table-a'), 192, 142], [P('table-b'), 40, 184], [P('table-b'), 158, 182]],
+    out: ['market', 9, 3, 0], outx: [7, 8], enter: [7, 10, 3]
   },
   strip: {
-    name: '11구역 거리 · 얼리 골드 앞', at: 11, wall: 4,
-    bg: [['pl-asph-dark', 0, 80, 192, 192], ['pl-brick-dark', 0, 0, 192, 80], ['#shade', 0, 80, 192, 83]],
-    objs: [[P('gate-gold'), 65, 80, { w: 1 }], [P('pawn'), 6, 80, { w: 1 }], [P('neon-moon'), 136, 38, { w: 1 }], [P('neon-dia'), 136, 70, { w: 1 }], [P('neon-spiral'), 164, 70, { w: 1 }],
-      [P('lamp'), 44, 132], [P('lamp-round'), 132, 130], [P('trash-b'), 4, 126], [P('trash-a'), 150, 116], [P('burnbarrel'), 166, 172], [P('boxes'), 6, 188]],
-    solid: ['0,4', '1,4', '2,4', '3,4', '4,4', '7,4', '8,4', '9,4', '10,4', '11,4', '5,4', '6,4'],
-    links: [[[[5, 4], [6, 4]], 'casino', 5, 10, 3, '얼리 골드']], out: true, enter: [5, 10, 3]
+    name: '11구역 거리 · 얼리 골드 앞', at: 11, wall: 4, w: 20,
+    bg: [['pl-asph-dark', 0, 80, 320, 192], ['pl-brick-dark', 0, 0, 320, 80], ['#shade', 0, 80, 320, 83]],
+    objs: [[P('pawn'), 22, 80, { w: 1 }], [P('gate-gold'), 130, 80, { w: 1 }], [P('neon-moon'), 222, 40, { w: 1 }], [P('neon-dia'), 218, 72, { w: 1 }], [P('neon-spiral'), 248, 72, { w: 1 }], [P('barred'), 282, 72, { w: 1 }],
+      [P('lamp'), 96, 134], [P('lamp-round'), 212, 134], [P('trash-b'), 8, 128], [P('trash-a'), 272, 120], [P('burnbarrel'), 292, 174], [P('boxes'), 8, 188]],
+    solid: ['0,4', '1,4', '2,4', '3,4', '4,4', '5,4', '6,4', '7,4', '8,4', '11,4', '12,4', '13,4', '14,4', '15,4', '16,4', '17,4', '18,4', '19,4'],
+    links: [[[[9, 4], [10, 4]], 'casino', 8, 10, 3, '얼리 골드']], out: true, enter: [9, 10, 3]
   },
   casino: {
-    name: '얼리 골드', at: 11, wall: 3,
-    bg: [['pl-carpet', 0, 48, 192, 192], ['pl-darkwall', 0, 0, 192, 48], ['#gold', 0, 46, 192, 48], ['#shade', 0, 48, 192, 51], ['#mat', 80, 186, 112, 192]],
-    objs: [[P('column'), 2, 54], [P('column'), 58, 54], [P('column'), 116, 54], [P('column'), 172, 54], [P('bottles-a'), 26, 40, { w: 1 }], [P('bottles-b'), 84, 40, { w: 1 }],
-      [P('slot'), 6, 106], [P('slot-blue'), 40, 106], [P('slot'), 74, 106], [P('roulette'), 130, 102], [P('blackjack'), 66, 158, { d: 2 }], [P('cardtable'), 6, 172, { d: 2 }],
-      [P('stool'), 134, 150], [P('stool'), 154, 150], [P('plant'), 166, 190]],
-    out: ['strip', 5, 5, 0], outx: [5, 6], enter: [5, 10, 3]
+    name: '얼리 골드', at: 11, wall: 3, w: 18,
+    bg: [['pl-carpet', 0, 48, 288, 192], ['pl-darkwall', 0, 0, 288, 48], ['#gold', 0, 46, 288, 48], ['#shade', 0, 48, 288, 51], ['#mat', 128, 186, 160, 192]],
+    objs: [[P('column'), 4, 54], [P('column'), 96, 54], [P('column'), 136, 54], [P('column'), 268, 54], [P('bottles-a'), 30, 40, { w: 1 }], [P('bottles-b'), 62, 40, { w: 1 }],
+      [P('bar-a'), 24, 86], [P('bar-b'), 66, 86], [P('stool'), 30, 112], [P('stool'), 52, 112], [P('stool'), 74, 112],
+      [P('slot'), 158, 104], [P('slot-blue'), 192, 104], [P('slot'), 226, 104], [P('roulette'), 214, 166, { d: 2 }], [P('blackjack'), 100, 160, { d: 2 }], [P('cardtable'), 14, 174, { d: 2 }], [P('plant'), 264, 190]],
+    out: ['strip', 9, 5, 0], outx: [8, 9], enter: [8, 10, 3]
   },
   fog: {
-    name: '13구역 거리 · 만물상 앞', at: 13, wall: 4, fog: 1,
-    bg: [['pl-asph-fog', 0, 80, 192, 192], ['pl-brick-fog', 0, 0, 192, 80], ['#shade', 0, 80, 192, 83]],
-    objs: [[P('shop-g-dim'), 71, 80, { w: 1 }], [P('planks-b'), 10, 60, { w: 1 }], [P('planks-c'), 150, 62, { w: 1 }], [P('neon-moon-off'), 40, 34, { w: 1 }],
-      [P('firedrum-b'), 42, 130], [P('burnbarrel'), 132, 128], [P('pots-b'), 4, 122], [P('trash-a'), 150, 178], [P('trash-b'), 4, 184]],
-    solid: ['0,4', '1,4', '2,4', '3,4', '4,4', '5,4', '6,4', '7,4', '8,4', '9,4', '10,4', '11,4'],
-    links: [[[[5, 4], [6, 4]], 'junk', 5, 10, 3, '만물상']], out: true, enter: [5, 10, 3]
+    name: '13구역 거리 · 만물상 앞', at: 13, wall: 4, fog: 1, w: 20,
+    bg: [['pl-asph-fog', 0, 80, 320, 192], ['pl-brick-fog', 0, 0, 320, 80], ['#shade', 0, 80, 320, 83]],
+    objs: [[P('shop-g-dim'), 136, 80, { w: 1 }], [P('planks-b'), 30, 60, { w: 1 }], [P('neon-moon-off'), 82, 36, { w: 1 }], [P('planks-c'), 230, 62, { w: 1 }], [P('planks'), 278, 60, { w: 1 }],
+      [P('firedrum-b'), 72, 132], [P('burnbarrel'), 222, 130], [P('pots-b'), 8, 124], [P('trash-a'), 262, 180], [P('trash-b'), 8, 186]],
+    solid: ['0,4', '1,4', '2,4', '3,4', '4,4', '5,4', '6,4', '7,4', '8,4', '11,4', '12,4', '13,4', '14,4', '15,4', '16,4', '17,4', '18,4', '19,4'],
+    links: [[[[9, 4], [10, 4]], 'junk', 6, 10, 3, '만물상']], out: true, enter: [9, 10, 3]
   },
   junk: {
-    name: '만물상', at: 13, wall: 3,
-    bg: [['pl-wood-dim', 0, 48, 192, 192], ['pl-wall-dim', 0, 0, 192, 48], ['#shade', 0, 48, 192, 51], ['#mat', 80, 186, 112, 192]],
-    objs: [[P('junk-a'), 4, 60], [P('junk-b'), 40, 58], [P('planks'), 78, 42, { w: 1 }], [P('junk-b'), 120, 58], [P('junk-a'), 154, 60],
-      [P('hanging'), 16, 96, { w: 1 }], [P('register'), 8, 126], [P('rug'), 70, 156, { walk: 1 }], [P('pots'), 150, 122], [P('pots-b'), 4, 190], [P('barrel-a'), 142, 188], [P('boxes'), 162, 188]],
-    out: ['fog', 5, 5, 0], outx: [5, 6], enter: [5, 10, 3]
+    name: '만물상', at: 13, wall: 3, w: 14,
+    bg: [['pl-wood-dim', 0, 48, 224, 192], ['pl-wall-dim', 0, 0, 224, 48], ['#shade', 0, 48, 224, 51], ['#mat', 96, 186, 128, 192]],
+    objs: [[P('junk-a'), 6, 60], [P('junk-b'), 44, 58], [P('planks'), 94, 42, { w: 1 }], [P('junk-b'), 142, 58], [P('junk-a'), 180, 60],
+      [P('hanging'), 20, 98, { w: 1 }], [P('register'), 10, 128], [P('rug'), 86, 160, { walk: 1 }], [P('pots'), 180, 126], [P('pots-b'), 4, 190], [P('barrel-a'), 174, 188], [P('boxes'), 194, 188]],
+    out: ['fog', 9, 5, 0], outx: [6, 7], enter: [6, 10, 3]
   }
 };
 // 지도의 점. p: 지도 위 자리(192×96), t: p 장소 / h 집 / r 균열·탐색만, to: 가는 장면, lock: 잠김, sea: 묵린만

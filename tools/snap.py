@@ -37,9 +37,10 @@ def guess_pitch(rgb):
     near = [r for r in runs if abs(r - p) <= 1]
     return float(np.mean(near))
 
-def snap(src, bg, box, p0, lab=None, colors=40, fixed=False, bands=()):
+def snap(src, bg, box, p0, lab=None, colors=40, fixed=False, bands=(), keep=0):
     """fixed=True: 격자를 찾지 않고 p0 칸으로 그대로 딴다(일부러 더 작게 딸 때).
-    bands=(0.45,): 높이의 그 비율에서 위아래로 나눠 가로 격자를 따로 맞춘다(천막과 좌판처럼 위아래가 어긋난 물건)."""
+    bands=(0.45,): 높이의 그 비율에서 위아래로 나눠 가로 격자를 따로 맞춘다(천막과 좌판처럼 위아래가 어긋난 물건).
+    keep=0.34: 칸 전체에서 어두운 선 색이 그 비율을 넘으면 선으로 남긴다(한 칸보다 가는 선이 끊기지 않게)."""
     x0, y0, x1, y1, k = box
     c = src.crop((x0, y0, x1, y1)); m = bg[y0:y1, x0:x1].copy()
     if k is not None and lab is not None: m |= lab[y0:y1, x0:x1] != k
@@ -47,6 +48,7 @@ def snap(src, bg, box, p0, lab=None, colors=40, fixed=False, bands=()):
     idx = np.array(q).astype(int); idx[m] = colors                      # 배경은 따로 한 색
     rgb = np.array(c).copy(); rgb[m] = (255, 0, 255)
     H, Wd = idx.shape
+    isdark = np.append(pal.sum(1) / 3 < 75, False)
     if fixed: px = py = p0; fx = fy = 0.0
     else: px, fx = fit(edges(rgb, 1), p0); py, fy = fit(edges(rgb, 0), p0)
     ys = np.arange(fy - py, H + py, py)
@@ -73,7 +75,13 @@ def snap(src, bg, box, p0, lab=None, colors=40, fixed=False, bands=()):
                 if cell.size == 0: continue
                 cnt = np.bincount(cell, minlength=colors + 1)
                 if cnt[colors] * 2 > cell.size: continue
-                v = cnt[:colors].argmax(); out[j - ja, i, :3] = pal[v]; out[j - ja, i, 3] = 255
+                v = cnt[:colors].argmax()
+                if keep and not isdark[v]:
+                    full = idx[max(int(round(ys[j])), 0):min(int(round(ys[j + 1])), H), max(int(round(xs[i])), 0):min(int(round(xs[i + 1])), Wd)].ravel()
+                    fc = np.bincount(full, minlength=colors + 1); solid = full.size - fc[colors]
+                    dk = fc[:colors] * isdark[:colors]
+                    if solid and dk.sum() >= keep * solid: v = dk.argmax()
+                out[j - ja, i, :3] = pal[v]; out[j - ja, i, 3] = 255
         rows.append(out)
     w = max(r.shape[1] for r in rows)
     out = np.concatenate([np.pad(r, ((0, 0), (0, w - r.shape[1]), (0, 0))) for r in rows])

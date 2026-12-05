@@ -525,6 +525,7 @@ function place(d) {
     const r = (b - 1) >> 4; for (let k = 0; k < (o.d || 1); k++) for (let tx = (x + 3) >> 4; tx <= (x + im.width - 4) >> 4; tx++) sol.add(tx + ',' + (r - k));
   }); };
   return {
+    w: d.w || 12,
     bg() { d.bg.forEach(b => fillT(...b)); },
     objs: () => d.objs.map(([n, x, b, o = {}]) => [IMG['objects/' + n], x, b - (o.up || 0), 0, o.up ? b : o.walk ? -1 : o.w ? 0 : b]),
     solid(x, y) { if (!built) build(); return y < d.wall || sol.has(x + ',' + y); },
@@ -577,7 +578,7 @@ function go(sc, x, y, d) { SND.door(); S.scene = sc; S.px = x; S.py = y; S.dir =
 function step(d) {
   S.dir = d; const nx = S.px + DX[d], ny = S.py + DY[d], sc = SC[S.scene], e = sc.exit(nx, ny);
   if (e) return go(...e);
-  if (nx < 0 || ny < 0 || nx > 11 || ny > 11) return;
+  if (nx < 0 || ny < 0 || nx > (sc.w || 12) - 1 || ny > 11) return;
   if (sc.solid(nx, ny)) return sc.auto(nx, ny);
   anim = { fx: S.px, fy: S.py, t0: performance.now() }; S.px = nx; S.py = ny; stepN++;
 }
@@ -589,8 +590,11 @@ function frame() {
   const now = performance.now();
   if (anim && now - anim.t0 >= 110) anim = null;
   if (!anim && !win && held !== null) step(held);
-  const sc = SC[S.scene]; sc.bg();
+  const sc = SC[S.scene];
   const k = anim ? Math.min(1, (now - anim.t0) / 110) : 1, x = anim ? anim.fx + (S.px - anim.fx) * k : S.px, y = anim ? anim.fy + (S.py - anim.fy) * k : S.py;
+  // 12칸보다 넓은 장면은 주인공을 가운데 두고 가로로 따라간다
+  const cam = Math.round(Math.max(0, Math.min((sc.w || 12) * 16 - 192, x * 16 + 8 - 96)));
+  cx.save(); cx.translate(-cam, 0); sc.bg();
   const j = IMG['jinwi/walk'], L = sc.objs(); L.push([j, Math.round(x * 16 - 4), Math.round(y * 16 + 15), 1]);
   L.sort((a, b) => (a[4] ?? a[2]) - (b[4] ?? b[2])).forEach(([im, ox, b, me]) => {
     if (!im) return;
@@ -599,6 +603,7 @@ function frame() {
     const f = anim ? [0, 1, 2, 1][stepN % 4] : 1;
     cx.drawImage(im, f * 24, S.dir * 24, 24, 24, ox, b - 23 - (anim && f === 1 ? 1 : 0), 24, 24);
   });
+  cx.restore();
   if (PLACES[S.scene] && PLACES[S.scene].fog) fog(now);
   const a = win ? null : sc.act(S.px + DX[S.dir], S.py + DY[S.dir], 'a');
   const h = a && a[0] ? `A: ${a[0]}` + (S.scene === 'farm' && plotAt(S.px + DX[S.dir], S.py + DY[S.dir]) >= 0 ? ' · B: 살피기' : '') : ({ yard: '집 앞 · 왼쪽 길은 밭 · 대문 밖은 상점가', room: '공방', farm: '밭 · 오른쪽 길은 집' }[S.scene] || PLACES[S.scene].name);
