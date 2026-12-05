@@ -15,7 +15,7 @@ SRC, OBJ, TIL = 'assets/src/', 'assets/objects/pl/', 'assets/tiles/'
 os.makedirs(OBJ, exist_ok=True)
 made = []
 
-# 원본 → [(번호, 이름, 옵션)]  옵션: p=칸 크기 고정, bands=위아래 나눠 따기, crop=(x0,y0,x1,y1 비율)로 상자 줄이기
+# 원본 → [(번호, 이름, 옵션)]  옵션: p=칸 크기 고정, bands=위아래 나눠 따기(지금은 안 쓴다. 통째로 따는 쪽이 더 반듯했다), crop=(x0,y0,x1,y1 비율)로 상자 줄이기
 SHEETS = {
     'plaza-a': [(2, 'gate', {}), (5, 'lamp', {}), (6, 'planter', {}), (7, 'bench', {})],
     'plaza-b': [(0, 'billboard', {}), (1, 'fountain', {}), (5, 'planter2', {})],
@@ -23,13 +23,13 @@ SHEETS = {
     'lobby-b': [(0, 'chairs', {'p': 11}), (1, 'ticket', {'p': 10}), (2, 'plant', {'p': 10}), (3, 'sign', {'p': 10}), (4, 'elevator', {})],
     'park-a': [(0, 'subway', {}), (1, 'bench-wood', {}), (2, 'lamp-round', {}), (3, 'tree', {}), (4, 'planter-flower', {}), (5, 'drink', {})],
     'gym-a': [(0, 'sandbag', {}), (1, 'dummy', {}), (2, 'target', {}), (3, 'rack', {}), (4, 'case-sword', {}), (5, 'case-ring', {}), (6, 'case-orb', {}), (7, 'locker', {})],
-    'market-b': [(0, 'stall', {'bands': (.45,)}), (1, 'cart', {}), (2, 'lantern', {}), (3, 'table-plastic', {}), (4, 'boxes', {}), (5, 'drum', {})],
+    'market-b': [(0, 'stall', {}), (1, 'cart', {}), (2, 'lantern', {}), (3, 'table-plastic', {}), (4, 'boxes', {}), (5, 'drum', {})],
     'tavern-a': [(0, 'bar-a', {}), (1, 'bottles-a', {}), (2, 'table-a', {}), (3, 'barrel-a', {}), (4, 'board-a', {}), (5, 'walllamp-a', {})],
     'tavern-b': [(0, 'bar-b', {}), (1, 'bottles-b', {}), (2, 'table-b', {}), (3, 'barrel-b', {}), (4, 'board-b', {}), (5, 'walllamp-b', {})],
-    'shop-a': [(1, 'toolshelf-a', {}), (2, 'seedstall', {'bands': (.4,)}), (3, 'shop-a', {'bands': (.5,)}), (4, 'shop-shut', {'bands': (.5,)})],
+    'shop-a': [(1, 'toolshelf-a', {}), (2, 'seedstall', {}), (3, 'shop-a', {}), (4, 'shop-shut', {})],
     'shop-d': [(0, 'toolshelf', {})],
     'shop-e': [(0, 'forge', {}), (1, 'anvil', {})],
-    'shop-f': [(0, 'stall-empty', {'bands': (.45,)}), (1, 'sack-bean', {'p': 24}), (2, 'sack-flower', {'p': 24}), (3, 'sack-leaf', {'p': 24}), (4, 'seedlings', {})],
+    'shop-f': [(0, 'stall-empty', {}), (1, 'sack-bean', {'p': 24}), (2, 'sack-flower', {'p': 24}), (3, 'sack-leaf', {'p': 24}), (4, 'seedlings', {})],
     'shop-g': [(0, 'shop-g', {})],
     'shop-h': [(0, 'stall-shut', {})],
     'casino-junk-a': [(0, 'slot', {}), (1, 'blackjack', {}), (2, 'cardtable', {}), (3, 'roulette', {}), (4, 'column', {}), (5, 'stool', {}),
@@ -84,7 +84,7 @@ for sheet, items in SHEETS.items():
         if 'crop' in o:
             x0, y0, x1, y1 = b[:4]; f = o['crop']; w, h = x1 - x0, y1 - y0
             b[:4] = [int(x0 + w * f[0]), int(y0 + h * f[1]), int(x0 + w * f[2]), int(y0 + h * f[3])]
-        im, px, py = snap.snap(src, bg, tuple(b), o.get('p', p0), lab, fixed='p' in o, bands=o.get('bands', ()))
+        im, px, py = snap.snap(src, bg, tuple(b), o.get('p', p0), lab, fixed='p' in o, bands=o.get('bands', ()), keep=.34)   # 가는 선 지키기(사용자가 표에서 고름)
         im = thin(im)
         z = np.array(im); mg = (z[..., 0] > 150) & (z[..., 2] > 150) & (z[..., 1] < 100); z[mg] = 0; im = Image.fromarray(z)   # 남은 자홍 얼룩
         got[name] = im; print('%-14s %-16s %3dx%-3d 칸 %.1f' % (sheet, name, im.width, im.height, px))

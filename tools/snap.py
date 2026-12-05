@@ -27,6 +27,17 @@ def fit(e, p0):
             if s > best[0]: best = (s, p, ph)
     return best[1], best[2]
 
+def fit_phase(e, p):
+    """칸 크기는 그대로 두고 시작 위치만 맞춘다."""
+    best = (-1, 0.0)
+    for ph in np.arange(0, p, .25):
+        pos = np.round(np.arange(ph, len(e), p)).astype(int) - 1
+        pos = pos[(pos >= 0) & (pos < len(e))]
+        if len(pos) < 2: continue
+        sc = (e[pos].sum() + .5 * e[np.clip(pos - 1, 0, len(e) - 1)].sum() + .5 * e[np.clip(pos + 1, 0, len(e) - 1)].sum()) / len(pos)
+        if sc > best[0]: best = (sc, ph)
+    return best[1]
+
 def guess_pitch(rgb):
     runs = []
     for row in rgb[::5].astype(int):
@@ -59,8 +70,10 @@ def snap(src, bg, box, p0, lab=None, colors=40, fixed=False, bands=(), keep=0):
         if jb <= ja: continue
         if bands and not fixed:
             ra, rb = max(0, int(ys[ja])), min(H, int(ys[jb]))
-            bx, bf = fit(edges(rgb[ra:rb], 1), px) if rb - ra > 3 * px else (px, fx)
+            bx, bf = (px, fit_phase(edges(rgb[ra:rb], 1), px)) if rb - ra > 3 * px else (px, fx)
         else: bx, bf = px, fx
+        if bf - fx > px / 2: bf -= px          # 띠끼리 한 칸 넘게 어긋나지 않게 가장 가까운 시작 위치로
+        elif fx - bf > px / 2: bf += px
         xs = np.arange(bf - bx, Wd + bx, bx)
         out = np.zeros((jb - ja, len(xs) - 1, 4), np.uint8)
         for j in range(ja, jb):
