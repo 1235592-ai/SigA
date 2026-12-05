@@ -75,7 +75,7 @@ function hud() {
 }
 let tt;
 function say(t) { const e = $('#toast'); e.innerHTML = t; e.style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => e.style.display = 'none', 2600); }
-function open(name, html, solid) { win = name; const e = $('#win'); e.className = solid ? 'solid' : ''; e.innerHTML = html; e.style.display = 'flex'; held = null; }
+function open(name, html, solid) { win = name; $('#mm').classList.remove('on'); const e = $('#win'); e.className = solid ? 'solid' : ''; e.innerHTML = html; e.style.display = 'flex'; held = null; }
 function close() { win = null; sel = null; $('#win').style.display = 'none'; hud(); save(); }
 
 // ---------- 밭
@@ -315,6 +315,7 @@ function settle() {
 
 // ---------- 단추
 const A = {
+  mm() { const e = $('#mm'), on = e.classList.toggle('on'); e.firstChild.setAttribute('aria-expanded', on); },
   close, bag: t => { if (!t) sel = null; W.bag(t); }, market: t => W.market(t), menu: () => W.menu(), brew, settle,
   put(id) { sel = id; if (C.s.length < nslot() && left(id) > 0) C.s.push(id); W.pot(); },
   out(i) { C.s.splice(+i, 1); W.pot(); },
