@@ -111,6 +111,66 @@ def strip_edge(im, frac=.8, passes=1, thr=62):
     return Image.fromarray(a)
 got['junkdoor'] = strip_edge(got['junkdoor'])
 got['junkdoor'] = tone(got['junkdoor'], .95, .7, (120, 128, 122), .12)      # 13구역 안개 빛에 맞춘다. 창의 불빛은 남긴다
+
+# ---------- 레이븐 바 까마귀 (사용자가 준 도트. 흰 배경, 한 칸 20.82픽셀이라 칸 그대로 옮긴다)
+def raven_px():
+    a = np.array(Image.open(SRC + 'raven-a.jpg').convert('RGB')).astype(int); p, fx, fy = 20.82, 6.5, 7.5
+    xs = np.arange(fx - p, a.shape[1] + p, p); ys = np.arange(fy - p, a.shape[0] + p, p)
+    out = np.zeros((len(ys) - 1, len(xs) - 1, 4), np.uint8)
+    for j in range(len(ys) - 1):
+        for i in range(len(xs) - 1):
+            c = a[max(int(ys[j] + p * .25), 0):int(ys[j + 1] - p * .25), max(int(xs[i] + p * .25), 0):int(xs[i + 1] - p * .25)].reshape(-1, 3)
+            if len(c) == 0: continue
+            m = np.median(c, 0)
+            if m.sum() > 690: continue
+            g = int(round(m.mean() / 8) * 8); out[j, i] = (g, g, g, 255)
+    op = out[..., 3] > 0; r = np.flatnonzero(op.any(1)); c = np.flatnonzero(op.any(0))
+    return out[r[0]:r[-1] + 1, c[0]:c[-1] + 1]
+
+def raven_sign(rv, board, line, fill, frame=(26, 18, 22), glow=None):
+    """까마귀를 반으로 줄여 윤곽선만 딴 걸 판에 얹은 매다는 간판."""
+    m = rv[..., 3] > 0; lt = m & (rv[..., 0] >= 104)
+    m = np.pad(m, ((0, m.shape[0] % 2), (0, m.shape[1] % 2))); lt = np.pad(lt, ((0, lt.shape[0] % 2), (0, lt.shape[1] % 2)))
+    h, w = m.shape[0] // 2, m.shape[1] // 2
+    hm = m.reshape(h, 2, w, 2).sum((1, 3)) >= 2; hl = lt.reshape(h, 2, w, 2).sum((1, 3)) >= 2
+    pd = np.pad(hm, 1); edge = hm & ~(pd[:-2, 1:-1] & pd[2:, 1:-1] & pd[1:-1, :-2] & pd[1:-1, 2:])
+    W, H, top = w + 6, h + 6, 5
+    o = np.zeros((H + top, W, 4), np.uint8)
+    o[0:2, 1:W - 1] = (*frame, 255)                                   # 가로대
+    for x in (4, W - 5): o[2:top, x] = (*frame, 255)                  # 고리
+    o[top:, :] = (*frame, 255); o[top + 1:-1, 1:-1] = (*board, 255)
+    for cy, cx in ((top, 0), (top, W - 1), (H + top - 1, 0), (H + top - 1, W - 1)): o[cy, cx] = 0
+    y0, x0 = top + 3, 3
+    if glow is not None:
+        g = np.pad(hm, 1); near = (g[:-2, 1:-1] | g[2:, 1:-1] | g[1:-1, :-2] | g[1:-1, 2:]) & ~hm
+        for y, x in zip(*np.where(near)):
+            if 0 <= y0 + y < H + top - 1 and 0 < x0 + x < W - 1: o[y0 + y, x0 + x] = (*glow, 255)
+    for y, x in zip(*np.where(hm)): o[y0 + y, x0 + x] = (*fill, 255)
+    for y, x in zip(*np.where(edge | hl)): o[y0 + y, x0 + x] = (*line, 255)
+    return Image.fromarray(o)
+
+
+def raven_wall(line=(232, 190, 92)):
+    """벽에 거는 나는 까마귀(사용자가 준 도트, 베이지 배경). 칸 그대로 옮기고 문양처럼 보이게 둘레에 한 줄을 두른다."""
+    a = np.array(Image.open(SRC + 'raven-b.jpg').convert('RGB')).astype(int); p, fx, fy = 20.8, 9.5, 19.5; bgc = a[5, 5]
+    xs = np.arange(fx - p, a.shape[1] + p, p); ys = np.arange(fy - p, a.shape[0] + p, p)
+    out = np.zeros((len(ys) - 1, len(xs) - 1, 4), np.uint8)
+    for j in range(len(ys) - 1):
+        for i in range(len(xs) - 1):
+            c = a[max(int(ys[j] + p * .25), 0):int(ys[j + 1] - p * .25), max(int(xs[i] + p * .25), 0):int(xs[i + 1] - p * .25)].reshape(-1, 3)
+            if len(c) == 0: continue
+            m = np.median(c, 0)
+            if np.abs(m - bgc).sum() < 90: continue
+            out[j, i] = (*(np.round(m / 8) * 8).clip(0, 255).astype(int), 255)
+    op = out[..., 3] > 0; r = np.flatnonzero(op.any(1)); c = np.flatnonzero(op.any(0)); out = out[r[0]:r[-1] + 1, c[0]:c[-1] + 1]
+    out = np.pad(out, ((1, 1), (1, 1), (0, 0))); op = out[..., 3] > 0; g = np.pad(op, 1)
+    near = (g[:-2, 1:-1] | g[2:, 1:-1] | g[1:-1, :-2] | g[1:-1, 2:]) & ~op
+    out[near] = (*line, 255)
+    return Image.fromarray(out)
+
+got['raven-wall'] = raven_wall()
+rv = raven_px()
+got['raven-sign'] = raven_sign(rv, (196, 150, 96), (20, 14, 22), (20, 14, 22), (70, 42, 24))   # 나무 판에 검은 그림자(사용자가 표에서 고름)
 for n, im in got.items():
     if not n.startswith('_'): save(im, n)
 

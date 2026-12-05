@@ -49,16 +49,16 @@ const PLACES = {
   market: {
     name: '9구역 야시장', at: 9, wall: 3, w: 20,
     bg: [['pl-asph', 0, 48, 320, 192], ['pl-brick', 0, 0, 320, 48], ['#shade', 0, 48, 320, 51]],
-    objs: [[P('lantern'), 4, 30, { w: 1 }], [P('lantern'), 42, 30, { w: 1 }], [P('lantern'), 80, 30, { w: 1 }], [P('lantern'), 200, 30, { w: 1 }], [P('lantern'), 238, 30, { w: 1 }], [P('lantern'), 276, 30, { w: 1 }],
-      ['room/door', 141, 51, { w: 1 }], [P('stall'), 10, 100], [P('stall-blue'), 64, 100], [P('boxes'), 216, 104], [P('stall-green'), 250, 100], [P('stall'), 282, 152],
+    objs: [[P('lantern'), 4, 30, { w: 1 }], [P('lantern'), 42, 30, { w: 1 }], [P('lantern'), 80, 30, { w: 1 }], [P('lantern'), 216, 30, { w: 1 }], [P('lantern'), 250, 30, { w: 1 }], [P('lantern'), 284, 30, { w: 1 }],
+      ['room/door', 141, 51, { w: 1 }], [P('raven-sign'), 183, 40, { w: 1 }], [P('stall'), 10, 100], [P('stall-blue'), 64, 100], [P('boxes'), 216, 104], [P('stall-green'), 250, 100], [P('stall'), 282, 152],
       [P('cart'), 14, 154], [P('table-plastic'), 92, 152], [P('table-plastic'), 196, 152], [P('lamp'), 134, 104], [P('drum'), 6, 190], [P('drum'), 24, 190]],
-    links: [[[[9, 2], [10, 2]], 'tavern', 7, 10, 3, '선술집']], out: true, enter: [9, 10, 3]
+    links: [[[[9, 2], [10, 2]], 'tavern', 7, 10, 3, '레이븐 바']], out: true, enter: [9, 10, 3]
   },
   tavern: {
-    name: '선술집', at: 9, wall: 3, w: 16,
+    name: '레이븐 바', at: 9, wall: 3, w: 16,
     bg: [['wood', 0, 48, 256, 192], ['wall', 0, 0, 256, 48], ['#shade', 0, 48, 256, 51], ['#mat', 112, 186, 144, 192]],
-    objs: [[P('walllamp-b'), 8, 30, { w: 1 }], [P('bottles-a'), 30, 44, { w: 1 }], [P('bottles-b'), 62, 44, { w: 1 }], [P('walllamp-a'), 100, 30, { w: 1 }],
-      [P('board-a'), 150, 42, { w: 1 }], [P('board-b'), 188, 42, { w: 1 }], [P('walllamp-b'), 234, 30, { w: 1 }], [P('bar-a'), 20, 90], [P('bar-b'), 62, 90],
+    objs: [[P('walllamp-b'), 8, 30, { w: 1 }], [P('bottles-a'), 30, 44, { w: 1 }], [P('bottles-b'), 62, 44, { w: 1 }], [P('walllamp-a'), 94, 30, { w: 1 }], [P('raven-wall'), 110, 45, { w: 1 }], [P('walllamp-a'), 152, 30, { w: 1 }],
+      [P('board-a'), 170, 42, { w: 1 }], [P('board-b'), 200, 42, { w: 1 }], [P('walllamp-b'), 234, 30, { w: 1 }], [P('bar-a'), 20, 90], [P('bar-b'), 62, 90],
       [P('barrel-a'), 234, 72], [P('barrel-b'), 216, 74], [P('barrel-b'), 234, 188],
       [P('table-a'), 22, 142], [P('table-b'), 108, 134], [P('table-a'), 192, 142], [P('table-b'), 40, 184], [P('table-b'), 158, 182]],
     out: ['market', 9, 3, 0], outx: [7, 8], enter: [7, 10, 3]
