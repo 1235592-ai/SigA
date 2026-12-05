@@ -24,18 +24,20 @@ button:focus-visible{outline:2px solid #ffe2a0;outline-offset:2px}
 #cv{width:100%;height:100%;display:block;image-rendering:pixelated}
 #toast{position:absolute;left:8px;right:8px;bottom:calc(74px + env(safe-area-inset-bottom));z-index:10;pointer-events:none;padding:8px 10px;background:rgba(9,15,28,.92);border:1px solid #5d82b5;font-size:13px;line-height:1.45;display:none}
 #hint{height:26px;flex:none;display:flex;align-items:center;justify-content:center;font-size:12px;color:#8ba3c7;border-top:1px solid #1c2a42}
-#pad{--c:clamp(44px,min(calc((100dvh - 100vw - 110px)/3),16vw),60px);flex:1;min-height:150px;display:flex;align-items:center;justify-content:space-between;padding:6px 14px calc(8px + env(safe-area-inset-bottom))}
+@font-face{font-family:Galmuri;src:url(assets/fonts/Galmuri11-Bold.woff2) format("woff2");font-display:swap}
+#pad{--c:60px;flex:1;min-height:150px;display:flex;align-items:center;justify-content:space-between;padding:6px 14px calc(8px + env(safe-area-inset-bottom));background:#120e16;border-top:2px solid #2a1f26}
+.pb{border:0;background:var(--u) center/100% 100% no-repeat;image-rendering:pixelated}
+.pb:active,.pb.dn{background-image:var(--d)}
 .dpad{display:grid;grid-template-columns:repeat(3,var(--c));grid-template-rows:repeat(3,var(--c))}
-.dpad button,.ab button,#mm button{border:1px solid #5d82b5;background:#101a2c;color:#d5e6ff;font-size:20px}
-.dpad button:active,.ab button:active,#mm button:active{background:#1d3154}
-#mm{position:absolute;right:6px;bottom:6px;display:flex;gap:5px;flex-direction:row-reverse}
-#mm button{width:58px;height:40px;font-size:13px;letter-spacing:1px;background:rgba(16,26,44,.92)}
+.ab{position:relative;width:calc(var(--c)*2.5);height:calc(var(--c)*3)}
+.ab .a{position:absolute;right:0;top:calc(var(--c)*.15);width:calc(var(--c)*1.6);height:calc(var(--c)*1.6)}
+.ab .b{position:absolute;left:0;bottom:calc(var(--c)*.2);width:var(--c);height:var(--c)}
+#mm{position:absolute;right:6px;bottom:6px;display:flex;gap:4px;flex-direction:row-reverse}
+#mm button{width:58px;height:40px;font-family:Galmuri,sans-serif;font-size:22px;line-height:36px;color:#fff0c4;text-shadow:2px 2px 0 #1a1216;padding-bottom:4px}
+#mm button:active{padding:4px 0 0}
 #mm .o{display:none}
 #mm.on .o{display:block}
-#mm.on .t{border-color:#c79a3a;color:#fff0c4}
-.ab{display:flex;gap:12px;align-items:center}
-.ab button{width:calc(var(--c)*1.05);height:calc(var(--c)*1.05);border-radius:50%;font-weight:700}
-.ab .a{width:calc(var(--c)*1.4);height:calc(var(--c)*1.4);border-color:#c79a3a;color:#fff0c4;margin-top:-26px}
+#mm.on .t{color:#ffe08a}
 #win{position:absolute;left:0;right:0;top:44px;bottom:0;display:none;flex-direction:column;background:rgba(5,8,15,.86);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px calc(12px + env(safe-area-inset-bottom));gap:9px}
 #win.solid{background:#070b13;padding-top:0}
 .box{position:relative;background:linear-gradient(180deg,#101a2c,#0b1220);border:1px solid #5d82b5;box-shadow:0 0 14px rgba(110,165,255,.28),inset 0 0 22px rgba(60,110,190,.12);padding:9px 12px}
@@ -86,15 +88,15 @@ textarea{width:100%;height:70px;background:#0e1626;border:1px solid #27344c;colo
 <body>
 <div id="app">
 <div id="hud"></div>
-<div id="stage"><canvas id="cv" width="192" height="192"></canvas><div id="mm"><button class="t" data-a="mm" aria-expanded="false">메뉴</button><button class="o" data-a="bag">가방</button><button class="o" data-a="market">마켓</button><button class="o" data-a="menu">설정</button></div></div>
+<div id="stage"><canvas id="cv" width="192" height="192"></canvas><div id="mm"><button class="pb t" data-a="mm" aria-expanded="false">메뉴</button><button class="pb o" data-a="bag">가방</button><button class="pb o" data-a="market">마켓</button><button class="pb o" data-a="menu">설정</button></div></div>
 <div id="hint"></div>
 <div id="pad">
 <div class="dpad">
-<span></span><button data-d="3" aria-label="위">▲</button><span></span>
-<button data-d="1" aria-label="왼쪽">◀</button><span></span><button data-d="2" aria-label="오른쪽">▶</button>
-<span></span><button data-d="0" aria-label="아래">▼</button><span></span>
+<span></span><button class="pb" data-d="3" aria-label="위"></button><span></span>
+<button class="pb" data-d="1" aria-label="왼쪽"></button><span></span><button class="pb" data-d="2" aria-label="오른쪽"></button>
+<span></span><button class="pb" data-d="0" aria-label="아래"></button><span></span>
 </div>
-<div class="ab"><button class="b" data-k="b">B</button><button class="a" data-k="a">A</button></div>
+<div class="ab"><button class="pb b" data-k="b" aria-label="B, 살피기와 닫기"></button><button class="pb a" data-k="a" aria-label="A, 하기"></button></div>
 </div>
 <div id="win"></div>
 <div id="toast" role="status"></div>

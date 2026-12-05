@@ -44,3 +44,5 @@ https://game-icons.net 의 아이콘이다. CC BY 3.0 (https://creativecommons.o
 | misc | two-coins | delapouite |
 | misc | locked-chest | lorc |
 | misc | magnifying-glass | lorc |
+
+글꼴: Galmuri11 Bold (https://github.com/quiple/galmuri), SIL OFL 1.1. `assets/fonts/OFL.md`

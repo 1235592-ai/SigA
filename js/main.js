@@ -461,6 +461,42 @@ function frame() {
   requestAnimationFrame(frame);
 }
 
+// ---------- 도트 단추
+const WOOD = ['#1a1216', '#d9a066', '#b5793f', '#7a4a26'], GOLD = ['#1a1216', '#ffe08a', '#e6b043', '#a8701f'], STONE = ['#1a1216', '#aab4c2', '#7c8796', '#4c5563'];
+const GL = {
+  A: ['..#..', '.#.#.', '#...#', '#...#', '#####', '#...#', '#...#'], B: ['####.', '#...#', '#...#', '####.', '#...#', '#...#', '####.'],
+  3: ['...#...', '..###..', '.#####.', '#######'], 0: ['#######', '.#####.', '..###..', '...#...'],
+  1: ['...#', '..##', '.###', '####', '.###', '..##', '...#'], 2: ['#...', '##..', '###.', '####', '###.', '##..', '#...']
+};
+function pix(w, h, round, P, g, gc, gs, down) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
+  const ins = (i, j) => i >= 0 && j >= 0 && i < w && j < h && (round ? (i + .5 - w / 2) ** 2 + (j + .5 - h / 2) ** 2 <= (w / 2) ** 2 : Math.min(i, w - 1 - i) + Math.min(j, h - 1 - j) >= 2);
+  const edge = (i, j) => !ins(i - 1, j) || !ins(i + 1, j) || !ins(i, j - 1) || !ins(i, j + 1);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    if (!ins(i, j)) continue;
+    let k = 2;
+    if (edge(i, j)) k = 0;
+    else if (down) k = edge(i, j - 1) ? 3 : 2;
+    else if (edge(i, j - 1)) k = 1;
+    else if (edge(i, j + 1) || edge(i, j + 2)) k = 3;
+    x.fillStyle = P[k]; x.fillRect(i, j, 1, 1);
+  }
+  if (g) {
+    const gw = g[0].length * gs, gh = g.length * gs, ox = Math.round((w - gw) / 2), oy = Math.round((h - gh) / 2) - (down ? 0 : 1);
+    x.fillStyle = gc; g.forEach((r, j) => [...r].forEach((ch, i) => { if (ch === '#') x.fillRect(ox + i * gs, oy + j * gs, gs, gs); }));
+  }
+  return `url(${c.toDataURL()})`;
+}
+function skin(e, w, h, round, P, g, gc, gs) { e.style.setProperty('--u', pix(w, h, round, P, g, gc, gs, 0)); e.style.setProperty('--d', pix(w, h, round, P, g, gc, gs, 1)); }
+function skins() {
+  document.querySelectorAll('.dpad .pb').forEach(e => skin(e, 15, 15, 0, WOOD, GL[e.dataset.d], '#fff0c4', 1));
+  skin($('.ab .a'), 24, 24, 1, GOLD, GL.A, '#3a2208', 2); skin($('.ab .b'), 15, 15, 1, STONE, GL.B, '#f4f6fa', 1);
+  document.querySelectorAll('#mm .pb').forEach(e => skin(e, 29, 20, 0, WOOD));
+  const fit = () => { const w = Math.min(innerWidth, 420); $('#pad').style.setProperty('--c', innerHeight - w - 70 >= 196 && w >= 356 ? '60px' : '45px'); };
+  fit(); addEventListener('resize', fit);
+}
+skins();
+
 // ---------- 시작
 const FILES = ['tiles/grass', 'tiles/path', 'tiles/wood', 'tiles/wall', 'tiles/soil', 'tiles/soil-wet', 'jinwi/0', 'jinwi/1', 'jinwi/2', 'jinwi/3',
   'objects/house/window', 'objects/room/door', 'objects/room/bookshelf', 'objects/room/potion-shelf', 'objects/room/drawer', 'objects/room/workbench', 'objects/room/cauldron', 'objects/room/bed',
