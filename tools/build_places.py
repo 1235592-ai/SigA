@@ -1,0 +1,154 @@
+"""장소 장면용 그림을 원본(assets/src)에서 다시 뽑아 assets/objects/pl, assets/tiles 에 넣는다.
+쓰는 법: python3 tools/build_places.py        (저장소 맨 위에서)
+- 물건은 snap.py 로 격자에 맞춰 딴다. 방에 비해 큰 것은 칸 크기를 고정해 더 작게 딴다
+- 바닥·벽 타일은 평균으로 줄인 뒤 줄눈을 눌러 쓴다
+- 끝에 js/pl-files.js (불러올 그림 목록) 를 쓴다
+"""
+import os, sys, colorsys, json
+import numpy as np
+from PIL import Image
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import snap
+from thin import thin
+
+SRC, OBJ, TIL = 'assets/src/', 'assets/objects/pl/', 'assets/tiles/'
+os.makedirs(OBJ, exist_ok=True)
+made = []
+
+# 원본 → [(번호, 이름, 옵션)]  옵션: p=칸 크기 고정, bands=위아래 나눠 따기, crop=(x0,y0,x1,y1 비율)로 상자 줄이기
+SHEETS = {
+    'plaza-a': [(2, 'gate', {}), (5, 'lamp', {}), (6, 'planter', {}), (7, 'bench', {})],
+    'plaza-b': [(0, 'billboard', {}), (1, 'fountain', {}), (5, 'planter2', {})],
+    'lobby-a': [(0, 'counter', {'p': 11}), (1, 'screen', {'p': 10}), (2, 'desk', {'p': 11}), (3, 'checkup', {'p': 10})],
+    'lobby-b': [(0, 'chairs', {'p': 11}), (1, 'ticket', {'p': 10}), (2, 'plant', {'p': 10}), (3, 'sign', {'p': 10}), (4, 'elevator', {})],
+    'park-a': [(0, 'subway', {}), (1, 'bench-wood', {}), (2, 'lamp-round', {}), (3, 'tree', {}), (4, 'planter-flower', {}), (5, 'drink', {})],
+    'gym-a': [(0, 'sandbag', {}), (1, 'dummy', {}), (2, 'target', {}), (3, 'rack', {}), (4, 'case-sword', {}), (5, 'case-ring', {}), (6, 'case-orb', {}), (7, 'locker', {})],
+    'market-b': [(0, 'stall', {'bands': (.45,)}), (1, 'cart', {}), (2, 'lantern', {}), (3, 'table-plastic', {}), (4, 'boxes', {}), (5, 'drum', {})],
+    'tavern-a': [(0, 'bar-a', {}), (1, 'bottles-a', {}), (2, 'table-a', {}), (3, 'barrel-a', {}), (4, 'board-a', {}), (5, 'walllamp-a', {})],
+    'tavern-b': [(0, 'bar-b', {}), (1, 'bottles-b', {}), (2, 'table-b', {}), (3, 'barrel-b', {}), (4, 'board-b', {}), (5, 'walllamp-b', {})],
+    'shop-a': [(1, 'toolshelf-a', {}), (2, 'seedstall', {'bands': (.4,)}), (3, 'shop-a', {'bands': (.5,)}), (4, 'shop-shut', {'bands': (.5,)})],
+    'shop-d': [(0, 'toolshelf', {})],
+    'shop-e': [(0, 'forge', {}), (1, 'anvil', {})],
+    'shop-f': [(0, 'stall-empty', {'bands': (.45,)}), (1, 'sack-bean', {'p': 24}), (2, 'sack-flower', {'p': 24}), (3, 'sack-leaf', {'p': 24}), (4, 'seedlings', {})],
+    'shop-g': [(0, 'shop-g', {})],
+    'shop-h': [(0, 'stall-shut', {})],
+    'casino-junk-a': [(0, 'slot', {}), (1, 'blackjack', {}), (2, 'cardtable', {}), (3, 'roulette', {}), (4, 'column', {}), (5, 'stool', {}),
+                      (8, 'planks', {}), (9, 'firedrum', {}), (10, 'junk-a', {}), (11, 'junk-b', {}), (12, 'register', {'crop': (.49, 0, 1, 1)}),
+                      (13, 'hanging', {}), (14, 'pots', {}), (15, 'rug', {}), (6, '_carpet', {}), (7, '_darkwall', {})],
+    'night-a': [(2, 'neon-spiral', {}), (4, 'barred', {}), (5, 'trash-a', {}), (12, 'planks-b', {}), (13, 'firedrum-b', {}), (10, 'pots-b', {}), (0, 'neon-dia', {})],
+    'night-b': [(2, 'neon-moon', {}), (4, 'gate-gold', {}), (5, 'pawn', {}), (7, 'trash-b', {}), (11, 'planks-c', {}), (12, 'burnbarrel', {})],
+}
+
+def save(im, name):
+    im.save(OBJ + name + '.png'); made.append('objects/pl/' + name); return im
+
+def hue(im, deg, rows=None, sat=.35):
+    a = np.array(im.convert('RGBA')).astype(float) / 255; o = a.copy()
+    for y in range(a.shape[0] if rows is None else rows):
+        for x in range(a.shape[1]):
+            r, g, b, al = a[y, x]
+            if al == 0: continue
+            h, s, v = colorsys.rgb_to_hsv(r, g, b)
+            if s > sat and (h < .06 or h > .92): o[y, x, :3] = colorsys.hsv_to_rgb((h + deg / 360) % 1, s * .9, v)
+    return Image.fromarray((o * 255).round().astype(np.uint8))
+
+def tone(im, mul=1.0, sat=1.0, tint=None, k=.2):
+    a = np.array(im.convert('RGBA')).astype(float); g = a[..., :3].mean(2, keepdims=True); a[..., :3] = (g + (a[..., :3] - g) * sat) * mul
+    if tint is not None: a[..., :3] = a[..., :3] * (1 - k) + np.array(tint) * k
+    return Image.fromarray(a.clip(0, 255).astype(np.uint8))
+
+def woodmask(a):
+    r, g, b, al = [a[..., i].astype(float) for i in range(4)]
+    mx = np.maximum(np.maximum(r, g), b); mn = np.minimum(np.minimum(r, g), b)
+    return (al > 0) & (mx > 70) & (r > g) & (g > b) & ((mx - mn) / np.maximum(mx, 1) > .3)
+
+def match(im, ref, lift=1.08):
+    """나무색만 ref 의 색조로 옮긴다. 밝고 어두운 차이는 남긴다."""
+    a = np.array(im.convert('RGBA')).astype(float); r = np.array(ref.convert('RGBA')).astype(float)
+    ma, mr = woodmask(a), woodmask(r)
+    if ma.sum() < 8 or mr.sum() < 8: return im
+    la, lr = a[ma][:, :3].sum(1), r[mr][:, :3].sum(1)
+    qa, qr = np.quantile(la, [.1, .5, .9]), np.quantile(lr, [.1, .5, .9])
+    ca = np.array([np.median(a[ma][np.abs(la - q) < 30][:, :3], 0) for q in qa]); cr = np.array([np.median(r[mr][np.abs(lr - q) < 30][:, :3], 0) for q in qr])
+    out = a.copy(); l = a[..., :3].sum(2)
+    for c in range(3):
+        d = np.interp(l, qa, cr[:, c] - ca[:, c]); out[..., c] = np.where(ma, (a[..., c] + d) * lift, a[..., c])
+    return Image.fromarray(out.clip(0, 255).round().astype(np.uint8))
+
+# ---------- 물건
+got = {}
+for sheet, items in SHEETS.items():
+    src, bg, boxes, lab, p0 = snap.load(SRC + sheet + '.png')
+    for i, name, o in items:
+        b = list(boxes[i])
+        if 'crop' in o:
+            x0, y0, x1, y1 = b[:4]; f = o['crop']; w, h = x1 - x0, y1 - y0
+            b[:4] = [int(x0 + w * f[0]), int(y0 + h * f[1]), int(x0 + w * f[2]), int(y0 + h * f[3])]
+        im, px, py = snap.snap(src, bg, tuple(b), o.get('p', p0), lab, fixed='p' in o, bands=o.get('bands', ()))
+        im = thin(im)
+        z = np.array(im); mg = (z[..., 0] > 150) & (z[..., 2] > 150) & (z[..., 1] < 100); z[mg] = 0; im = Image.fromarray(z)   # 남은 자홍 얼룩
+        got[name] = im; print('%-14s %-16s %3dx%-3d 칸 %.1f' % (sheet, name, im.width, im.height, px))
+
+# 색 맞추기와 변형
+for n in ('bar', 'bottles', 'table', 'barrel', 'board'):
+    got[n + '-b'] = match(got[n + '-b'], got['bar-a'])
+k = int(got['stall'].height * .46)
+got['stall-blue'] = hue(got['stall'], 215, k); got['stall-green'] = hue(got['stall'], 120, k)
+got['slot-blue'] = hue(got['slot'], 215, sat=.5)
+got['neon-moon-off'] = tone(got['neon-moon'], .4, .2)
+got['shop-g-dim'] = tone(got['shop-g'], .62, .5)
+for n, im in got.items():
+    if not n.startswith('_'): save(im, n)
+
+# ---------- 타일
+def stile(sheet, box, trim=8, n=32, soft=1.0, mul=1.0, colors=12):
+    s = Image.open(SRC + sheet + '.png').convert('RGB'); x0, y0, x1, y1 = box
+    a = np.array(s.crop((x0 + trim, y0 + trim, x1 - trim, y1 - trim)).resize((n, n), Image.BOX).quantize(colors).convert('RGB')).astype(float)
+    b = np.median(a.reshape(-1, 3), 0); a = (b + (a - b) * soft) * mul
+    return Image.fromarray(a.clip(0, 255).astype(np.uint8)).convert('RGBA')
+
+def tsave(im, name):
+    im.save(TIL + name + '.png'); made.append('tiles/' + name); return im
+
+def slabs(base, d=9, n=32):
+    t = np.tile(np.array(base, float), (n, n, 1)); t[n - 1, :] -= d; t[:, n - 1] -= d; t[0, :] += 4; t[:, 0] += 4
+    return Image.fromarray(t.clip(0, 255).astype(np.uint8)).convert('RGBA')
+
+def unframe(im, t=2):
+    a = np.array(im)
+    for k in range(t - 1, -1, -1):
+        a[:, k] = a[:, k + 1]; a[:, -1 - k] = a[:, -2 - k]; a[k] = a[k + 1]; a[-1 - k] = a[-2 - k]
+    return Image.fromarray(a)
+
+F = 'street-floor-a'
+# 광장 판석: 한 장만 잘라 줄눈을 보일 듯 말 듯
+s32 = np.array(stile(F, (813, 185, 1078, 453), trim=6, colors=16)).astype(float)[1:17, 1:17]
+b = np.median(s32[2:13, 2:13, :3].reshape(-1, 3), 0); s32[..., :3] = b + (s32[..., :3] - b) * .22
+tsave(Image.fromarray(s32.round().astype(np.uint8)), 'pl-slab')
+# 실내 벽(로비·수련실): 위 띠, 몸통, 굽도리를 세로 48칸으로
+wa = np.array(Image.open(SRC + F + '.png').convert('RGB').crop((119, 187, 366, 450)).resize((32, 34), Image.BOX).quantize(16).convert('RGB'))
+col = np.concatenate([wa[0:3, 16], np.repeat(wa[10:11, 16], 40, 0), wa[29:34, 16]])
+tsave(Image.fromarray(np.repeat(col[:, None, :], 16, 1).astype(np.uint8)).convert('RGBA'), 'pl-wall-in')
+tsave(slabs([201, 196, 198]), 'pl-floor-lobby'); tsave(slabs([190, 186, 190]), 'pl-floor-gym'); tsave(slabs((75, 117, 198), 14), 'pl-mat')
+tsave(stile(F, (1165, 566, 1424, 836), soft=.6), 'pl-asph'); tsave(stile(F, (1165, 566, 1424, 836), soft=.6, mul=.85), 'pl-asph-dark')
+tsave(stile(F, (1165, 184, 1425, 452), soft=.7, mul=.8), 'pl-brick'); tsave(stile(F, (1165, 184, 1425, 452), soft=.8, mul=.55), 'pl-brick-dark')
+tsave(stile(F, (813, 566, 1078, 836), soft=.45, mul=1.12), 'pl-cobble'); tsave(stile(F, (113, 566, 372, 836), soft=.6, mul=.92), 'pl-conc')
+# 공원 벽돌 길
+br = np.array(Image.open(SRC + 'park-a.png').convert('RGB').crop((1062, 708, 1278, 900)).resize((27, 24), Image.BOX).quantize(12).convert('RGB')).astype(float)[2:18, 2:18]
+b = np.median(br.reshape(-1, 3), 0); tsave(Image.fromarray((b + (br - b) * .55).round().astype(np.uint8)).convert('RGBA'), 'pl-brickpath')
+# 광장 건물 벽 두 종(48칸): 평균으로 줄이고 둘레를 걷어 낸다
+import cut as cutm
+ps = Image.open(SRC + 'plaza-a.png').convert('RGB'); pa = np.array(ps).astype(int); pbg = cutm.bg_mask(pa); pbx, plab = cutm.boxes_of(pbg)
+for i, name in ((3, 'pl-bwall-win'), (4, 'pl-bwall')):
+    x0, y0, x1, y1 = pbx[i][:4]
+    t = ps.crop((x0 + 8, y0 + 8, x1 - 8, y1 - 8)).resize((48, 48), Image.BOX).quantize(24).convert('RGBA')
+    tsave(unframe(t, 1), name)
+# 얼리 골드 카펫과 무늬 벽
+for n, name in (('_carpet', 'pl-carpet'), ('_darkwall', 'pl-darkwall')):
+    im = got[n]; tsave(im.crop((2, 2, im.width - 2, im.height - 2)), name)
+# 13구역: 색을 죽인 바닥과 벽, 어둡게 한 공방 벽·바닥(만물상)
+tsave(tone(Image.open(TIL + 'pl-asph-dark.png'), .95, .4, (120, 128, 122)), 'pl-asph-fog'); tsave(tone(Image.open(TIL + 'pl-brick-dark.png'), 1.0, .4, (120, 128, 122)), 'pl-brick-fog')
+tsave(tone(Image.open(TIL + 'wall.png'), .62), 'pl-wall-dim'); tsave(tone(Image.open(TIL + 'wood.png'), .72), 'pl-wood-dim')
+
+open('js/pl-files.js', 'w').write('// tools/build_places.py 가 만든다. 손으로 고치지 않는다\nconst PLFILES = ' + json.dumps(sorted(set(made)), ensure_ascii=False) + ';\n')
+print(len(made), '개')

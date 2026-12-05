@@ -37,33 +37,60 @@ def guess_pitch(rgb):
     near = [r for r in runs if abs(r - p) <= 1]
     return float(np.mean(near))
 
-def snap(src, bg, box, p0, lab=None, colors=40):
+def snap(src, bg, box, p0, lab=None, colors=40, fixed=False, bands=()):
+    """fixed=True: 격자를 찾지 않고 p0 칸으로 그대로 딴다(일부러 더 작게 딸 때).
+    bands=(0.45,): 높이의 그 비율에서 위아래로 나눠 가로 격자를 따로 맞춘다(천막과 좌판처럼 위아래가 어긋난 물건)."""
     x0, y0, x1, y1, k = box
     c = src.crop((x0, y0, x1, y1)); m = bg[y0:y1, x0:x1].copy()
     if k is not None and lab is not None: m |= lab[y0:y1, x0:x1] != k
     q = c.quantize(colors, dither=Image.NONE); pal = np.array(q.getpalette()[:colors * 3]).reshape(-1, 3)
     idx = np.array(q).astype(int); idx[m] = colors                      # 배경은 따로 한 색
     rgb = np.array(c).copy(); rgb[m] = (255, 0, 255)
-    px, fx = fit(edges(rgb, 1), p0); py, fy = fit(edges(rgb, 0), p0)
-    xs = np.arange(fx - px, idx.shape[1] + px, px); ys = np.arange(fy - py, idx.shape[0] + py, py)
-    out = np.zeros((len(ys) - 1, len(xs) - 1, 4), np.uint8)
-    for j in range(len(ys) - 1):
-        a, b = ys[j], ys[j + 1]; ya, yb = int(round(a + (b - a) * .2)), int(round(b - (b - a) * .2))
-        ya, yb = max(ya, 0), min(max(yb, ya + 1), idx.shape[0])
-        if ya >= idx.shape[0] or yb <= 0: continue
-        for i in range(len(xs) - 1):
-            a, b = xs[i], xs[i + 1]; xa, xb = int(round(a + (b - a) * .2)), int(round(b - (b - a) * .2))
-            xa, xb = max(xa, 0), min(max(xb, xa + 1), idx.shape[1])
-            if xa >= idx.shape[1] or xb <= 0: continue
-            cell = idx[ya:yb, xa:xb].ravel()
-            if cell.size == 0: continue
-            cnt = np.bincount(cell, minlength=colors + 1)
-            if cnt[colors] * 2 > cell.size: continue
-            v = cnt[:colors].argmax(); out[j, i, :3] = pal[v]; out[j, i, 3] = 255
+    H, Wd = idx.shape
+    if fixed: px = py = p0; fx = fy = 0.0
+    else: px, fx = fit(edges(rgb, 1), p0); py, fy = fit(edges(rgb, 0), p0)
+    ys = np.arange(fy - py, H + py, py)
+    cuts = [0] + [int(np.argmin(np.abs(ys - H * f))) for f in bands] + [len(ys) - 1]
+    rows = []
+    for bi in range(len(cuts) - 1):
+        ja, jb = cuts[bi], cuts[bi + 1]
+        if jb <= ja: continue
+        if bands and not fixed:
+            ra, rb = max(0, int(ys[ja])), min(H, int(ys[jb]))
+            bx, bf = fit(edges(rgb[ra:rb], 1), px) if rb - ra > 3 * px else (px, fx)
+        else: bx, bf = px, fx
+        xs = np.arange(bf - bx, Wd + bx, bx)
+        out = np.zeros((jb - ja, len(xs) - 1, 4), np.uint8)
+        for j in range(ja, jb):
+            a, b = ys[j], ys[j + 1]; ya, yb = int(round(a + (b - a) * .2)), int(round(b - (b - a) * .2))
+            ya, yb = max(ya, 0), min(max(yb, ya + 1), H)
+            if ya >= H or yb <= 0: continue
+            for i in range(len(xs) - 1):
+                a, b = xs[i], xs[i + 1]; xa, xb = int(round(a + (b - a) * .2)), int(round(b - (b - a) * .2))
+                xa, xb = max(xa, 0), min(max(xb, xa + 1), Wd)
+                if xa >= Wd or xb <= 0: continue
+                cell = idx[ya:yb, xa:xb].ravel()
+                if cell.size == 0: continue
+                cnt = np.bincount(cell, minlength=colors + 1)
+                if cnt[colors] * 2 > cell.size: continue
+                v = cnt[:colors].argmax(); out[j - ja, i, :3] = pal[v]; out[j - ja, i, 3] = 255
+        rows.append(out)
+    w = max(r.shape[1] for r in rows)
+    out = np.concatenate([np.pad(r, ((0, 0), (0, w - r.shape[1]), (0, 0))) for r in rows])
     op = out[..., 3] > 0
     if not op.any(): return Image.fromarray(out), px, py
     r = np.flatnonzero(op.any(1)); cc = np.flatnonzero(op.any(0))
     return Image.fromarray(out[r[0]:r[-1] + 1, cc[0]:cc[-1] + 1]), px, py
+
+def load(path, drop_small=True):
+    """그림을 읽어 (그림, 배경 마스크, 물건 상자들, 덩어리 번호판, 도트 한 칸 어림값)을 준다."""
+    src = Image.open(path).convert('RGB'); a = np.array(src).astype(int)
+    scale = max(1, round(max(a.shape[:2]) / 1500))
+    bg = bg_mask(a)
+    if drop_small:
+        a = clean(a, bg, 26 * scale, 60 * scale); src = Image.fromarray(a.astype(np.uint8)); bg = bg_mask(a)
+    boxes, lab = boxes_of(bg, min_size=70 * scale)
+    return src, bg, boxes, lab, guess_pitch(np.array(src))
 
 def clean(a, bg, maxh=26, maxw=60):
     lab, n = ndimage.label(~bg)

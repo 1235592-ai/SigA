@@ -95,6 +95,13 @@ i.k.c{left:-5px;bottom:-5px;border-right:0;border-top:0}i.k.d{right:-5px;bottom:
 .pot span{position:absolute;width:6px;height:6px;animation:rise 2.4s steps(10) infinite}
 .line{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:4px 0;border-bottom:2px dotted #1f2d47}
 textarea{width:100%;height:70px;background:#0e1626;border:2px solid #2b3a57;color:#cfe0fb;font-size:11px;font-family:monospace;-webkit-user-select:text;user-select:text}
+.mapbox{padding:0}
+.mhead{display:flex;align-items:center;justify-content:space-between;height:26px;padding:0 8px;font-size:11px;letter-spacing:1px;color:#8ba3c7;border-bottom:2px solid #27344c}
+.mhead b{color:#cfe2ff;font-weight:400}.mhead em{font-style:normal;color:#ffb347}
+#mp{display:block;width:100%;max-width:384px;aspect-ratio:2;margin:2px auto;image-rendering:pixelated}
+.dname{display:flex;align-items:baseline;gap:8px;font-size:16px;color:#fff}
+.dname small{font-size:11px;color:#8ba3c7}
+.mrows{display:flex;flex-direction:column;gap:6px;margin-top:8px}
 @media (prefers-reduced-motion:reduce){.unk,.pot .ring,.pot span,.pot img.shake,.pop{animation:none}}
 </style>
 </head>
@@ -115,6 +122,9 @@ textarea{width:100%;height:70px;background:#0e1626;border:2px solid #2b3a57;colo
 <div id="toast" role="status"></div>
 </div>
 <script src="js/data.js"></script>
+<script src="js/mapdata.js"></script>
+<script src="js/pl-files.js"></script>
+<script src="js/places.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

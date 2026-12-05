@@ -327,6 +327,26 @@ ${dry && !S.up.water ? `<div class="line" style="color:#ff8f80"><span>물 안 �
 <div class="line" style="border:0;margin-top:6px;font-size:15px"><span>번 돈</span><b class="num" style="color:#ffd978">+${earn}</b></div></div>
 <button class="box gold big" data-a="close">${K}${S.day}일차 아침</button>`);
   },
+  map(sel) {
+    const at = atNow(); if (sel === undefined) sel = at;
+    const n = MAPN[sel], row = (t, s, to) => `<div class="row"><div class="g">${t}<small>${s}</small></div>${to ? `<button class="btn y" data-a="travel" data-x="${to}">가기</button>` : ''}</div>`;
+    let h = '';
+    if (n.lock) h = '<div class="sub" style="padding:8px 0">아직 들어갈 수 없다</div>';
+    else if (n.sea) h = '<div class="sub" style="padding:8px 0">지금은 균열이 없다 · 평소에는 갈 수 없다</div>';
+    else if (n.t === 'r') h = '<div class="sub" style="padding:8px 0">아직 할 수 있는 일이 없다</div>';
+    else {
+      if (n.t === 'h') h += row('집', '공방 · 밭', S.scene === 'yard' || S.scene === 'room' || S.scene === 'farm' ? '' : 'yard');
+      h += row(n.n, sel === at && PLACES[S.scene] && PLACES[S.scene].at === sel && S.scene === n.to ? '지금 여기' : '걸어 다니는 곳', S.scene === n.to ? '' : n.to);
+    }
+    open('map', ttl('구역 지도') + `<div class="box mapbox">${K}<div class="mhead"><span><b>구역 관측</b> // 관제실 연동</span><span><em>■</em> 현위치</span></div><canvas id="mp" width="192" height="96"></canvas></div>
+<div class="box gold">${K}<div class="dname">${sel ? sel + '구역' : '묵린만'}<small>${n.d}</small></div><div class="mrows">${h}</div></div><div class="sub" style="text-align:center">점을 누르면 그곳에서 할 수 있는 일이 뜬다</div>`, true);
+    drawMap(sel, at);
+    $('#mp').onclick = e => {
+      const r = e.currentTarget.getBoundingClientRect(), X = (e.clientX - r.left) / r.width * 192, Y = (e.clientY - r.top) / r.height * 96; let best = null, bd = 1e9;
+      Object.keys(MAPN).forEach(d => { const [a, b] = MAPN[d].p, D = (a - X) ** 2 + (b - Y) ** 2; if (D < bd) { bd = D; best = +d; } });
+      if (bd < 260 && best !== sel) { SND.tap(); W.map(best); }
+    };
+  },
   menu() {
     open('menu', `${ttl('설정')}<div class="box"><div class="line"><span>마력량</span><b class="num">${S.max}</b></div><div class="line"><span>전투력</span><b class="num">${S.cp}</b></div><div class="line"><span>기술력</span><b class="num">${S.sk}</b></div><div class="line"><span>솥 칸</span><b class="num">${nslot()}</b></div></div>
 <button class="btn" data-a="mute" style="height:40px">소리 ${S.mute ? '꺼짐' : '켜짐'}</button>
@@ -370,6 +390,7 @@ function settle() {
 const A = {
   mm() { const e = $('#mm'), on = e.classList.toggle('on'); e.firstChild.setAttribute('aria-expanded', on); },
   mute() { S.mute = S.mute ? 0 : 1; save(); W.menu(); },
+  travel(sc) { close(); const e = sc === 'yard' ? [5, 10, 3] : PLACES[sc].enter; go(sc, e[0], e[1], e[2]); },
   close, bag: t => { if (!t) sel = null; W.bag(t); }, market: t => W.market(t), menu: () => W.menu(), brew, settle,
   put(id) { sel = id; if (C.s.length < nslot() && left(id) > 0) { C.s.push(id); SND.put(); } else SND.no(); W.pot(); },
   out(i) { C.s.splice(+i, 1); W.pot(); },
@@ -418,7 +439,7 @@ function hueShift(img, [lo, hi, add]) {
   x.putImageData(d, 0, 0); return c;
 }
 const yardSolid = set(['10,7', '1,5', '8,4']);
-const roomSolid = set(['3,6', '4,6', '3,7', '4,7', '9,5', '10,5', '9,6', '10,6', '9,7', '10,7', '1,10', '2,10']);
+const roomSolid = set(['3,6', '4,6', '3,7', '4,7', '9,5', '10,5', '9,6', '10,6', '9,7', '10,7']);
 const farmSolid = set(['0,1', '1,1', '0,9', '1,9', '2,9', '0,10', '1,10', '2,10', '10,3', '10,6']);
 const SC = {
   yard: {
@@ -434,9 +455,9 @@ const SC = {
       return L;
     },
     solid: (x, y) => y < 4 || y > 10 || yardSolid(x, y),
-    auto(x, y) { if (y === 3 && (x === 5 || x === 6)) go('room', x, 10, 3); },
+    auto(x, y) { if (y === 3 && (x === 5 || x === 6)) go('room', x, 10, 3); if (y === 11 && (x === 5 || x === 6)) go('shops', 0, 5, 2); },
     exit(x, y) { if (x < 0 && (y === 8 || y === 9)) return ['farm', 11, y, 1]; },
-    act(x, y) { if (y === 11 && (x === 5 || x === 6)) return ['대문', () => say('대문이다. 아직 나갈 수 없다.')]; if (y === 3 && (x === 5 || x === 6)) return ['들어가기', () => go('room', x, 10, 3)]; }
+    act(x, y) { if (y === 11 && (x === 5 || x === 6)) return ['대문', () => go('shops', 0, 5, 2)]; if (y === 3 && (x === 5 || x === 6)) return ['들어가기', () => go('room', x, 10, 3)]; }
   },
   room: {
     bg() {
@@ -445,7 +466,6 @@ const SC = {
       cx.fillStyle = '#3a2a2a'; cx.fillRect(16, 46, 160, 2); box(15, 15, 162, 162, '#2c2630');
       cx.fillStyle = '#5c3247'; cx.fillRect(40, 100, 50, 32); box(40, 100, 50, 32, '#3c1e2e');
       cx.fillStyle = '#8c7a66'; cx.fillRect(80, 176, 32, 8);
-      cx.fillStyle = '#0a0810'; cx.fillRect(18, 160, 30, 15); cx.fillStyle = '#4a3c34'; for (let i = 0; i < 4; i++) cx.fillRect(20 + i * 3, 162 + i * 3, 26 - i * 3, 2); box(17, 159, 32, 17);
     },
     objs: () => [O('room/bookshelf', 18, 70), O('room/potion-shelf', 53, 70), O('room/drawer', 90, 70), O('room/workbench', 126, 70), O('room/cauldron', 49, 127), O('room/bed', 141, 124)],
     solid: (x, y) => x < 1 || x > 10 || y < 4 || y > 10 || roomSolid(x, y),
@@ -455,7 +475,6 @@ const SC = {
       if (y === 3) return x < 3 ? ['책장', W.codex] : x < 5 ? ['선반', () => A.bag('p')] : x < 7 ? ['서랍', () => say('빈 병이 가득하다.')] : x < 10 ? ['작업대', () => say('막자와 저울이 놓여 있다.')] : null;
       if ((x === 3 || x === 4) && (y === 6 || y === 7)) return ['솥', () => { sel = null; W.pot(); }];
       if (x >= 9 && y >= 5 && y <= 7) return ['침대', W.sleep];
-      if (y === 10 && x < 3) return ['지하 계단', () => say('지하로 내려가는 계단. 아직 치우지 못했다.')];
     }
   },
   farm: {
@@ -489,6 +508,71 @@ const SC = {
     }
   }
 };
+// ---------- 장소 장면 (내용은 js/places.js)
+function fillT(n, x0, y0, x1, y1) {
+  if (n[0] === '#') { cx.fillStyle = { '#shade': 'rgba(20,16,36,.35)', '#mat': '#5a6078', '#gold': '#e6b43c' }[n]; cx.fillRect(x0, y0, x1 - x0, y1 - y0); return; }
+  const t = IMG['tiles/' + n]; if (!t) return;
+  cx.save(); cx.beginPath(); cx.rect(x0, y0, x1 - x0, y1 - y0); cx.clip();
+  for (let y = y0; y < y1; y += t.height) for (let x = x0; x < x1; x += t.width) cx.drawImage(t, x, y);
+  cx.restore();
+}
+function place(d) {
+  const sol = new Set(d.solid || []), lk = {}; let built = false;
+  (d.links || []).forEach(l => l[0].forEach(([x, y]) => { lk[x + ',' + y] = l; sol.add(x + ',' + y); }));
+  // 물건이 막는 칸: 바닥 줄에서 그림 폭만큼. d:2 는 한 줄 더
+  const build = () => { built = true; d.objs.forEach(([n, x, b, o = {}]) => {
+    const im = IMG['objects/' + n]; if (!im || o.w || o.walk) return;
+    const r = (b - 1) >> 4; for (let k = 0; k < (o.d || 1); k++) for (let tx = (x + 3) >> 4; tx <= (x + im.width - 4) >> 4; tx++) sol.add(tx + ',' + (r - k));
+  }); };
+  return {
+    bg() { d.bg.forEach(b => fillT(...b)); },
+    objs: () => d.objs.map(([n, x, b, o = {}]) => [IMG['objects/' + n], x, b - (o.up || 0), 0, o.up ? b : o.walk ? -1 : o.w ? 0 : b]),
+    solid(x, y) { if (!built) build(); return y < d.wall || sol.has(x + ',' + y); },
+    auto(x, y) { const l = lk[x + ',' + y]; if (l) go(l[1], l[2], l[3], l[4]); },
+    exit(x, y) {
+      if (y > 11 && d.out && (!d.outx || (x >= d.outx[0] && x <= d.outx[1]))) { if (d.out === true) { W.map(); return; } return d.out; }
+      if (x < 0 && d.left && d.lefty.includes(y)) return d.left;
+    },
+    act(x, y) { const l = lk[x + ',' + y]; if (l) return [l[5], () => go(l[1], l[2], l[3], l[4])]; }
+  };
+}
+Object.keys(PLACES).forEach(k => SC[k] = place(PLACES[k]));
+const atNow = () => (PLACES[S.scene] || { at: 10 }).at;
+// 13구역 안개: 낮게 깔려 천천히 흐른다
+function fog(now) {
+  cx.fillStyle = 'rgba(186,194,188,.10)'; cx.fillRect(0, 0, 192, 192);
+  for (let k = 0; k < 12; k++) { const y = 84 + k * 9, w = 70 + (k * 37) % 50, x = ((now / (90 + k * 13) + k * 61) % (192 + w)) - w; cx.fillStyle = `rgba(200,206,200,${.10 + (k % 3) * .04})`; cx.fillRect(Math.round(x), y, w, 4 + k % 3); }
+}
+// ---------- 구역 지도
+const MFONT = { 0: '111101101101111', 1: '010110010010111', 2: '111001111100111', 3: '111001111001111', 4: '101101111001001', 5: '111100111001111', 6: '111100111101111', 7: '111001001001001', 8: '111101111101111', 9: '111101111001111' };
+function drawMap(sel, at) {
+  const c = $('#mp'); if (!c) return; const x = c.getContext('2d'), Wd = 192, H = 96;
+  const g = (i, j) => i < 0 || j < 0 || i >= Wd || j >= H ? -1 : parseInt(MAPG[j][i], 16), p = (i, j, col) => { x.fillStyle = col; x.fillRect(i, j, 1, 1); };
+  for (let j = 0; j < H; j++) for (let i = 0; i < Wd; i++) {
+    const v = g(i, j), cut = v === 1 || v === 14 || v === 15; let col;
+    if (v === 0) col = (i % 32 === 16 || j % 32 === 16) ? '#0d172a' : ((i + j * 3) % 11 === 0 && j % 4 === 1 ? '#0b1424' : '#070c18');
+    else if (cut) col = (i + j) % 2 ? '#10141d' : '#141923';
+    else if (v === 13) col = (i * 7 + j * 13) % 5 === 0 ? '#263247' : '#131d33';
+    else col = '#101b33';
+    if (v === sel && sel) col = (i + j) % 4 === 0 ? '#3f6fb3' : '#1a3560';
+    if (v) {
+      const n = [g(i - 1, j), g(i + 1, j), g(i, j - 1), g(i, j + 1)].filter(e => e >= 0);
+      if (n.some(e => e === 0)) col = cut ? '#2f394d' : '#9cc0f0';
+      else if (n.some(e => e !== v && e > v)) col = cut ? '#2f394d' : '#55749f';
+      if (sel && !cut && ((v === sel && n.some(e => e !== v)) || n.some(e => e === sel && e !== v))) col = '#f2f7ff';
+    }
+    p(i, j, col);
+  }
+  const OV = ['..#######..', '.#aaaaaaa#.', '#aaaaaaaaa#', '.#aaaaaaa#.', '..#######..'], LK = ['.###.', '.#.#.', '#####', '##.##', '#####'];
+  const art = (rows, ax, ay, pal) => rows.forEach((r, j) => [...r].forEach((ch, i) => { if (pal[ch]) p(ax - (r.length >> 1) + i, ay - (rows.length >> 1) + j, pal[ch]); }));
+  Object.keys(MAPN).forEach(d => {
+    const o = MAPN[d], [a, b] = o.p, on = +d === sel, here = +d === at, dim = o.lock || o.sea, col = on ? '#ffffff' : here ? '#ffb347' : dim ? '#3d4d68' : '#8fb4e8';
+    art(OV, a, b, { '#': col, a: o.t === 'r' ? (on ? '#34598f' : '#0c1528') : col });
+    if (o.lock) art(LK, a, b - 5, { '#': '#7f8ca3' });
+    if (+d) { const s = String(d), w = s.length * 4 - 1; x.fillStyle = '#0a1426'; x.fillRect(a - (w >> 1) - 1, b + 3, w + 2, 7);
+      [...s].forEach((ch, k) => [...MFONT[ch]].forEach((bit, q) => { if (bit === '1') p(a - (w >> 1) + k * 4 + q % 3, b + 4 + (q / 3 | 0), on ? '#ffffff' : here ? '#ffb347' : dim ? '#56657f' : '#a9c0e2'); })); }
+  });
+}
 function go(sc, x, y, d) { SND.door(); S.scene = sc; S.px = x; S.py = y; S.dir = d; anim = null; save(); }
 function step(d) {
   S.dir = d; const nx = S.px + DX[d], ny = S.py + DY[d], sc = SC[S.scene], e = sc.exit(nx, ny);
@@ -508,15 +592,16 @@ function frame() {
   const sc = SC[S.scene]; sc.bg();
   const k = anim ? Math.min(1, (now - anim.t0) / 110) : 1, x = anim ? anim.fx + (S.px - anim.fx) * k : S.px, y = anim ? anim.fy + (S.py - anim.fy) * k : S.py;
   const j = IMG['jinwi/walk'], L = sc.objs(); L.push([j, Math.round(x * 16 - 4), Math.round(y * 16 + 15), 1]);
-  L.sort((a, b) => a[2] - b[2]).forEach(([im, ox, b, me]) => {
+  L.sort((a, b) => (a[4] ?? a[2]) - (b[4] ?? b[2])).forEach(([im, ox, b, me]) => {
     if (!im) return;
     if (!me) return cx.drawImage(im, ox, b - im.height);
     // 걷는 그림: 가로 왼발·서기·오른발, 세로 방향. 한 칸에 한 장씩 넘기고 서기 장에서만 통째로 한 칸 든다
     const f = anim ? [0, 1, 2, 1][stepN % 4] : 1;
     cx.drawImage(im, f * 24, S.dir * 24, 24, 24, ox, b - 23 - (anim && f === 1 ? 1 : 0), 24, 24);
   });
+  if (PLACES[S.scene] && PLACES[S.scene].fog) fog(now);
   const a = win ? null : sc.act(S.px + DX[S.dir], S.py + DY[S.dir], 'a');
-  const h = a && a[0] ? `A: ${a[0]}` + (S.scene === 'farm' && plotAt(S.px + DX[S.dir], S.py + DY[S.dir]) >= 0 ? ' · B: 살피기' : '') : { yard: '집 앞 · 왼쪽 길은 밭', room: '공방', farm: '밭 · 오른쪽 길은 집' }[S.scene];
+  const h = a && a[0] ? `A: ${a[0]}` + (S.scene === 'farm' && plotAt(S.px + DX[S.dir], S.py + DY[S.dir]) >= 0 ? ' · B: 살피기' : '') : ({ yard: '집 앞 · 왼쪽 길은 밭 · 대문 밖은 상점가', room: '공방', farm: '밭 · 오른쪽 길은 집' }[S.scene] || PLACES[S.scene].name);
   if (h !== lastHint) $('#hint').textContent = lastHint = h;
   requestAnimationFrame(frame);
 }
@@ -583,7 +668,10 @@ const loadIcon = p => fetch('assets/icons/' + p + '.svg').then(r => r.text()).th
   i.src = URL.createObjectURL(new Blob([t.replace('<svg ', '<svg width="256" height="256" ').replace(/currentColor/g, '#000')], { type: 'image/svg+xml' }));
 })).catch(() => { });
 load();
-Promise.all(ICONS.map(loadIcon).concat(FILES.map(p => new Promise(r => { const i = new Image(); i.onload = () => { IMG[p.replace('objects/', 'objects/')] = i; r(); }; i.onerror = r; i.src = 'assets/' + p + '.png'; })))).then(() => {
-  cx.imageSmoothingEnabled = false; hud(); requestAnimationFrame(frame);
+Promise.all(ICONS.map(loadIcon).concat(FILES.concat(PLFILES).map(p => new Promise(r => { const i = new Image(); i.onload = () => { IMG[p.replace('objects/', 'objects/')] = i; r(); }; i.onerror = r; i.src = 'assets/' + p + '.png'; })))).then(() => {
+  cx.imageSmoothingEnabled = false; hud();
+  const q = new URLSearchParams(location.search).get('sc'); if (q && SC[q]) { const e = PLACES[q] ? PLACES[q].enter : [5, 8, 0]; S.scene = q; S.px = e[0]; S.py = e[1]; S.dir = e[2]; }   // 확인용: ?sc=장면
+  if (!SC[S.scene]) { S.scene = 'room'; S.px = 5; S.py = 8; }
+  requestAnimationFrame(frame);
   if (S.day === 1 && !Object.keys(S.pot).length && !S.seen.wflower) say('공방이다. 솥 앞에서 A를 누르면 달인다. 침대에서 자면 하루가 넘어간다.');
 });
