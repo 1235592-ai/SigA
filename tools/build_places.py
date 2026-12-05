@@ -36,6 +36,7 @@ SHEETS = {
                       (8, 'planks', {}), (9, 'firedrum', {}), (10, 'junk-a', {}), (11, 'junk-b', {}), (12, 'register', {'crop': (.49, 0, 1, 1)}),
                       (13, 'hanging', {}), (14, 'pots', {}), (15, 'rug', {}), (6, '_carpet', {}), (7, '_darkwall', {})],
     'night-a': [(2, 'neon-spiral', {}), (4, 'barred', {}), (5, 'trash-a', {}), (12, 'planks-b', {}), (13, 'firedrum-b', {}), (10, 'pots-b', {}), (0, 'neon-dia', {})],
+    'night-c': [(4, 'junkdoor', {'p': 7.8}), (1, 'neon-gem', {}), (2, 'neon-bolt', {}), (3, 'planks-s', {}), (0, 'casino-front', {})],
     'night-b': [(2, 'neon-moon', {}), (4, 'gate-gold', {}), (5, 'pawn', {}), (7, 'trash-b', {}), (11, 'planks-c', {}), (12, 'burnbarrel', {})],
 }
 
@@ -97,6 +98,15 @@ got['stall-blue'] = hue(got['stall'], 215, k); got['stall-green'] = hue(got['sta
 got['slot-blue'] = hue(got['slot'], 215, sat=.5)
 got['neon-moon-off'] = tone(got['neon-moon'], .4, .2)
 got['shop-g-dim'] = tone(got['shop-g'], .62, .5)
+def strip_edge(im, frac=.8, passes=1, thr=62):
+    """벽 조각의 둘레 외곽선을 지운다(위쪽 frac 만큼만). 벽에 박힌 것처럼 보이게."""
+    a = np.array(im.convert('RGBA')); h = int(a.shape[0] * frac)
+    for _ in range(passes):
+        op = np.pad(a[..., 3] > 0, 1); edge = ~(op[:-2, 1:-1] & op[2:, 1:-1] & op[1:-1, :-2] & op[1:-1, 2:])
+        dark = (a[..., 3] > 0) & (a[..., :3].astype(int).sum(2) / 3 < thr); k = dark & edge; k[h:] = False; a[k] = 0
+    return Image.fromarray(a)
+got['junkdoor'] = strip_edge(got['junkdoor'])
+got['junkdoor'] = tone(got['junkdoor'], .95, .7, (120, 128, 122), .12)      # 13구역 안개 빛에 맞춘다. 창의 불빛은 남긴다
 for n, im in got.items():
     if not n.startswith('_'): save(im, n)
 
@@ -147,7 +157,12 @@ for i, name in ((3, 'pl-bwall-win'), (4, 'pl-bwall')):
 for n, name in (('_carpet', 'pl-carpet'), ('_darkwall', 'pl-darkwall')):
     im = got[n]; tsave(im.crop((2, 2, im.width - 2, im.height - 2)), name)
 # 13구역: 색을 죽인 바닥과 벽, 어둡게 한 공방 벽·바닥(만물상)
-tsave(tone(Image.open(TIL + 'pl-asph-dark.png'), .95, .4, (120, 128, 122)), 'pl-asph-fog'); tsave(tone(Image.open(TIL + 'pl-brick-dark.png'), 1.0, .4, (120, 128, 122)), 'pl-brick-fog')
+tsave(tone(Image.open(TIL + 'pl-asph-dark.png'), .95, .4, (120, 128, 122)), 'pl-asph-fog'); # 13구역 벽은 만물상 문이 박힌 푸른 벽돌 조각과 같은 색으로 물들여서 조각이 벽에 묻히게 한다
+jd = np.array(got['junkdoor']).astype(float); m = (jd[..., 3] > 0) & (jd[..., 2] > jd[..., 0] + 8) & (jd[..., :3].sum(2) < 330) & (jd[..., :3].sum(2) > 90)
+target = np.median(jd[m][:, :3], 0)
+bt = np.array(Image.open(TIL + 'pl-brick-dark.png').convert('RGBA')).astype(float); lum = bt[..., :3].mean(2, keepdims=True)
+bt[..., :3] = target * (.55 + .45 * lum / lum.mean())
+tsave(Image.fromarray(bt.clip(0, 255).astype(np.uint8)), 'pl-brick-fog')
 tsave(tone(Image.open(TIL + 'wall.png'), .62), 'pl-wall-dim'); tsave(tone(Image.open(TIL + 'wood.png'), .72), 'pl-wood-dim')
 
 open('js/pl-files.js', 'w').write('// tools/build_places.py 가 만든다. 손으로 고치지 않는다\nconst PLFILES = ' + json.dumps(sorted(set(made)), ensure_ascii=False) + ';\n')
