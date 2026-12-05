@@ -30,7 +30,7 @@ img.px{image-rendering:pixelated;display:block;flex:none}
 #pad{--c:60px;flex:1;min-height:150px;display:flex;align-items:center;justify-content:space-between;padding:6px 26px calc(8px + env(safe-area-inset-bottom)) 14px;background:#0a0f1a;border-top:2px solid #1c2a42}
 .pb{border:0;background:var(--u) center/100% 100% no-repeat;image-rendering:pixelated}
 .pb:active{background-image:var(--d)}
-.dpad{display:grid;grid-template-columns:repeat(3,var(--c));grid-template-rows:repeat(3,var(--c))}
+.dpad{touch-action:none;display:grid;grid-template-columns:repeat(3,var(--c));grid-template-rows:repeat(3,var(--c))}
 .ab{position:relative;width:calc(var(--c)*2.55);height:calc(var(--c)*3)}
 .ab .a{position:absolute;right:0;top:50%;width:calc(var(--c)*26/15);height:calc(var(--c)*26/15);margin-top:calc(var(--c)*-13/15)}
 .ab .b{position:absolute;left:0;bottom:-4px;width:calc(var(--c)*13/15);height:calc(var(--c)*13/15)}

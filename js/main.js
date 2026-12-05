@@ -92,13 +92,15 @@ function hud() {
 <span class="sub" style="margin-left:6px">MP</span><span class="seg" role="img" aria-label="마력 ${Math.floor(S.max)} 중 ${Math.floor(S.mp)}">${seg}</span><span class="num">${Math.floor(S.mp)}<span style="color:#4d6f9f">/${Math.floor(S.max)}</span></span>`;
 }
 let tt;
-function say(t) { const e = $('#toast'); e.innerHTML = t; e.style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => e.style.display = 'none', 2600); }
+function say(t) { if (performance.now() - sndT > 150) SND.note(); const e = $('#toast'); e.innerHTML = t; e.style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => e.style.display = 'none', 2600); }
 function open(name, html, solid) { win = name; $('#mm').classList.remove('on'); const e = $('#win'); e.className = solid ? 'solid' : ''; e.innerHTML = html; e.style.display = 'flex'; held = null; }
 function close() { win = null; sel = null; $('#win').style.display = 'none'; hud(); save(); }
 
 // ---------- 소리
+let sndT = 0;
 function beep(f, d, t, w, v) {
   if (S.mute) return;
+  sndT = performance.now();
   try {
     AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume();
     const o = AC.createOscillator(), g = AC.createGain(), t0 = AC.currentTime + (w || 0);
@@ -107,7 +109,8 @@ function beep(f, d, t, w, v) {
   } catch (e) { }
 }
 const SND = {
-  tap: () => beep(660, .04), put: () => beep(520, .06, 'triangle', 0, .12),
+  tap: () => beep(660, .04), act: () => beep(520, .07, 'sine', 0, .12), note: () => { beep(784, .1, 'sine', 0, .09); beep(1047, .16, 'sine', .08, .09); },
+  door: () => { beep(294, .08, 'sine', 0, .12); beep(220, .1, 'sine', .07, .1); }, put: () => beep(520, .06, 'triangle', 0, .12),
   brew: () => [0, .07, .14, .21].forEach(w => beep(160 + ri(140), .09, 'sine', w, .18)),
   done: () => { beep(660, .08, 'square', .3); beep(880, .08, 'square', .39); beep(1320, .16, 'square', .48); },
   fail: () => beep(150, .3, 'sawtooth', .3, .07), coin: () => { beep(1320, .05); beep(1760, .12, 'square', .06); },
@@ -483,7 +486,7 @@ const SC = {
     }
   }
 };
-function go(sc, x, y, d) { S.scene = sc; S.px = x; S.py = y; S.dir = d; anim = null; save(); }
+function go(sc, x, y, d) { SND.door(); S.scene = sc; S.px = x; S.py = y; S.dir = d; anim = null; save(); }
 function step(d) {
   S.dir = d; const nx = S.px + DX[d], ny = S.py + DY[d], sc = SC[S.scene], e = sc.exit(nx, ny);
   if (e) return go(...e);
@@ -492,8 +495,8 @@ function step(d) {
   anim = { fx: S.px, fy: S.py, t0: performance.now() }; S.px = nx; S.py = ny; stepN++;
 }
 function press(k) {
-  if (win) { if (k === 'b') close(); return; }
-  const a = SC[S.scene].act(S.px + DX[S.dir], S.py + DY[S.dir], k); if (a) a[1]();
+  if (win) { if (k === 'b') { SND.tap(); close(); } return; }
+  const a = SC[S.scene].act(S.px + DX[S.dir], S.py + DY[S.dir], k); if (a) { SND.act(); a[1](); }
 }
 function frame() {
   const now = performance.now();
@@ -561,8 +564,12 @@ document.addEventListener('click', e => {
   if (b.dataset.k) press(b.dataset.k); else { if (!/^(put|brew|buy|settle)$/.test(b.dataset.a)) SND.tap(); A[b.dataset.a](b.dataset.x); }
 });
 const pad = $('.dpad');
-pad.addEventListener('pointerdown', e => { const b = e.target.closest('[data-d]'); if (b) { held = +b.dataset.d; e.preventDefault(); } });
-['pointerup', 'pointercancel', 'pointerleave'].forEach(n => pad.addEventListener(n, () => held = null));
+// 십자키: 한 번 누르면 손가락을 뗄 때까지 이어진다. 손가락이 단추 밖으로 나가도 멈추지 않고, 십자키 가운데에서 본 방향으로 바뀐다
+let padId = null;
+const padDir = e => { const r = pad.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2; if (Math.hypot(x, y) < r.width * .1) return held; return Math.abs(x) > Math.abs(y) ? (x < 0 ? 1 : 2) : (y < 0 ? 3 : 0); };
+pad.addEventListener('pointerdown', e => { const b = e.target.closest('[data-d]'); padId = e.pointerId; try { pad.setPointerCapture(padId); } catch (_) { } held = b ? +b.dataset.d : padDir(e); e.preventDefault(); });
+pad.addEventListener('pointermove', e => { if (e.pointerId === padId) held = padDir(e); });
+['pointerup', 'pointercancel'].forEach(n => pad.addEventListener(n, e => { if (e.pointerId === padId) { padId = null; held = null; } }));
 pad.addEventListener('contextmenu', e => e.preventDefault());
 const KD = { ArrowDown: 0, ArrowLeft: 1, ArrowRight: 2, ArrowUp: 3 };
 addEventListener('keydown', e => { if (e.target.tagName === 'TEXTAREA') return; if (e.key in KD) { held = KD[e.key]; e.preventDefault(); } else if (e.key === 'z' || e.key === 'Enter' || e.key === ' ') press('a'); else if (e.key === 'x' || e.key === 'Escape') press('b'); });
