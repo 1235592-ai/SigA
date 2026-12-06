@@ -15,7 +15,7 @@ SRC, OBJ, TIL = 'assets/src/', 'assets/objects/pl/', 'assets/tiles/'
 os.makedirs(OBJ, exist_ok=True)
 made = []
 
-# 원본 → [(번호, 이름, 옵션)]  옵션: g=그 장의 실제 도트 한 칸 크기(픽셀). avg 의 크기를 격자 그림 대신 이 값으로 잰다(격자 찾기가 한쪽 축에서 빗나가는 물건용), half=실제 도트 격자(큰 격자의 절반)로 딴다, avg=(a, b) 실제 격자로 딴 크기의 a/b 배로 원본을 평균으로 줄이고 섞인 색을 격자 그림의 색으로 되돌린다(표의 ⑥ "평균 + 또렷하게". 사용자가 가게·좌판은 이 방식으로 정했다), s=(a, b) 격자대로 딴 그림을 a/b 배로 줄이거나 늘린다(먼저 제대로 따고 크기는 그다음에 맞춘다. 사용자 지시), p=칸 크기 고정(격자를 안 찾는다. 예전 것만 쓴다), bands=위아래 나눠 따기(지금은 안 쓴다. 통째로 따는 쪽이 더 반듯했다), crop=(x0,y0,x1,y1 비율)로 상자 줄이기
+# 원본 → [(번호, 이름, 옵션)]  옵션: colors=격자로 딸 때 물건 하나에 쓰는 색 수(기본 40. 색 많은 물건은 200), g=그 장의 실제 도트 한 칸 크기(픽셀). avg 의 크기를 격자 그림 대신 이 값으로 잰다(격자 찾기가 한쪽 축에서 빗나가는 물건용), half=실제 도트 격자(큰 격자의 절반)로 딴다, avg=(a, b) 실제 격자로 딴 크기의 a/b 배로 원본을 평균으로 줄이고 섞인 색을 격자 그림의 색으로 되돌린다(표의 ⑥ "평균 + 또렷하게". 사용자가 가게·좌판은 이 방식으로 정했다), s=(a, b) 격자대로 딴 그림을 a/b 배로 줄이거나 늘린다(먼저 제대로 따고 크기는 그다음에 맞춘다. 사용자 지시), p=칸 크기 고정(격자를 안 찾는다. 예전 것만 쓴다), bands=위아래 나눠 따기(지금은 안 쓴다. 통째로 따는 쪽이 더 반듯했다), crop=(x0,y0,x1,y1 비율)로 상자 줄이기
 SHEETS = {
     'plaza-a': [(2, 'gate', {}), (5, 'lamp', {}), (6, 'planter', {}), (7, 'bench', {})],
     'plaza-b': [(0, 'billboard', {}), (1, 'fountain', {}), (5, 'planter2', {})],
@@ -45,7 +45,7 @@ SHEETS = {
     'casino-f': [(0, 'c-banner', {'half': 1, 'g': 5.15, 'avg': (1, 2)}), (1, 'c-sconce', {'half': 1, 'g': 5.15, 'avg': (1, 2)}), (2, 'c-painting', {'half': 1, 'g': 5.15, 'avg': (1, 2)})],
     # 만물상(2026-12-07 받음). 두 장에서 물건마다 고르고, 여럿 놓는 게 자연스러운 것은 둘 다 쓴다
     'junk-b': [(0, 'j-counter', {'half': 1, 'g': 5.3, 'avg': (1, 2)}), (1, 'j-case', {'half': 1, 'g': 5.3, 'avg': (1, 2)}), (2, 'j-scale', {'half': 1, 'g': 5.3, 'avg': (1, 2)}), (3, 'j-shelf', {'half': 1, 'g': 5.3, 'avg': (1, 2)}), (4, 'j-hang-a', {'half': 1, 'g': 5.3, 'avg': (1, 2)}), (5, 'j-pile-a', {'half': 1, 'g': 5.3, 'avg': (1, 2)}), (6, 'j-chest-a', {'half': 1, 'g': 5.3, 'avg': (1, 2)}), (7, 'j-mask-a', {'half': 1, 'g': 5.3, 'avg': (1, 2)}), (8, 'j-mask-b', {'half': 1, 'g': 5.3, 'avg': (1, 2)})],
-    'junk-c': [(3, 'j-wallshelf', {'half': 1, 'g': 4.9, 'avg': (1, 2)}), (4, 'j-hang-b', {'half': 1, 'g': 4.9, 'avg': (1, 2)}), (5, 'j-pile-b', {'half': 1, 'g': 4.9, 'avg': (1, 2)}), (6, 'j-chest-b', {'half': 1, 'g': 4.9, 'avg': (1, 2)}), (7, 'j-mask-c', {'half': 1, 'g': 4.9, 'avg': (1, 2)}), (8, 'j-mask-d', {'half': 1, 'g': 4.9, 'avg': (1, 2)})],
+    'junk-c': [(3, 'j-wallshelf', {'half': 1, 'g': 4.9, 'avg': (1, 2)}), (4, 'j-hang-b', {'half': 1, 'g': 4.9, 'avg': (1, 2)}), (5, 'j-pile-b', {'half': 1, 'g': 4.9, 'avg': (1, 2)})],   # 가면과 궤짝은 비슷한 것이 겹쳐서 첫 장 것만 쓴다(사용자 지시)
     'casino-junk-a': [(0, 'slot', {}), (1, 'blackjack', {}), (2, 'cardtable', {}), (3, 'roulette', {}), (4, 'column', {}), (5, 'stool', {}),
                       (8, 'planks', {}), (9, 'firedrum', {}), (10, 'junk-a', {}), (11, 'junk-b', {}), (12, 'register', {'crop': (.49, 0, 1, 1)}),
                       (13, 'hanging', {}), (14, 'pots', {}), (15, 'rug', {}), (6, '_carpet', {}), (7, '_darkwall', {})],
@@ -99,7 +99,7 @@ for sheet, items in SHEETS.items():
         if 'crop' in o:
             x0, y0, x1, y1 = b[:4]; f = o['crop']; w, h = x1 - x0, y1 - y0
             b[:4] = [int(x0 + w * f[0]), int(y0 + h * f[1]), int(x0 + w * f[2]), int(y0 + h * f[3])]
-        im, px, py = snap.snap(src, bg, tuple(b), o.get('p', 10 if o.get('half') else p0), lab, fixed='p' in o, bands=o.get('bands', ()), keep=.34, half=bool(o.get('half')))   # 가는 선 지키기(사용자가 표에서 고름)
+        im, px, py = snap.snap(src, bg, tuple(b), o.get('p', 10 if o.get('half') else p0), lab, colors=o.get('colors', 40), fixed='p' in o, bands=o.get('bands', ()), keep=.34, half=bool(o.get('half')))   # 가는 선 지키기(사용자가 표에서 고름)
         if 'avg' in o:
             ref = snap.snap(src, bg, tuple(b), 10, lab, colors=200, keep=.34, half=True)[0]; n, dn = o['avg']
             sz = (round((b[2] - b[0]) / o['g'] * n / dn), round((b[3] - b[1]) / o['g'] * n / dn)) if 'g' in o else (round(ref.width * n / dn), round(ref.height * n / dn))
