@@ -212,7 +212,8 @@ function talkDraw() {
 }
 // ---------- 상태창. 여는 데 마력은 안 든다. 보이는 칸은 마력량에 달렸고, 못 여는 칸은 ??? 로만 뜬다(얼마나 필요한지는 안 알려 준다)
 function statHtml(id) {
-  const st = STAT[id] || ['-', '', ''], need = STATG[st[0]], q = '<b class="q">???</b>', P = PEOPLE[id];
+  const st = id === 'theo' && affOf('geiz') >= AFF.main ? STAT.geiz : STAT[id] || ['-', '', ''], need = id === 'theo' && st === STAT.geiz ? 0 : STATG[st[0]],   // 테오도르는 가이츠 호감을 끝까지 채우면 열린다(스토리가 생기면 120 스토리를 본 뒤로 바꾼다)
+  q = '<b class="q">???</b>', P = PEOPLE[id];
   if (!S.read) S.read = {}; if (!S.read[id]) { S.read[id] = 1; save(); }
   const name = S.met[id] !== undefined || S.max >= need ? nameOf(id) : '???';   // 등급이 높으면 이름도 안 보인다. 말을 걸어 이름을 들으면 뜬다
   let hearts = '', food = '';
