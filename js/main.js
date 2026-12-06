@@ -41,7 +41,7 @@ function load() {
   S = fresh(); newDay();
 }
 function newDay() {
-  S.dem = [1, 1, 1, 1, 1, 1]; S.hmax = S.max;   // 그날 뜨는 균열 색은 아침의 마력량으로 정한다(낮에 수련해도 안 바뀌게)
+  S.dem = [1, 1, 1, 1, 1, 1]; S.hcp = S.cp;   // 그날 뜨는 균열 색은 아침의 전투력으로 정한다(낮에 수련해도 안 바뀌게)
   const h = ri(6); let c = ri(6); if (c === h) c = (c + 3) % 6;
   S.dem[h] = 1.3; S.dem[c] = .7;
   S.req = [0, 1, 2].map(() => {
@@ -330,7 +330,7 @@ function gather(z) {
 function huntsToday() {
   const R = rng(S.day * 19 + 3), w = riftsToday(), z = Object.keys(WHITE).map(Number).filter(k => !w.includes(k)), n = 1 + (R() < .5 ? 1 : 0), out = {};
   for (let i = 0; i < n && z.length; i++) {
-    const zz = z.splice(Math.floor(R() * z.length), 1)[0], m = Math.min(S.hmax || S.max, HUNT.자.mx), w = HUNT.colors.map(c => Math.max(HUNT.floor, Math.exp(-((Math.log(m / HUNT[c].mx) / HUNT.spread) ** 2))));   // 마력량에 가까운 색이 잘 뜬다
+    const zz = z.splice(Math.floor(R() * z.length), 1)[0], mx = c => HUNT[c].cp * HUNT.step[0], m = Math.min(Math.max(S.hcp === undefined ? S.cp : S.hcp, HUNT.청.cp), mx('자')), w = HUNT.colors.map(c => Math.max(HUNT.floor, Math.exp(-((Math.log(m / mx(c)) / HUNT.spread) ** 2))));   // 전투력에 맞는 색(권장 단계가 되는 색)이 잘 뜬다
     let r = R() * w.reduce((a, b) => a + b), col = HUNT.colors[0];
     for (let j = 0; j < w.length; j++) { if (r < w[j]) { col = HUNT.colors[j]; break; } r -= w[j]; }
     const a = Math.floor(R() * SIT.rift.length); let b = Math.floor(R() * SIT.team.length);
