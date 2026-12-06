@@ -94,7 +94,9 @@ for sheet, items in SHEETS.items():
             b[:4] = [int(x0 + w * f[0]), int(y0 + h * f[1]), int(x0 + w * f[2]), int(y0 + h * f[3])]
         im, px, py = snap.snap(src, bg, tuple(b), o.get('p', p0), lab, fixed='p' in o, bands=o.get('bands', ()), keep=.34)   # 가는 선 지키기(사용자가 표에서 고름)
         im = thin(im)
-        z = np.array(im); mg = (z[..., 0] > 150) & (z[..., 2] > 150) & (z[..., 1] < 100); z[mg] = 0; im = Image.fromarray(z)   # 남은 자홍 얼룩
+        z = np.array(im); mg = (z[..., 0] > 190) & (z[..., 2] > 190) & (z[..., 1] < 70) & (np.abs(z[..., 0].astype(int) - z[..., 2]) < 50); z[mg] = 0; im = Image.fromarray(z)   # 남은 자홍 얼룩. 배경색에 아주 가까운 것만 지운다(밝은 보라 천막을 배경으로 잘못 지운 적이 있다)
+        tp = np.pad(z[..., 3] == 0, 1, constant_values=True); out = tp[:-2, 1:-1] | tp[2:, 1:-1] | tp[1:-1, :-2] | tp[1:-1, 2:]   # 빈칸에 맞닿은 분홍 점은 배경 찌꺼기다. 외곽선 안쪽의 보라·분홍은 건드리지 않는다
+        z[(z[..., 0] > 150) & (z[..., 2] > 150) & (z[..., 1] < 100) & out & (z[..., 3] > 0)] = 0; im = Image.fromarray(z)
         z = np.array(im)                                            # 가장자리에 한두 점만 삐져나온 줄은 잘라 낸다
         while z.shape[0] > 4 and (z[-1, :, 3] > 0).sum() < 3: z = z[:-1]
         while z.shape[0] > 4 and (z[0, :, 3] > 0).sum() < 2: z = z[1:]
