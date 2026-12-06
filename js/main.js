@@ -742,7 +742,7 @@ function settle() {
   L.push(['밭', `${grew}칸 자람 · ${nripe}칸 다 자람`]);
   if (got.length) L.push(['거둔 것', got.join(', ')]);
   Object.keys(S.tol).forEach(k => { if (!S.drank[k]) S.tol[k] = Math.max(0, S.tol[k] - 1); });
-  SND.sleep(); if (earn > 0) sfx('coins', .9); S.drank = {}; S.gold += earn; S.day++; S.mp = S.max; S.over = 0; newDay(); save(); hud();
+  SND.sleep(); if (earn > 0) sfx('coins', .9); S.drank = {}; S.gold += earn; S.day++; S.mp = S.max; S.over = 0; newDay(); save(); lastGold = S.gold; hud();
   W.settle(L, earn);
 }
 
@@ -781,7 +781,7 @@ const A = {
   buy(x) { const [k, id, n] = x.split(','), g = (k === 's' ? seedG(id) : ITEMS[id].g) * n; if (S.gold < g) { SND.no(); return say('골드가 모자라다.'); } S.gold -= g; give(k === 's' ? S.seed : S.inv, id, +n); hud(); save(); reshop(); },
   up(k) { const u = UPS.find(u => u.k === k); if (S.gold < u.g) return; S.gold -= u.g; S.up[k] = 1; sfx('anvil', .3); hud(); save(); W.vulcan(); say(u.n + ' — 됐다.'); },
   witch: t => W.witch(t),
-  chipx(x) { const [m, n] = x.split(','), v = +n; if (m === 'in') { if (S.gold < v) return SND.no(); S.gold -= v; S.chip += v * CHIP.buy; } else { if (S.chip < v) return SND.no(); S.chip -= v; S.gold += v / CHIP.sell; } sfx('chip'); hud(); save(); win === 'pawn' ? W.pawn(m) : W.chipx(m); },
+  chipx(x) { const [m, n] = x.split(','), v = +n; if (m === 'in') { if (S.gold < v) return SND.no(); S.gold -= v; S.chip += v * CHIP.buy; } else { if (S.chip < v) return SND.no(); S.chip -= v; S.gold += v / CHIP.sell; } sfx('chip'); lastGold = S.gold; hud(); save();   // 칩을 바꿀 때는 칩 소리만 win === 'pawn' ? W.pawn(m) : W.chipx(m); },
   pawn: t => W.pawn(t),
   pzbuy(k) { const o = PRIZES.find(o => o.k === k); if (S.chip < o.c || (o.per === 'd' && S.pzbuy[k] === S.day)) return SND.no(); S.chip -= o.c; give(o.to === 'seed' ? S.seed : S.food, k, 1); if (o.per) S.pzbuy[k] = S.day; hud(); save(); W.prize(); },
   slotpull: slotPull,
