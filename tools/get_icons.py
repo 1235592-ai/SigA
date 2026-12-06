@@ -6,6 +6,7 @@ WANT={'fire':['tree-branch','salt-shaker','small-fire'],'wind':['mushroom','swap
  'water':['flowers','powder','fish-scales','glowing-artifact'],'plant':['vine-leaf','cactus','bamboo','mushrooms-cluster','moss'],
  'earth':['beet','pumpkin','wheat','volcano','turtle-shell'],'poison':['paper-lantern','rose','butterfly','poison-gas','snake-bite'],
  'misc':['sprout','padlock'],
+ 'mob':['hydra','direwolf','evil-bat','scorpion','octopus','masked-spider','sea-dragon','lizardman','crab','jellyfish','worm-mouth','toad-teeth'],
  'rift':['bat-wing','feather','dorsal-scales','beetle-shell','cog','wasp-sting','stone-pile','quill','shiny-apple','floating-crystal','oyster-pearl'],
  'art':['pearl-earring','gem-pendant','fire-gem','diamond-ring'],
  'slot':['ringing-bell','round-star','gold-bar','cherry','token'],

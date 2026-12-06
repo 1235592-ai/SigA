@@ -161,3 +161,15 @@ https://game-icons.net 의 아이콘이다. CC BY 3.0 (https://creativecommons.o
 | rift | shiny-apple | lorc |
 | rift | floating-crystal | lorc |
 | rift | oyster-pearl | delapouite |
+| mob | hydra | lorc |
+| mob | direwolf | lorc |
+| mob | evil-bat | lorc |
+| mob | scorpion | lorc |
+| mob | octopus | lorc |
+| mob | masked-spider | lorc |
+| mob | sea-dragon | lorc |
+| mob | lizardman | lorc |
+| mob | crab | lorc |
+| mob | jellyfish | lorc |
+| mob | worm-mouth | lorc |
+| mob | toad-teeth | lorc |

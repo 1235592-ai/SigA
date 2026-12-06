@@ -326,6 +326,49 @@ function gather(z) {
   open('gathered', `${ttl(z + '구역 백색급 균열')}<div class="sub">가져온 것</div>${got.map(g => `<div class="row">${g[2]}<span class="g">${g[3]}</span><b class="num">${g[1]}</b></div>`).join('')}
 <div class="box"><div class="line"><span>전투력</span><b class="num">+${gc}</b></div><div class="line"><span>마력량</span><b class="num">+${gm}</b></div></div>`);
 }
+// ---------- 토벌: 색 균열. 들어가기 전에 사정 둘(균열 하나, 팀 하나)을 읽고 약과 동행을 고른다. 결과는 성공 아니면 실패
+function huntsToday() {
+  const R = rng(S.day * 19 + 3), w = riftsToday(), z = Object.keys(WHITE).map(Number).filter(k => !w.includes(k)), n = 1 + (R() < .5 ? 1 : 0), out = {};
+  for (let i = 0; i < n && z.length; i++) {
+    const zz = z.splice(Math.floor(R() * z.length), 1)[0]; let r = R(), col = HUNT.colors[0];
+    for (const c of HUNT.colors) { if (r < HUNT[c].w) { col = c; break; } r -= HUNT[c].w; }
+    const a = Math.floor(R() * SIT.rift.length); let b = Math.floor(R() * SIT.team.length);
+    while (SIT.team[b][1] === SIT.rift[a][1]) b = (b + 1) % SIT.team.length;   // 두 사정의 답이 같지 않게
+    out[zz] = { col, mob: MOBS[Math.floor(R() * MOBS.length)], sit: [SIT.rift[a], SIT.team[b]] };
+  }
+  return out;
+}
+const huntOpen = z => huntsToday()[z] && !(S.hunted && S.hunted.d === S.day && S.hunted.z[z]);
+let huntS = null;
+const called = id => S.called && S.called.d === S.day && S.called.id[id];
+const compOk = (id, col) => GRANK[STAT[id][0]] <= GRANK[HUNT[col].g] && affOf(id) >= HUNT.aff[PEOPLE[id].t === 'm' ? 'm' : 's'] && !called(id);   // 자기 등급보다 낮은 균열에는 안 온다
+const compList = col => COMP.fight.concat(COMP.gather).filter(id => compOk(id, col));
+const huntCp = () => r1(S.cp + (huntS.comp && COMP.fight.includes(huntS.comp) ? HUNT.cpAdd[STAT[huntS.comp][0]] : 0));
+const huntStage = (h, cp) => cp < h.cp ? -1 : cp >= h.cp * HUNT.step[1] ? 2 : cp >= h.cp * HUNT.step[0] ? 1 : 0;
+const sitHit = (ans, k, t) => { if (!k) return false; const p = pp(k); return ans[0] === 'm' ? p.m === +ans[1] && p.t >= t : p.c === ans && p.ct >= t; };
+function hunt() {
+  if (!huntS) return; const z = huntS.z, o = huntsToday()[z]; if (!huntOpen(z)) return; const h = HUNT[o.col];
+  const st = huntStage(h, huntCp()); if (st < 0) return SND.no();
+  const e = spend(h.mp), hits = o.sit.map((s, i) => sitHit(s[1], huntS.pot[i], h.tier)), nh = hits.filter(Boolean).length;
+  huntS.pot.forEach(k => { if (k && S.pot[k]) { S.pot[k]--; if (!S.pot[k]) delete S.pot[k]; } });
+  const p = Math.min(1, HUNT.p[st] + nh * HUNT.potion) * e, won = Math.random() < p, c = huntS.comp, got = [];
+  if (!S.hunted || S.hunted.d !== S.day) S.hunted = { d: S.day, z: {} }; S.hunted.z[z] = 1;
+  if (c) { if (!S.called || S.called.d !== S.day) S.called = { d: S.day, id: {} }; S.called.id[c] = 1; addAff(c, HUNT.affUp); }
+  let gc = 0;
+  if (won) {
+    const mul = c && COMP.gather.includes(c) ? 1.5 : 1, add = (id, n) => { n = Math.max(1, Math.round(n * mul)); give(S.inv, id, n); const q = got.find(g => g[0] === id); q ? q[1] += n : got.push([id, n, iic(id, 30), ITEMS[id].n]); };
+    const any = f => { const a = Object.keys(RIFTMAT).filter(k => RIFTMAT[k].rf === f); return a[ri(a.length)]; };
+    for (let i = 0; i < 2 + nh; i++) add(any('w'), 1 + ri(h.tier + 1));   // 사정을 맞춘 만큼 더 가져온다
+    if (h.tier >= 3 || Math.random() < .12 * h.tier) add(any('t'), h.tier >= 3 ? 1 + ri(2) : 1);
+    if (o.col === '자' || (o.col === '적' && Math.random() < .25)) add(any('o'), 1);
+    if (Math.random() < .2 + .1 * h.tier) { const ks = Object.keys(ITEMS).filter(k => ITEMS[k].k === (h.tier >= 3 ? 'g' : 'd')); if (ks.length) { const k = ks[ri(ks.length)]; give(S.seed, k, 1); got.push([k, 1, sic(k, 30), ITEMS[k].n + ' 씨앗']); } }
+    gc = h.up; S.cp = r1(S.cp + gc); S.rate = (S.rate || 0) + h.rate;
+  }
+  sfx('door'); won ? sfx('win', .6) : sfx('bj-lose', .6); hud(); save(); huntS = null;
+  open('hunted', `${ttl(z + '구역 ' + o.col + '색급 균열')}<div class="box" style="text-align:center;padding:14px 0"><div style="font-size:20px;letter-spacing:4px;color:${won ? '#fff0c4' : '#8ba3c7'}">${won ? '토벌 성공' : '토벌 실패'}</div></div>
+${won ? `<div class="sub">가져온 것</div>${got.map(g => `<div class="row">${g[2]}<span class="g">${g[3]}</span><b class="num">${g[1]}</b></div>`).join('')}
+<div class="box"><div class="line"><span>전투력</span><b class="num">+${gc}</b></div><div class="line"><span>레이트</span><b class="num">+${h.rate}</b></div></div>` : '<div class="sub" style="padding:8px 0">빈손으로 돌아왔다.</div>'}`);
+}
 // ---------- 마주치기: 장면 없는 구역에 사람 표식이 뜬다. 가면 그날 어디에도 안 나온 메인·서브 하나를 만난다(마력 안 듦). 누가 어디에 뜨는지는 날짜로 정해진다
 function encToday() {
   const R = rng(S.day * 17 + 9), t = week(Math.floor((S.day - 1) / 7))[(S.day - 1) % 7], z = Object.keys(WHITE).map(Number), out = {};
@@ -643,7 +686,7 @@ ${S.up.multi ? '<div class="sub">빈 칸에 한꺼번에 심는다</div>' : ''}`
     const eff = [resistLv() ? ['', '약한 독 내성', '독 내성', '강한 독 내성'][resistLv()] : '', zealNow() ? '투지' : ''].filter(Boolean);
     const ids = Object.keys(S.read || {}).filter(id => STAT[id]);
     open('me', `${ttl('상태창')}<div class="stat" style="position:static;width:auto;transform:none;max-height:none"><div class="sname">진위</div><div class="line"><span>소속</span><b>무소속</b></div><div class="line"><span>등급</span><b>E급 서포터(연금술사)</b></div><div class="line"><span>능력</span><b>상태창</b></div>
-<div class="line"><span>마력량</span><b class="num">${S.max}</b></div><div class="line"><span>전투력</span><b class="num">${S.cp}</b></div><div class="line"><span>기술력</span><b class="num">${S.sk}</b></div>${eff.length ? `<div class="line"><span>상태</span><b>${eff.join(', ')}</b></div>` : ''}</div>
+<div class="line"><span>마력량</span><b class="num">${S.max}</b></div><div class="line"><span>전투력</span><b class="num">${S.cp}</b></div><div class="line"><span>기술력</span><b class="num">${S.sk}</b></div><div class="line"><span>레이트</span><b class="num">${S.rate || 0}</b></div>${eff.length ? `<div class="line"><span>상태</span><b>${eff.join(', ')}</b></div>` : ''}</div>
 ${ids.length ? '<div class="sub">살펴본 사람</div>' + ids.map(id => `<button class="row" data-a="statof" data-x="${id}" style="width:100%;text-align:left"><span class="g">${S.met[id] !== undefined || S.max >= STATG[STAT[id][0]] ? nameOf(id) : '???'}</span></button>`).join('') : ''}`);
   },
   codex(t) {
@@ -672,6 +715,25 @@ ${dry && !S.up.water ? `<div class="line" style="color:#ff8f80"><span>물 안 �
 <div class="line" style="border:0;margin-top:6px;font-size:15px"><span>번 돈</span><b class="num" style="color:#ffd978">+${earn}</b></div></div>
 <button class="box gold big" data-a="close">${K}${S.day}일차 아침</button>`);
   },
+  hunt(z, pick) {
+    const o = huntsToday()[z], h = HUNT[o.col]; if (!huntS || huntS.z !== z) huntS = { z, pot: [null, null], comp: null };
+    const col = RIFTC[o.col], T = ttl(z + '구역 ' + o.col + '색급 균열');
+    if (pick !== undefined && pick !== 'c') {   // 약 고르기. 어느 것이 맞는지는 알려 주지 않는다
+      const used = k => huntS.pot.filter((q, i) => q === k && i !== pick).length, ks = Object.keys(S.pot).filter(k => S.pot[k] - used(k) > 0);
+      return open('hunt', T + `<div class="sub">${o.sit[pick][0]}</div>` + (ks.length ? ks.map(k => { const p = pp(k); return `<button class="row" data-a="huntpot" data-x="${pick}|${k}" style="width:100%;text-align:left">${pic(p, 30)}<span class="g">${pname(p)}${ctext(p)}<small>${S.pot[k]}병</small></span></button>`; }).join('') : '<div class="sub" style="padding:8px 0">가진 포션이 없다.</div>')
+        + `<button class="row" data-a="huntpot" data-x="${pick}|" style="width:100%"><span class="g">비워 둔다</span></button>`, true);
+    }
+    if (pick === 'c') {   // 연락하기. 부를 수 있는 사람만 뜬다. 조건은 알려 주지 않는다
+      const L = compList(o.col);
+      return open('hunt', T + '<div class="sub">연락하기</div>' + (L.length ? L.map(id => `<button class="row" data-a="huntcomp" data-x="${id}" style="width:100%;text-align:left"><span class="g">${nameOf(id)}<small>${COMP.fight.includes(id) ? '전투' : '채집'}</small></span></button>`).join('') : '<div class="sub" style="padding:8px 0">부를 수 있는 사람이 없다.</div>')
+        + '<button class="row" data-a="huntcomp" data-x="" style="width:100%"><span class="g">혼자 간다</span></button>', true);
+    }
+    const st = huntStage(h, huntCp()), word = st < 0 ? '미달' : HUNT.word[st], wc = ['#ff6a5a', '#ffb347', '#ffe14a', '#7dff9a'][st + 1];
+    const slot = i => { const k = huntS.pot[i], p = k && pp(k); return `<div class="row"><div class="g">${o.sit[i][0]}<small>${k ? pname(p) + ctext(p) : '준비한 것 없음'}</small></div><button class="btn" data-a="huntpick" data-x="${i}">${k ? '바꾼다' : '포션'}</button></div>`; };
+    open('hunt', T + `<div class="box" style="text-align:center;background:#060a12">${K}<div style="display:flex;justify-content:center;padding:6px 0;filter:drop-shadow(0 0 5px ${col}) drop-shadow(0 0 1px ${col})">${ic('mob/' + o.mob, '#0b0f18', 132)}</div><div style="font-size:15px;letter-spacing:3px;color:${wc}">${word}</div></div>
+<div class="mrows" style="margin-top:0">${slot(0)}${slot(1)}<div class="row"><div class="g">동행<small>${huntS.comp ? nameOf(huntS.comp) : '없음'}</small></div><button class="btn" data-a="huntpick" data-x="c">연락하기</button></div></div>
+${st < 0 ? '<div class="sub" style="padding:8px 0;text-align:center">지원할 수 없다.</div>' : `<button class="box gold big" data-a="hunt">${K}들어간다<small class="num">MP ${h.mp} · ${Math.round(effNow(h.mp) * 100)}%</small></button>`}`, true);
+  },
   map(sel) {
     const at = atNow(); if (sel === undefined) sel = at;
     const n = MAPN[sel], row = (t, s, to) => `<div class="row"><div class="g">${t}<small>${s}</small></div>${to ? `<button class="btn y" data-a="travel" data-x="${to}">가기</button>` : ''}</div>`;
@@ -680,6 +742,7 @@ ${dry && !S.up.water ? `<div class="line" style="color:#ff8f80"><span>물 안 �
     else if (n.t === 'r') { const c = trainCost();
       h = riftOpen(sel) ? `<div class="row"><div class="g">백색급 균열</div><button class="btn y" data-a="gather" data-x="${sel}">들어간다<br><span class="num" style="font-size:10px">MP ${c} · ${Math.round(effNow(c) * 100)}%</span></button></div>`
         : riftsToday().includes(+sel) ? '<div class="sub" style="padding:8px 0">균열이 닫혔다.</div>' : '';
+      if (huntOpen(sel)) { const hc = huntsToday()[sel].col; h += `<div class="row"><div class="g" style="color:${RIFTC[hc]}">${hc}색급 균열</div><button class="btn y" data-a="huntsee" data-x="${sel}">살핀다</button></div>`; }
       if (encOpen(sel)) h += '<div class="row"><div class="g">누군가 있다</div><button class="btn y" data-a="encounter" data-x="' + sel + '">가 본다</button></div>';
       if (!h) h = '<div class="sub" style="padding:8px 0">조용하다.</div>'; }
     else {
@@ -832,7 +895,7 @@ function settle() {
 
 // ---------- 단추
 const A = {
-  talknext() { talkNext(); }, encounter(z) { encounter(z); }, gather(z) { gather(z); }, train(k) { train(k); }, me() { W.me(); }, statof(id) { W.stat(id); },
+  talknext() { talkNext(); }, huntsee(z) { W.hunt(+z); }, huntpick(i) { W.hunt(huntS.z, i === 'c' ? 'c' : +i); }, huntpot(x) { const [i, k] = x.split('|'); huntS.pot[+i] = k || null; SND.put(); W.hunt(huntS.z); }, huntcomp(id) { huntS.comp = id || null; W.hunt(huntS.z); }, hunt() { hunt(); }, encounter(z) { encounter(z); }, gather(z) { gather(z); }, train(k) { train(k); }, me() { W.me(); }, statof(id) { W.stat(id); },
   mm() { const e = $('#mm'), on = e.classList.toggle('on'); e.firstChild.setAttribute('aria-expanded', on); },
   mute() { S.mute = S.mute ? 0 : 1; save(); W.menu(); },
   travel(sc) {
@@ -1070,7 +1133,7 @@ function drawMap(sel, at) {
     const o = MAPN[d], [a, b] = o.p, on = +d === sel, here = +d === at, dim = o.sea, col = on ? '#ffffff' : here ? '#ffb347' : dim ? '#3d4d68' : '#8fb4e8';
     art(OV, a, b, { '#': col, a: o.t === 'r' ? (on ? '#34598f' : '#0c1528') : col });
     // 표식은 사용자가 찍은 것(docs/시안/구역지도.html 과 같은 그림, 같은 자리): 점 위에 나란히. 마름모 = 균열(색이 등급), 하트 = 오늘 만날 사람이 있다
-    const L = []; if (riftOpen(d)) L.push(['d', RIFTC.백]); if (encOpen(d)) L.push(['m', '#e6f0ff']);
+    const L = []; if (riftOpen(d)) L.push(['d', RIFTC.백]); if (huntOpen(d)) L.push(['d', RIFTC[huntsToday()[d].col]]); if (encOpen(d)) L.push(['m', '#e6f0ff']);
     if (Object.keys(PLACES).some(k => PLACES[k].at === +d && whoAt(k, S.day).some(p => PEOPLE[p.id]))) L.push(['h', '#e6f0ff']);
     let mw = L.reduce((t, [k]) => t + MKIC[k][0].length + 2, -2), X = a - (mw >> 1);
     L.forEach(([k, c]) => { const r = MKIC[k], kw = r[0].length, hh = r.length, x0 = X, y0 = b - 5 - hh + 1; x.fillStyle = '#0a1426';
@@ -1180,7 +1243,7 @@ pad.addEventListener('contextmenu', e => e.preventDefault());
 const KD = { ArrowDown: 0, ArrowLeft: 1, ArrowRight: 2, ArrowUp: 3 };
 addEventListener('keydown', e => { if (e.target.tagName === 'TEXTAREA') return; if (e.target.tagName === 'INPUT') { if (e.key === 'Enter') e.target.blur(); return; } if (e.key in KD) { held = KD[e.key]; e.preventDefault(); } else if (e.key === 'z' || e.key === 'Enter' || e.key === ' ') press('a'); else if (e.key === 'x' || e.key === 'Escape') press('b'); });
 addEventListener('keyup', e => { if (e.key in KD && held === KD[e.key]) held = null; });
-const ICONS = [...new Set(Object.values(ITEMS).map(i => i.ic).concat(BOTTLE.slice(1).map(b => 'potion/' + b), ['misc/plant-seed', 'misc/padlock'], Object.values(SLOT.sym).map(v => v[0]).filter(Boolean), Object.values(ARTS).map(a => a.ic), Object.values(FOODS).map(f => f.ic), DISHES.map(d => d.ic), Object.values(DISHX).map(d => d.ic)))];
+const ICONS = [...new Set(Object.values(ITEMS).map(i => i.ic).concat(BOTTLE.slice(1).map(b => 'potion/' + b), ['misc/plant-seed', 'misc/padlock'], MOBS.map(m => 'mob/' + m), Object.values(SLOT.sym).map(v => v[0]).filter(Boolean), Object.values(ARTS).map(a => a.ic), Object.values(FOODS).map(f => f.ic), DISHES.map(d => d.ic), Object.values(DISHX).map(d => d.ic)))];
 const loadIcon = p => fetch('assets/icons/' + p + '.svg').then(r => r.text()).then(t => { SVG[p] = t.replace('<svg ', '<svg width="256" height="256" '); }).catch(() => { });
 load();
 Promise.all(ICONS.map(loadIcon).concat(FILES.concat(PLFILES, Object.keys(PEOPLE).concat(Object.keys(KEEP)).map(k => 'people/' + k)).map(p => new Promise(r => { const i = new Image(); i.onload = () => { IMG[p.replace('objects/', 'objects/')] = i; r(); }; i.onerror = r; i.src = 'assets/' + p + '.png'; })))).then(() => {
