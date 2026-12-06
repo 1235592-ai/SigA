@@ -200,6 +200,114 @@ KddddhhhK..
 .....KdhdK.
 ......KKKdK"""),
  'P047': (12, 0, ".dd.dd.\ndhhdhhd\ndhlhhhd\n.dhhhd.\n..dhd..\n...d..."),
+ # ---- 가게 주인 여섯(2026-12-07): 벌컨, 지도윤, 마녀, 곽상길, 반지, 허밍버드
+ 'E020': (5, 8, "...K..K...\nKKK....KKK\n.eb....eb."),
+ 'E030': (4, 8, "K..........K\n.KKK....KKK.\n.wab....wab."),
+ 'E058': (4, 8, "K..........K\nKKKK....KKKK\n..eb....eb.."),
+ 'E080': (4, 7, "....K..K....\nKKKK....KKKK\n.wab....wab.\n.cbc....cbc.\n.eee....eee."),
+ 'B171': (1, 0, """......KKKKKK.....
+....KKhhhhdhKK...
+...KhhhhhhhhhhK..
+..KlhhhhhhhhhhlK.
+.KhhllhhlhhdhlhhK
+KhhhhhddhhhdhhhdK
+.Khhhd......dhhdK
+.Kdh..........hdK
+.Kdd..........ddK
+.K.d..........d.K
+.K..............K"""),
+ 'B095': (2, 0, """.....KK..KK.....
+...KKhhKKhhKK...
+..KdhdddhddhdK..
+.KhhdhhddhhhhdK.
+KdhdhdddhddhhhdK
+KhdhdhhhhhhdhdhK
+Khdhd......dhddK
+Kdh..........hdK
+Kdh..........hdK
+Khh..........hhK
+Khd..........dhK
+Kdd..........ddK
+.Kd..........dK.
+.Kh.........dhK.
+.Kh.........dhK.
+Khdd.......dddhK
+.KKK........KKK."""),
+ 'B122': (0, -2, """.......h..KK........
+......Kh.KhK..K.....
+...K.KhdKhhdKKhK....
+..KhKdhhdhhhhhhdKKK.
+..KhhdhhhdhhhhdhhhK.
+..KhhhdhhhdhhhhhhK..
+KKddhhhdhhdhhddhhdK.
+KhhhddddddddddhhdhhK
+.Khhhd........ddhhK.
+..Khd..........dhK..
+..Kd............dK..
+..Kd............dK..
+..K..............K.."""),
+ 'B086': (2, 0, """.....KKKKKK.....
+...KKhdddhhKK...
+..KhhhhdhhhhhK..
+.KhhhhlhhlhhhhK.
+KhhhhlddddlhhhhK
+KhhhldlllldlhhhK
+Khhdl......ldhhK
+Khh..........hhK
+Khd..........dhK
+Kd............dK
+K..............K"""),
+ 'B021': (1, 0, """.....KKK..KKK.....
+...KKhhhKKhhhKK...
+..KhhhddddddhhhK..
+..KlhdhhddhhdhlK..
+.KhhlhldddhhlhlhK.
+.KhhhhhdlldhllhhK.
+Khhhhd......hhhhhK
+Khhh..........hhhK
+.Kh............hK.
+.Kd............dK.
+.K..............K."""),
+ 'B026': (0, 0, """.......KK..KK.......
+.....KKhhKKhhKK.....
+....KhhddhhhhhhK....
+...KhhdhhdhhhdhhK...
+..KhhdhhdhhdhhdhlK..
+..KhdhhddddddhhlhK..
+..Khdh........lhhK..
+..Khd..........hhK..
+..Kdh..........hhK..
+.Khdh..........hhhK.
+.Khhd..........dhhK.
+Khhdd...........dhhK
+Khhdd..........ddhhK
+.Khdd..........ddhK.
+..Khd..........dhK..
+..Khdd........ddhK..
+.Khhdd........ddhhK.
+..KKKKK......KKKKK.."""),
+ 'F069': (4, 2, "hhhddhddhdhh\nhhdhhddhhhdh\nddhhdhdddhhh\nhhddhdlldddh\nhd..hd....dh\n.d.dd......."),
+ 'F195': (4, 2, ".ldlldllhdh.\nhldhhdhhdlld\ndhdhhdhhdhhd\nhdhdhdhdhhdh\nd..........d"),
+ 'F160': (4, 2, ".hhhdhhhllh.\ndhhdhddhhhhh\nhhddddddhdhh\nhdddddddhdhd\nhdd....dhdhd\n.d.....dhdh.\n........d.d."),
+ 'F076': (4, 2, ".hhhhhhhdhh.\nhhhhhhhhhhhh\nlhlhhhlhdhhl\nhlhldlldldlh\nhdhhdlhdldlh\n.hhdhhd...d.\n.hdddd....d."),
+ 'F048': (4, 2, ".hhhdhhhhhh.\nhhhhdhhhhhhh\nhhhdhhhhhhhh\nhdhdhhhdhhdh\ndhd.dhhhdhhd\n.h...dhd.dh.\n.d....dh..d."),
+ 'A002': (7, -4, ".KKKK.\nKhhhhK\nKhhdhK\n.KddK.\n..KK.."),
+ 'P018': (2, 7, ".KKKKKKKKKKKKKK.\nKggggggggggggggK\nKggggggggggggggK\nKggggggKKggggggK\n.KggggK..KggggK.\n..KKKK....KKKK.."),
+ 'P048': (12, 3, "..dd\n.dhd\ndhd.\ndd.."),
+ 'P015': (2, 1, "...KKK....KKK...\n..KhhhK..KhhhK..\n.KhggghKKhggghK.\nKdhggghddhggghdK\nKdhggghKKhggghdK\nKKKhhhK..KhhhKKK\n...KKK....KKK..."),
+ 'P029': (-1, -4, """..........KKKKK.......
+.........KhhhhhK......
+........KhhhddhhK.....
+.......KhhhhhhdKKK....
+......KhhllllhhK......
+.....KdddlddldddK.....
+.....KdddlddldddK.....
+....KhhhhhhhhhhhhK....
+..KKhhhhhhhhhhhhhhKK..
+.KhhhKKKKKKKKKKKKhhhK.
+KhKKK............KKKhK
+KKg................gKK
+.gg................gg."""),
 }
 
 # 통짜 도트: 「도트 외형」의 완성본 그대로 (x, y, 색, 칸)
@@ -261,6 +369,7 @@ afhhnhnnnnnhnhjhfa
 ......aa..aa......"""),
 }
 
+# (지도윤은 본인 기준 왼눈 주황, 오른눈 초록. 그림에서는 보는 쪽 왼쪽이 초록)
 # 이름: 눈, 뒷머리, 앞머리, 부속[(번호, 가로, 세로, 뒤집기, 겹)], 소품[(번호, 가로, 세로, 겹, 색)], 머리 (밝음, 기본, 어두움), 홍채, 속눈썹, 하이라이트, 피부, 옷 (겉, 안, 바지, 신발)
 PEOPLE = {
  'daniel': ('E017', 'B065', 'F026', [], [], ('#81818a', '#333442', '#23232d'), '#096c2a', None, '#f6fef9', '#a8725a', ('#6f7050', '#eeeae2', '#2a2420', '#1a1614')),
@@ -274,6 +383,13 @@ PEOPLE = {
  'juho':   ('E061', 'B092', 'F148', [], [], ('#81818a', '#333442', '#23232d'), '#5f22b4', None, '#ccb8f5', '#fbe3df', ('#1c1c1e', '#ececec', '#161618', '#0c0c0c')),
  'bore':   ('E061', 'B128', 'F128', [], [], ('#616161', '#000000', '#000000'), '#000000', None, '#000000', '#fef0ea', ('#262629', '#f2f3f3', '#1e1e22', '#0c0c0c')),
  'zen':    ('E021', 'B092', 'F007', [('A013', 0, 0, 0, 0)], [], ('#7d9e82', '#2d6236', '#1f4325'), '#d11a1a', None, '#f0b6b6', '#a8725a', ('#c8b49e', '#0a0a0a', '#f0eeea', '#2a2622')),
+ # 가게 주인. 옷은 「인물」 문서의 차림을 따랐다(지도윤 얼룩덜룩한 앞치마, 마녀 검은 로브). 적힌 게 없는 사람은 가게에 맞춰 골랐다
+ 'vulcan':  ('E021', 'B122', 'F160', [], [('P015', 0, 0, 3, '#954218', '#cfe8ff', .45)], ('#68af9c', '#0c7e60', '#085641'), '#9a901d', None, '#dfdbb7', '#fbdcc8', ('#6b4a32', '#3a3a40', '#2e2e34', '#1a1614')),
+ 'doyun':   ('E080', 'B095', 'F195', [], [('P048', 0, 0, 3, '#0aeb55')], ('#ffa16a', '#ff670f', '#ad460a'), ('#2aa84a', '#f52500'), None, None, '#fbdcc8', ('#e8dcc4', '#3d6fb0', '#2a2a34', '#1a1614')),
+ 'witch':   ('E075', 'B026', 'F048', [], [('P029', 0, 0, 3, '#270948', '#000000', .85)], ('#857eba', '#3b2f8f', '#282061'), '#ff2a2a', None, '#ffbbbb', '#fbe3df', ('#1c1822', '#3a2a52', '#1c1822', '#0e0c12')),
+ 'gwak':    ('E020', 'B171', 'F069', [], [('P018', 0, 0, 3, '#222222', '#1c1c1c', .85)], ('#9b92a4', '#5e4f6d', '#40364a'), '#2b5403', None, None, '#cd9470', ('#4f6a3a', '#e6dcc0', '#4f6a3a', '#3a2a1c')),
+ 'banji':   ('E030', 'B086', 'F026', [('A002', 0, 1, 0, 0)], [], ('#afb29f', '#7e8264', '#565844'), '#a28694', None, '#e1d8dd', '#dfa98a', ('#3a2e3e', '#c9b26a', '#26222a', '#141216')),
+ 'humming': ('E058', 'B021', 'F076', [], [], ('#6c9499', '#125943', '#0c383d'), '#141414', None, '#b4b4b4', '#fbdcc8', ('#1a1a1e', '#ece8e0', '#1a1a1e', '#0c0c0e')),
 }
 
 INK = (0x1a, 0x12, 0x16)
@@ -293,7 +409,7 @@ def put(cv, x0, y0, rows, pal, flip=False, dx=0, dy=0):
 
 def build(spec):
     eye, back, front, acc, props, hair, iris, lash, hl, skin, cloth = spec
-    l, h, d = map(hx, hair); sk = hx(skin); ir = hx(iris)
+    l, h, d = map(hx, hair); sk = hx(skin); ir2 = hx(iris[1]) if isinstance(iris, tuple) else None; ir = hx(iris[0] if ir2 else iris)   # 홍채가 (보는 쪽 왼눈, 오른눈)이면 오드아이
     hp = dict(l=l, h=h, d=d, k=mul(d, .5), K=INK)
     a, i, p, b = map(hx, cloth)
     bp = dict(K=INK, s=sk, S=(int(sk[0] * .87), int(sk[1] * .77), int(sk[2] * .72)), a=a, A=mul(a, .75), i=i, p=p, b=b)
@@ -303,11 +419,22 @@ def build(spec):
         if z == 0: put(cv, *PARTS[n], hp, fl, dx, dy)
     put(cv, *BODY, bp)
     put(cv, *PARTS[eye], ep)
+    if ir2:
+        ex, ey, er = PARTS[eye]; half = len(er.split('\n')[0]) // 2
+        put(cv, ex + half, ey, '\n'.join(r[half:] for r in er.split('\n')), dict(ep, e=ir2, c=mul(ir2, .89), b=mul(ir2, .72), a=mul(ir2, .6)))
     put(cv, *PARTS[back], hp)
     put(cv, *PARTS[front], hp)
-    for n, dx, dy, z, col in props:
+    for n, dx, dy, z, col, *gl in props:   # gl = (유리색, 유리 진하기): 유리 칸 g 는 그 색을 그만큼 불투명하게 겹친다
         c = hx(col); pp = dict(h=c, l=tuple(int(c[k] * .62 + 255 * .38) for k in range(3)), d=mul(c, .68), k=mul(c, .34), K=INK)
         put(cv, *PARTS[n], pp, False, dx, dy)
+        if gl:
+            g, al = hx(gl[0]), gl[1]; x0, y0, rows = PARTS[n]
+            for j, row in enumerate(rows.split('\n')):
+                for i, ch in enumerate(row):
+                    x, y = x0 + i + dx + OX, y0 + j + dy + OY
+                    if ch == 'g' and 0 <= x < W and 0 <= y < H:
+                        base = cv[y, x, :3] if cv[y, x, 3] else np.array(g)
+                        cv[y, x] = (*[int(round(base[k] * (1 - al) + g[k] * al)) for k in range(3)], 255 if cv[y, x, 3] else int(255 * al))
     return cv
 
 

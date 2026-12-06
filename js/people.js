@@ -45,11 +45,32 @@ function week(w) {
   rest.forEach(id => run(id, null, true)); rest.forEach(id => run(id, null, false));
   return WEEK[w] = day;
 }
+// 가게 주인(2차 서브): 주 6일 자기 가게 앞에 서고, 쉬는 날(REST, data.js)에는 그날 자리가 남는 다른 장면에 가 있다. 호감은 없다
+const KEEP = {
+  vulcan: { n: '벌컨', home: ['shops', 3, 5] }, doyun: { n: '지도윤', home: ['shops', 8, 5] }, witch: { n: '마녀', home: ['shops', 11, 5] }, gwak: { n: '곽상길', home: ['shops', 16, 5] },
+  banji: { n: '반지', home: ['strip', 5, 5] }, humming: { n: '허밍버드', home: ['tavern', 3, 4] }   // 허밍버드는 바 뒤. 카운터 너머로 말을 건다
+};
+const KROAM = ['plaza', 'lobby', 'park', 'gym', 'market', 'tavern', 'strip', 'casino', 'shops'], KDAY = {};
+// 쉬는 날 가 있는 장면: 날짜로 정해져서 다시 불러도 같다. 그날 손님이 셋 찬 장면과 자기 가게가 있는 장면은 뺀다
+function keepRest(dayN) {
+  if (KDAY[dayN]) return KDAY[dayN];
+  const d = (dayN - 1) % 7, t = week(Math.floor((dayN - 1) / 7))[d], R = rng(dayN * 31 + 7), out = {};
+  let free = KROAM.filter(sc => Object.values(t).filter(v => v === sc).length < 3);
+  Object.keys(KEEP).filter(id => REST[id] === d).forEach(id => { const c = free.filter(sc => sc !== KEEP[id].home[0]); if (!c.length) return; out[id] = c[Math.floor(R() * c.length)]; free = free.filter(sc => sc !== out[id]); });
+  return KDAY[dayN] = out;
+}
+const nameOf = id => (PEOPLE[id] || KEEP[id]).n;
 // 그날 그 장면에 서는 사람과 칸
 function whoAt(sc, dayN) {
   const d = (dayN - 1) % 7, t = week(Math.floor((dayN - 1) / 7))[d], L = [];
   Object.keys(PEOPLE).forEach(id => { if (PEOPLE[id].fix === sc || t[id] === sc) L.push(id); });
   L.sort((a, b) => (PEOPLE[b].fix ? 1 : 0) - (PEOPLE[a].fix ? 1 : 0));
   const sp = SPOTS[sc] || [], off = sc === 'junk' && !L.some(id => PEOPLE[id].fix) ? 1 : 0;
-  return L.map((id, i) => ({ id, x: (sp[i + off] || sp[0])[0], y: (sp[i + off] || sp[0])[1] }));
+  const out = L.map((id, i) => ({ id, x: (sp[i + off] || sp[0])[0], y: (sp[i + off] || sp[0])[1] }));
+  if (typeof REST === 'undefined') return out;
+  const rest = keepRest(dayN);
+  Object.keys(KEEP).forEach(id => { const h = KEEP[id].home;
+    if (REST[id] !== d) { if (h[0] === sc) out.push({ id, x: h[1], y: h[2] }); }
+    else if (rest[id] === sc && sp[L.length]) out.push({ id, x: sp[L.length][0], y: sp[L.length][1] }); });
+  return out;
 }

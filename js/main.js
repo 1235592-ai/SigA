@@ -112,7 +112,17 @@ function grade(id, k) {
 const MARK = { '*': ['★', '#ffd978', '가장 좋아하는 것'], h: ['♥', '#ff6fa0', '좋아하는 것'], '-': ['–', '#8ba3c7', '그저 그런 것'], x: ['✕', '#ff8f80', '싫어하는 것'] };
 const mark = g => g ? `<b class="mark" style="color:${MARK[g][1]}" aria-label="${MARK[g][2]}">${MARK[g][0]}</b>` : '<b class="mark"></b>';
 // 말 걸기: 하루 첫 대화에 호감이 오른다. 대사는 아직 임시
+// 가게 주인의 말. 쉬는 날은 가끔 흘린다(게임이 따로 알려 주지 않는다). 나머지 대사는 아직 임시
+const KSAY = {
+  vulcan: ['토요일은 쉬는 검다.', '오늘은 쉬는 날임다.'], doyun: ['일요일엔 문 닫아. 손도 쉬어야 하거든.', '오늘은 쉬는 날이야.'], witch: ['토요일엔 안 열어.', '오늘은 안 팔아.'],
+  gwak: ['일요일은 쉰다.', '오늘은 가게를 닫았다.'], banji: ['화요일엔 창구 닫아.', '오늘은 창구 닫았어.'], humming: ['수요일엔 나 없어.', '오늘은 쉬는 날이야.']
+};
+function meetKeep(id) {
+  const off = (S.day - 1) % 7 === REST[id];
+  talk(id, KEEP[id].n, [off ? KSAY[id][1] : Math.random() < .3 ? KSAY[id][0] : '(임시 대사) 아직 할 말이 정해지지 않았다.']);
+}
 function meet(id) {
+  if (KEEP[id]) return meetKeep(id);
   const first = S.met[id] !== S.day; let r = null;
   if (first) { S.met[id] = S.day; r = addAff(id, AFF.talk); save(); }
   talk(id, PEOPLE[id].n, ['(임시 대사) 아직 할 말이 정해지지 않았다.'], 1);
@@ -926,7 +936,7 @@ function place(d, key) {
     },
     act(x, y) {
       if (!built) build();
-      const p = npc().find(p => p.x === x && (p.y === y || (p.y === y - 1 && ov.has(x + ',' + y)))); if (p) return [PEOPLE[p.id].n, () => meet(p.id)];   // 카운터 너머의 사람에게도 말을 건다
+      const p = npc().find(p => p.x === x && (p.y === y || (p.y === y - 1 && ov.has(x + ',' + y)))); if (p) return [nameOf(p.id), () => meet(p.id)];   // 카운터 너머의 사람에게도 말을 건다
       const l = lk[x + ',' + y]; if (l) return [l[5], () => go(l[1], l[2], l[3], l[4])];
       if (!built) build(); if (ac[x + ',' + y]) return actOf(ac[x + ',' + y]);
     }
@@ -967,7 +977,7 @@ function drawMap(sel, at) {
   Object.keys(MAPN).forEach(d => {
     const o = MAPN[d], [a, b] = o.p, on = +d === sel, here = +d === at, dim = o.sea, col = on ? '#ffffff' : here ? '#ffb347' : dim ? '#3d4d68' : '#8fb4e8';
     art(OV, a, b, { '#': col, a: o.t === 'r' ? (on ? '#34598f' : '#0c1528') : col });
-    if (Object.keys(PLACES).some(k => PLACES[k].at === +d && whoAt(k, S.day).length)) art(HT, a + 7, b - 3, { '#': '#ff6fa0', o: '#3a0f22' });   // 하트: 오늘 이 구역에 만날 사람이 있다
+    if (Object.keys(PLACES).some(k => PLACES[k].at === +d && whoAt(k, S.day).some(p => PEOPLE[p.id]))) art(HT, a + 7, b - 3, { '#': '#ff6fa0', o: '#3a0f22' });   // 하트: 오늘 이 구역에 만날 사람이 있다
     if (+d) { const s = String(d), w = s.length * 4 - 1; x.fillStyle = '#0a1426'; x.fillRect(a - (w >> 1) - 1, b + 3, w + 2, 7);
       [...s].forEach((ch, k) => [...MFONT[ch]].forEach((bit, q) => { if (bit === '1') p(a - (w >> 1) + k * 4 + q % 3, b + 4 + (q / 3 | 0), on ? '#ffffff' : here ? '#ffb347' : dim ? '#56657f' : '#a9c0e2'); })); }
   });
@@ -1073,7 +1083,7 @@ addEventListener('keyup', e => { if (e.key in KD && held === KD[e.key]) held = n
 const ICONS = [...new Set(Object.values(ITEMS).map(i => i.ic).concat(BOTTLE.slice(1).map(b => 'potion/' + b), ['misc/plant-seed', 'misc/padlock'], Object.values(SLOT.sym).map(v => v[0]).filter(Boolean), Object.values(ARTS).map(a => a.ic), Object.values(FOODS).map(f => f.ic), DISHES.map(d => d.ic), Object.values(DISHX).map(d => d.ic)))];
 const loadIcon = p => fetch('assets/icons/' + p + '.svg').then(r => r.text()).then(t => { SVG[p] = t.replace('<svg ', '<svg width="256" height="256" '); }).catch(() => { });
 load();
-Promise.all(ICONS.map(loadIcon).concat(FILES.concat(PLFILES, Object.keys(PEOPLE).map(k => 'people/' + k)).map(p => new Promise(r => { const i = new Image(); i.onload = () => { IMG[p.replace('objects/', 'objects/')] = i; r(); }; i.onerror = r; i.src = 'assets/' + p + '.png'; })))).then(() => {
+Promise.all(ICONS.map(loadIcon).concat(FILES.concat(PLFILES, Object.keys(PEOPLE).concat(Object.keys(KEEP)).map(k => 'people/' + k)).map(p => new Promise(r => { const i = new Image(); i.onload = () => { IMG[p.replace('objects/', 'objects/')] = i; r(); }; i.onerror = r; i.src = 'assets/' + p + '.png'; })))).then(() => {
   cx.imageSmoothingEnabled = false; hud();
   const q = new URLSearchParams(location.search).get('sc'); if (q && SC[q]) { const e = PLACES[q] ? PLACES[q].enter : [5, 8, 0]; S.scene = q; S.px = e[0]; S.py = e[1]; S.dir = e[2]; }   // 확인용: ?sc=장면
   if (!SC[S.scene]) { S.scene = 'room'; S.px = 5; S.py = 8; }
