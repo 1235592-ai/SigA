@@ -197,14 +197,29 @@ let talkS = null;
 function talk(who, name, lines, menu) { talkS = { who, name, q: lines.slice(), menu: menu && PEOPLE[who] }; win = 'talk'; $('#mm').classList.remove('on'); $('#mm').style.display = 'none'; held = null; if (!(history.state && history.state.w)) history.pushState({ w: 1 }, ''); talkNext(); }
 function talkNext() {
   if (!talkS || !talkS.q.length) { talkS = null; return close(); }
-  const e = $('#win'), id = talkS.who, line = talkS.q.shift(), last = !talkS.q.length; e.className = 'talk';
-  let meter = '', acts = '';
-  // 호감은 하트로만 보인다(메인 열둘, 서브 여섯. 5점에 반 칸). 숫자와 오른 양은 알려 주지 않는다
-  if (PEOPLE[id]) { const cap = affCap(id) / 10, v = Math.floor(affOf(id) / 5); let h = ''; for (let i = 0; i < cap; i++) h += `<i class="ht ${v >= i * 2 + 2 ? 'f' : v >= i * 2 + 1 ? 'h' : ''}"></i>`;
-    meter = `<div class="tmeter" role="img" aria-label="호감 하트 ${cap}개 중 ${v / 2}개">${h}</div>`; }
+  talkS.line = talkS.q.shift(); talkS.stat = 0; talkDraw();
+}
+function talkDraw() {
+  const e = $('#win'), id = talkS.who, line = talkS.line, last = !talkS.q.length; e.className = 'talk';
+  let acts = '';
   if (talkS.menu && last) acts = `<div class="tacts"><button class="btn y" data-a="gift" data-x="${id}">선물${S.gifted[id] === S.day && S.extra[id] === S.day ? ' (오늘 줌)' : ''}</button><button class="btn" data-a="talknext">그만</button></div>`;
-  e.innerHTML = `<div class="tstage">${STAND[id] ? `<img class="px" src="assets/stand/${id}.png" alt="">` : ''}</div><div class="tbox"><b class="tname">${talkS.name}</b>${meter}<button class="ttext" data-a="talknext"><span>${line}</span>${acts ? '' : '<i class="tnext">▼</i>'}</button>${acts}</div>`;
+  // B 단추는 대화 상자에 가려서 안 눌리니 상자 모서리에 같은 일을 하는 단추를 둔다
+  e.innerHTML = `<div class="tstage">${STAND[id] ? `<img class="px" src="assets/stand/${id}.png" alt="">` : ''}${talkS.stat ? statHtml(id) : ''}</div><div class="tbox"><b class="tname">${talkS.name}</b><button class="tb" data-k="b" aria-label="상태창">B</button><button class="ttext" data-a="talknext"><span>${line}</span>${acts ? '' : '<i class="tnext">▼</i>'}</button>${acts}</div>`;
   e.style.display = 'flex';
+}
+// ---------- 상태창. 여는 데 마력은 안 든다. 보이는 칸은 마력량에 달렸고, 못 여는 칸은 ??? 로만 뜬다(얼마나 필요한지는 안 알려 준다)
+function statHtml(id) {
+  const st = STAT[id] || ['-', '', ''], need = STATG[st[0]], q = '<b class="q">???</b>', P = PEOPLE[id];
+  if (!S.read) S.read = {}; if (!S.read[id]) { S.read[id] = 1; save(); }
+  const name = S.met[id] !== undefined || S.max >= need ? nameOf(id) : '???';   // 등급이 높으면 이름도 안 보인다. 말을 걸어 이름을 들으면 뜬다
+  let hearts = '', food = '';
+  if (P) { const cap = affCap(id) / 10, v = Math.floor(affOf(id) / 5); for (let i = 0; i < cap; i++) hearts += `<i class="ht ${v >= i * 2 + 2 ? 'f' : v >= i * 2 + 1 ? 'h' : ''}"></i>`;
+    const t = S.tried[id] || {}, row = g => Object.keys(t).filter(k => t[k] === g && DISH[k]).map(k => DISH[k].n).join(', ');
+    food = ['*', 'h', 'x'].filter(row).map(g => `<div class="sfood">${mark(g)}<span>${row(g)}</span></div>`).join('') || q;
+    hearts = `<div class="shearts" role="img" aria-label="호감 하트 ${cap}개 중 ${v / 2}개">${hearts}</div>`; }
+  return `<div class="stat"><div class="sname">${name}</div>${hearts}
+<div class="line"><span>등급</span>${S.max >= need ? `<b>${st[1]}</b>` : q}</div><div class="line"><span>능력</span>${S.max >= need * 1.5 ? `<b>${st[2]}</b>` : q}</div>
+${P ? `<div class="line top"><span>선호하는 음식</span>${food.startsWith('<b') ? food : ''}</div>${food.startsWith('<b') ? '' : food}` : ''}</div>`;
 }
 // 휴대폰 뒤로가기로 창 닫기
 addEventListener('popstate', () => { if (win) { SND.tap(); close(); } });
@@ -566,6 +581,17 @@ ${S.up.multi ? '<div class="sub">빈 칸에 한꺼번에 심는다</div>' : ''}`
     const tb = [['s', '팔기'], ['r', '의뢰']].map(([k, n]) => `<button class="${t === k ? 'on' : ''}" data-a="market" data-x="${k}">${n}</button>`).join('');
     open('market', `${ttl('마켓')}<div class="box" style="font-size:12px">오늘 잘 나가는 것 <b style="color:${DIRS[hot].c}">${DIRS[hot].e}</b> · 안 나가는 것 <b style="color:${DIRS[cold].c}">${DIRS[cold].e}</b></div><div class="tabs">${tb}</div>${b}`);
   },
+  stat(id) {
+    win = 'stat'; $('#mm').classList.remove('on'); $('#mm').style.display = 'none'; held = null; if (!(history.state && history.state.w)) history.pushState({ w: 1 }, '');
+    const e = $('#win'); e.className = 'talk statw'; e.innerHTML = `<div class="tstage">${STAND[id] ? `<img class="px" src="assets/stand/${id}.png" alt="">` : ''}${statHtml(id)}</div>`; e.style.display = 'flex';
+  },
+  me() {
+    const eff = [resistLv() ? ['', '약한 독 내성', '독 내성', '강한 독 내성'][resistLv()] : ''].filter(Boolean);
+    const ids = Object.keys(S.read || {}).filter(id => STAT[id]);
+    open('me', `${ttl('상태창')}<div class="stat" style="position:static;width:auto;transform:none;max-height:none"><div class="sname">진위</div><div class="line"><span>등급</span><b>E급 서포터(연금술사)</b></div><div class="line"><span>능력</span><b>상태창</b></div>
+<div class="line"><span>마력량</span><b class="num">${S.max}</b></div><div class="line"><span>전투력</span><b class="num">${S.cp}</b></div><div class="line"><span>기술력</span><b class="num">${S.sk}</b></div>${eff.length ? `<div class="line"><span>상태</span><b>${eff.join(', ')}</b></div>` : ''}</div>
+${ids.length ? '<div class="sub">살펴본 사람</div>' + ids.map(id => `<button class="row" data-a="statof" data-x="${id}" style="width:100%;text-align:left"><span class="g">${S.met[id] !== undefined || S.max >= STATG[STAT[id][0]] ? nameOf(id) : '???'}</span></button>`).join('') : ''}`);
+  },
   codex(t) {
     if (win !== 'codex') sfx('book');
     t = t || 'c';
@@ -748,7 +774,7 @@ function settle() {
 
 // ---------- 단추
 const A = {
-  talknext() { talkNext(); },
+  talknext() { talkNext(); }, me() { W.me(); }, statof(id) { W.stat(id); },
   mm() { const e = $('#mm'), on = e.classList.toggle('on'); e.firstChild.setAttribute('aria-expanded', on); },
   mute() { S.mute = S.mute ? 0 : 1; save(); W.menu(); },
   travel(sc) {
@@ -938,6 +964,7 @@ function place(d, key) {
       if (y > 11 && d.out && (!d.outx || (x >= d.outx[0] && x <= d.outx[1]))) { if (d.out === true) { W.map(); return; } return d.out; }
       if (x < 0 && d.left && d.lefty.includes(y)) return d.left;
     },
+    who(x, y) { if (!built) build(); const p = npc().find(p => p.x === x && (p.y === y || (p.y === y - 1 && ov.has(x + ',' + y)))); return p && p.id; },
     act(x, y) {
       if (!built) build();
       const p = npc().find(p => p.x === x && (p.y === y || (p.y === y - 1 && ov.has(x + ',' + y)))); if (p) return [nameOf(p.id), () => meet(p.id)];   // 카운터 너머의 사람에게도 말을 건다
@@ -995,9 +1022,11 @@ function step(d) {
   anim = { fx: S.px, fy: S.py, t0: performance.now() }; S.px = nx; S.py = ny; stepN++;
 }
 function press(k) {
-  if (win === 'talk') { SND.tap(); if (k === 'b') { talkS = null; close(); } else talkNext(); return; }
+  if (win === 'talk') { SND.tap(); if (k === 'b') { talkS.stat = !talkS.stat; talkDraw(); } else talkNext(); return; }   // 대화 중 B 는 상태창 열고 닫기
+  if (win === 'stat') { SND.tap(); close(); return; }
   if (win) { if (k === 'b') { SND.tap(); close(); } return; }
   if (gas) return;
+  if (k === 'b') { const id = SC[S.scene].who && SC[S.scene].who(S.px + DX[S.dir], S.py + DY[S.dir]); if (id) { SND.act(); W.stat(id); } else say('살필 대상이 없다.'); return; }
   const a = SC[S.scene].act(S.px + DX[S.dir], S.py + DY[S.dir], k); if (a) { SND.act(); a[1](); }
 }
 function frame() {
