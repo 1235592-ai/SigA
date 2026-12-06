@@ -46,8 +46,13 @@ img.icn{display:block;flex:none}
 #win.talk{background:none}
 .tstage{position:relative;flex:none;width:100%;aspect-ratio:1;background:rgba(5,8,15,.6);overflow:hidden}
 .tstage img{position:absolute;left:50%;bottom:0;transform:translateX(-50%)}
-.tbox{flex:1;min-height:0;margin:0;border-width:2px 0 0;text-align:left;display:flex;flex-direction:column;gap:8px;padding:14px 16px;font-size:15px;line-height:1.6;background:#0a0f1a}
+.tbox{position:relative;flex:1;min-height:0;margin:0;border-width:2px 0 0;text-align:left;display:flex;flex-direction:column;gap:8px;padding:14px 16px;font-size:15px;line-height:1.6;background:#0a0f1a}
 .tbox .tname{align-self:flex-start;margin-top:-28px;padding:3px 10px;background:#1a1608;border:2px solid #d9a83e;color:#fff0c4;font-size:14px;letter-spacing:1px}
+.tbox .ttext{flex:1;min-height:0;display:flex;flex-direction:column;text-align:left;background:none;border:0;font-size:15px;line-height:1.6;color:inherit}
+.tbox .tmeter{position:absolute;right:14px;top:-22px;display:flex;align-items:center;gap:6px;font-size:11px;color:#ffb0c8}
+.tbox .tmeter .seg span{width:6px;height:10px}.tbox .tmeter .seg span.on{background:#ff6fa0}
+.tbox .tacts{display:flex;gap:8px}.tbox .tacts .btn{flex:1;height:44px;font-size:14px}
+.mark{flex:none;width:22px;text-align:center;font-size:15px}
 .tbox .tnext{margin-top:auto;align-self:flex-end;color:#ffe08a;font-style:normal;animation:pop .8s steps(2) infinite alternate}
 .wbody{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px 12px;gap:9px}
 #win.solid .wbody{padding-top:0}
@@ -135,6 +140,7 @@ textarea{width:100%;height:70px;background:#0e1626;border:2px solid #2b3a57;colo
 </div>
 <script src="js/data.js"></script>
 <script src="js/dishes.js"></script>
+<script src="js/tastes.js"></script>
 <script src="js/mapdata.js"></script>
 <script src="js/people.js"></script>
 <script src="js/pl-files.js"></script>

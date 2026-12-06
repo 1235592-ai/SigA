@@ -104,3 +104,14 @@ const NICKS = ['새벽반D급', '포션없인못살아', '균열퇴근러', '10�
 // 9구역 야시장 좌판 값. 참치와 송로는 칩으로만 사서 좌판에 없다(여기 값은 요리 값 셈에만 쓴다)
 const FOODG = { meat: 14, fish: 10, seafood: 14, egg: 4, rice: 4, potato: 4, milk: 5, sugar: 4, tofu: 5, noodle: 5, bread: 5, oil: 4, tomato: 6, choco: 10, strawberry: 10, lemon: 8, greens: 5, tuna: 60, truffle: 60 };
 const COOK = { slot: 3, fail: .25, skcut: .02, floor: .2, markup: 1.15, plus: 2, burnt: 1, mix: 5 };  // 재료 하나에 실패 25%. 기술력 1마다 2%씩 덜고, 원래의 5분의 1 밑으로는 안 내려간다
+// ---------- 호감과 선물 (기획 「호감이 오르는 양」). 취향표는 js/tastes.js
+const AFF = { main: 120, sub: 60, talk: 2, gift: { '*': 10, h: 4, '-': 2, x: 0 }, potion: [0, 2, 2, 4, 6], gate90: 90, gate60: 60 };
+// 관상 아티팩트: 지도윤의 세공점(10 상점가). per d 하루 1개, w 주 1개. 값은 임시
+const ARTS = {
+  pin: { n: '진주 핀', aff: 2, g: 200, per: 'd', ic: 'art/pin', c: '#f2f2e6', d: '어두운 데서 달빛처럼 은은하게 빛난다' },
+  pendant: { n: '자수정 펜던트', aff: 4, g: 500, per: 'd', ic: 'art/gem-pendant', c: '#d6a4ff', d: '돌 속에 안개가 고인다' },
+  brooch: { n: '묘안석 브로치', aff: 6, g: 1000, per: 'd', ic: 'art/fire-gem', c: '#ffd978', d: '빛줄이 보는 사람을 따라온다' },
+  ring: { n: '금강석 반지', aff: 10, g: 3000, per: 'w', ic: 'art/diamond-ring', c: '#bfe6ff', d: '빛을 받으면 둘레에 작은 무지개가 뜬다' }
+};
+// 가게가 쉬는 요일 (0 월 ~ 6 일)
+const REST = { vulcan: 5, witch: 5, doyun: 6, gwak: 6, banji: 1, humming: 2 };

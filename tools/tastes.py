@@ -1,4 +1,4 @@
-# 선물 취향표. 요리 이름이 목록에 있는지 검사하고 docs/취향.md를 만든다.  python3 tools/tastes.py
+# 선물 취향표. 요리 이름이 목록에 있는지 검사하고 docs/취향.md 와 js/tastes.js(게임이 읽는 표)를 만든다.  python3 tools/tastes.py
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from dishes import load
@@ -48,3 +48,14 @@ for who,tier,note,best,likes,hates in T:
 md+=["","- 엔저만 싫어하는 것이 규칙이다: 재료 하나로 만든 요리 전부.",
 f"- 누군가가 좋아하는 요리는 {len(used)}종, 아무도 안 좋아하는 요리는 {len(names)-len(used)}종."]
 open('docs/취향.md','w',encoding='utf-8').write('\n'.join(md)+'\n'); print(len(used),len(names)-len(used))
+# ---------- 게임용 표 (js/tastes.js). 요리는 js/dishes.js 의 열쇠로 적는다
+import json
+from dishes import js as _djs
+KEY={r[3]['n']:r[3]['k'] for r in _djs()[0]}
+PID={"박다니엘":"daniel","가이츠":"geiz","소시아":"sosia","허자운":"jaun","방주환":"juhwan","헌터 아카샤":"akasha","노아":"noah","엔저":"enjeo","시온":"sion","아인":"ain","박주호":"juho","테오도르":"theo","연보레":"bore","젠":"zen"}
+TJ={}
+for who,tier,note,best,likes,hates in T:
+    if best.startswith('='): TJ[PID[who]]={'same':PID[best[1:]]}; continue
+    H=[x.strip() for x in hates.split(',')]
+    TJ[PID[who]]=dict(best=KEY[best],like=[KEY[x.strip()] for x in likes.split(',')],hate=[KEY[h] for h in H if not h.startswith('*')],**({'hate1':1} if any(h.startswith('*') for h in H) else {}))
+open('js/tastes.js','w',encoding='utf-8').write("'use strict';\n// tools/tastes.py 가 만든다. 손으로 고치지 않는다. best 가장 좋아하는 것, like 좋아하는 것, hate 싫어하는 것, hate1 재료 하나짜리 요리는 전부 싫어함, same 그 사람과 같음\nconst TASTE="+json.dumps(TJ,ensure_ascii=False,separators=(',',':'))+";\n")
