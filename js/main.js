@@ -32,6 +32,8 @@ function fixPlots() {
 // 밭: st 는 자란 날수. 종류마다 다 자라는 날수가 다르다
 const days = id => KIND[ITEMS[id].k].day;
 const ripe = p => !!p.id && p.st >= days(p.id);
+// 진한 것은 중급, 금빛은 상급 이상의 생장 포션을 뿌려야만 자란다(뿌릴 때마다 하루치). 기름진 칸(진한 것 2단계, 금빛 4단계)에서는 물만으로 자란다
+const hungry = p => { const n = p.id && GROWNEED[ITEMS[p.id].k]; return n && p.lv < n[1] ? n[0] : 0; };
 const yieldOf = p => { const k = ITEMS[p.id].k; return (k === 'g' ? 1 : k === 'd' ? 1 + (p.lv >> 1) : YIELD + KIND[k].y + p.lv) * (1 + p.mul); };
 const seedG = id => KIND[ITEMS[id].k].seed;
 function load() {
@@ -219,7 +221,7 @@ function statHtml(id) {
     food = ['*', 'h', 'x'].filter(row).map(g => `<div class="sfood">${mark(g)}<span>${row(g)}</span></div>`).join('') || q;
     hearts = `<div class="shearts" role="img" aria-label="호감 하트 ${cap}개 중 ${v / 2}개">${hearts}</div>`; }
   return `<div class="stat"><div class="sname">${name}</div>${hearts}
-<div class="line"><span>등급</span>${S.max >= need ? `<b>${st[1]}</b>` : q}</div><div class="line"><span>능력</span>${S.max >= need * 1.5 ? `<b>${st[2]}</b>` : q}</div>
+<div class="line"><span>등급</span>${S.max >= need ? `<b>${st[1]}</b>` : q}</div><div class="line"><span>능력</span>${st[2] && S.max >= need * 1.5 ? `<b>${st[2]}</b>` : q}</div>
 ${P ? `<div class="line top"><span>선호하는 음식</span>${food.startsWith('<b') ? food : ''}</div>${food.startsWith('<b') ? '' : food}` : ''}</div>`;
 }
 // 휴대폰 뒤로가기로 창 닫기
@@ -281,7 +283,7 @@ function sow(i, id) {
 }
 function plotFx(p, pl) {
   const f = [];
-  if (p.m === 3 && pl.id && !ripe(pl)) f.push('바로 자란다');
+  if (p.m === 3 && pl.id && !ripe(pl)) f.push(hungry(pl) ? '뿌려 본다' : '바로 자란다');
   if (p.c && !S.known[p.c]) f.push('??? 뿌려 본다');
   else if (p.c === '34' && pl.lv < 4 && p.ct >= pl.lv + 1) f.push('칸 단계 +1');
   else if (p.c === '35') f.push('다음 수확 ×' + (1 + p.ct));
@@ -289,7 +291,9 @@ function plotFx(p, pl) {
 }
 function spray(i, k) {
   const p = pp(k), pl = S.plots[i], out = [];
-  if (p.m === 3 && pl.id && !ripe(pl)) { pl.st = p.t >= 2 ? days(pl.id) : pl.st + 1; out.push('쑥 자랐다.'); }
+  if (p.m === 3 && pl.id && !ripe(pl)) { const h = hungry(pl);
+    if (h && p.t < h) out.push('꿈쩍도 않는다. 더 센 것이 든다.');
+    else { pl.st = !h && p.t >= 2 ? days(pl.id) : pl.st + 1; out.push('쑥 자랐다.'); } }
   if (p.c) {
     const was = S.known[p.c]; S.known[p.c] = 1;
     if (p.c === '34') { if (pl.lv < 4 && p.ct >= pl.lv + 1) { pl.lv++; out.push(`칸이 기름져졌다. ${pl.lv}단계.`); } else out.push('이 칸에는 더 센 것이 든다.'); }
@@ -561,7 +565,7 @@ ${S.up.multi ? '<div class="sub">빈 칸에 한꺼번에 심는다</div>' : ''}`
   plot(i) {
     const pl = S.plots[i];
     const rows = Object.keys(S.pot).map(k => { const p = pp(k), f = plotFx(p, pl); return f.length ? `<div class="row">${pic(p, 30)}<span class="g">${pname(p)}${ctext(p)}<small>${f.join(' · ')} · ${S.pot[k]}병</small></span><button class="btn y" data-a="spray" data-x="${i},${k}">뿌리기</button></div>` : ''; }).join('');
-    open('plot', `${ttl('밭 살피기')}<div class="box"><div class="line"><span>심긴 것</span><b>${pl.id ? ITEMS[pl.id].n + (ripe(pl) ? ' · 다 자람' : (pl.wet ? ' · 자라는 중' : ' · 물 필요') + ' (' + pl.st + '/' + days(pl.id) + '일)') : '빈 칸'}</b></div>
+    open('plot', `${ttl('밭 살피기')}<div class="box"><div class="line"><span>심긴 것</span><b>${pl.id ? ITEMS[pl.id].n + (ripe(pl) ? ' · 다 자람' : (hungry(pl) ? ' · 자랄 기미가 없다' : pl.wet ? ' · 자라는 중' : ' · 물 필요') + ' (' + pl.st + '/' + days(pl.id) + '일)') : '빈 칸'}</b></div>
 <div class="line"><span>칸 단계</span><b class="num">${pl.lv} / 4</b></div><div class="line"><span>한 번 거두면</span><b class="num">${pl.id ? yieldOf(pl) + '개' : '-'}</b></div></div>
 <div class="sub">뿌릴 수 있는 포션</div>${rows || '<div style="font-size:12px;color:#8ba3c7">지금 이 칸에 쓸 포션이 없다.</div>'}`);
   },
@@ -757,7 +761,7 @@ function settle() {
   let grew = 0, nripe = 0, got = [];
   live().forEach(p => {
     if (!p.id) return;
-    if (!ripe(p) && (p.wet || S.up.water)) { p.st++; grew++; }
+    if (!ripe(p) && (p.wet || S.up.water) && !hungry(p)) { p.st++; grew++; }
     p.wet = false; if (ripe(p)) nripe++;
   });
   if (S.up.harv) live().forEach(p => {
