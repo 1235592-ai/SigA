@@ -85,9 +85,9 @@ function cook() {
   if (!C.f.length) return;
   const key = dkey(C.f), p = failP(C.f.length); let got, m;
   C.f.forEach(id => fgive(id, -1)); SND.brew();
-  if (key === 'oil' || Math.random() < p) { got = 'burnt'; m = '새까맣게 탔다. <b>탄 요리</b>가 남았다.'; SND.fail(); }
-  else if (DISH[key]) { got = key; m = `<b>${DISH[key].n}</b> — ${DISH[key].d}` + (S.cook[key] ? '' : ' 도감에 적었다.'); S.cook[key] = 1; SND.done(); }
-  else { got = 'mix'; S.junk[key] = 1; m = '<b>잡탕</b>이 됐다. 이 조합은 요리가 아니다.'; SND.done(); }
+  if (key === 'oil' || Math.random() < p) { got = 'burnt'; m = '새까맣게 탔다. <b>탄 요리</b>가 남았다.'; sfx('cook-bad', 1); }
+  else if (DISH[key]) { got = key; m = `<b>${DISH[key].n}</b> — ${DISH[key].d}` + (S.cook[key] ? '' : ' 도감에 적었다.'); S.cook[key] = 1; sfx('cook-ok', 1); }
+  else { got = 'mix'; S.junk[key] = 1; m = '<b>잡탕</b>이 됐다. 이 조합은 요리가 아니다.'; sfx('plop2', 1); }
   give(S.dish, got, 1);
   C.f = C.f.filter(id => fhave(id) > 0);
   save(); W.cook(got); say(m);
@@ -100,6 +100,7 @@ const affOf = id => S.aff[id] || 0;
 function addAff(id, n) {
   const cur = affOf(id); let v = Math.min(affCap(id), cur + n);
   if (PEOPLE[id].t === 'm') { if (!S.best[id]) v = Math.min(v, Math.max(cur, AFF.gate90)); if (id === 'sosia' && !(S.rank >= 2)) v = Math.min(v, Math.max(cur, AFF.gate60)); }
+  if (Math.floor(v / 5) > Math.floor(cur / 5)) sfx('heart', .25);   // 하트가 반 칸이라도 차면
   S.aff[id] = v; return { got: v - cur, stuck: v < cur + n && v < affCap(id) };
 }
 const tasteOf = id => TASTE[id].same ? TASTE[TASTE[id].same] : TASTE[id];
@@ -179,7 +180,7 @@ function itags(id) {
 function hud() {
   const on = Math.ceil(S.mp / S.max * 10);
   let seg = ''; for (let i = 0; i < 10; i++) seg += `<span class="${i < on ? 'on' : S.mp <= 0 ? 'low' : ''}"></span>`;
-  const pop = lastGold !== null && lastGold !== S.gold; if (pop) SND.coin(); lastGold = S.gold;
+  const pop = lastGold !== null && lastGold !== S.gold; if (pop) S.gold < lastGold ? SND.buy() : SND.coin(); lastGold = S.gold;
   $('#hud').innerHTML = `<b class="num">${S.day}일차 ${WD[(S.day - 1) % 7]}</b><span style="flex:1"></span><span class="coin"></span><span class="num${pop ? ' pop' : ''}" style="color:#ffd978">${S.gold}</span>
 ${S.chip ? `<span class="chipc" style="margin-left:4px"></span><span class="num" style="color:#ffb0a8">${S.chip}</span>` : ''}<span class="sub" style="margin-left:6px">MP</span><span class="seg" role="img" aria-label="마력 ${Math.floor(S.max)} 중 ${Math.floor(S.mp)}">${seg}</span><span class="num">${Math.floor(S.mp)}<span style="color:#4d6f9f">/${Math.floor(S.max)}</span></span>`;
 }
@@ -221,7 +222,8 @@ function beep(f, d, t, w, v) {
   } catch (e) { }
 }
 // 녹음된 소리(assets/snd, Kenney CC0). 처음 쓸 때 받아서 풀어 둔다. w 는 몇 초 뒤, v 는 크기
-const SFXN = ['tick', 'stop', 'lever', 'chip', 'card-fan', 'card-place', 'result', 'win-small', 'win', 'win-big1', 'win-big2', 'wheel-win', 'bg-win', 'bg-mark', 'bj-win', 'bj-21', 'bj-lose', 'wheel-lose', 'bg-lose'], sfxB = {};
+const SFXN = ['tick', 'stop', 'lever', 'chip', 'card-fan', 'card-place', 'result', 'win-small', 'win', 'win-big1', 'win-big2', 'wheel-win', 'bg-win', 'bg-mark', 'bj-win', 'bj-21', 'bj-lose', 'wheel-lose', 'bg-lose',
+  'plop', 'plop2', 'boil', 'potion-ok', 'potion-bad', 'cook-ok', 'cook-bad', 'sow', 'water', 'harvest', 'buy', 'coin', 'coins', 'heart', 'door', 'locked', 'sleep', 'bottle', 'book', 'anvil'], sfxB = {};
 function sfxLoad(n) { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return Promise.reject(); }
   return sfxB[n] = sfxB[n] || fetch('assets/snd/' + n + '.mp3').then(r => r.arrayBuffer()).then(a => new Promise((ok, no) => AC.decodeAudioData(a, ok, no))); }
 function sfx(n, w, v) {
@@ -234,13 +236,13 @@ function sfxTicks(dur, a, b, v) { let t = 0; while (t < dur) { sfx('tick', t, v)
 const fxOn = (sel, c) => { const e = document.querySelector(sel); if (!e) return; e.classList.remove('fx-shake', 'fx-bump', 'fx-big'); void e.offsetWidth; e.classList.add(c); };
 const SND = {
   tap: () => beep(660, .04), act: () => beep(700, .08, 'triangle', 0, .3), note: () => { beep(880, .1, 'triangle', 0, .2); beep(1175, .16, 'triangle', .08, .2); },
-  door: () => { beep(440, .08, 'triangle', 0, .25); beep(330, .1, 'triangle', .07, .22); }, put: () => beep(520, .06, 'triangle', 0, .12),
-  brew: () => [0, .07, .14, .21].forEach(w => beep(160 + ri(140), .09, 'sine', w, .18)),
+  door: () => sfx('door'), put: () => sfx(Math.random() < .5 ? 'plop' : 'plop2'),
+  brew: () => sfx('boil'),
   done: () => { beep(660, .08, 'square', .3); beep(880, .08, 'square', .39); beep(1320, .16, 'square', .48); },
-  fail: () => beep(150, .3, 'sawtooth', .3, .07), coin: () => { beep(1320, .05); beep(1760, .12, 'square', .06); },
-  plant: () => beep(200, .09, 'triangle', 0, .18), water: () => [900, 700, 500].forEach((f, i) => beep(f, .06, 'sine', i * .05, .12)),
-  pick: () => { beep(520, .05, 'triangle', 0, .12); beep(780, .08, 'triangle', .06, .12); }, no: () => beep(140, .12, 'sawtooth', 0, .06),
-  sleep: () => [440, 330, 262].forEach((f, i) => beep(f, .25, 'triangle', i * .2, .12))
+  fail: () => beep(150, .3, 'sawtooth', .3, .07), coin: () => sfx('coin'), buy: () => sfx('buy'),
+  plant: () => sfx('sow'), water: () => sfx('water'),
+  pick: () => sfx('harvest'), no: () => beep(140, .12, 'sawtooth', 0, .06),
+  sleep: () => sfx('sleep')
 };
 
 // ---------- 밭
@@ -288,6 +290,7 @@ function grow(key, label, ct) {
   return `${label} +${g}` + (S.tol[key] > 1 ? ' (몰아 마셔서 덜 올랐다)' : '');
 }
 function drink(k) {
+  sfx('bottle');
   const p = pp(k);
   if (!p.c) return say('토벌 때 쓰는 약이다. 지금은 팔 수 있다.');
   const was = S.known[p.c]; let m;
@@ -339,11 +342,11 @@ function brew() {
   C.s.forEach(id => { give(S.inv, id, -1); S.seen[id] = 1; });
   S.sk = Math.round((S.sk + .2 * eff) * 100) / 100;
   let m, made = null; SND.brew();
-  if (r.m < 0) { m = '탁한 물이 됐다. 버렸다.'; SND.fail(); }
+  if (r.m < 0) { m = '탁한 물이 됐다. 버렸다.'; sfx('potion-bad', 1); }
   else {
     if (S.boost) { S.boost--; r.t = Math.min(4, r.t + 1); if (r.c) r.ct = Math.min(4, r.ct + 1); }
     const n = Math.random() < Math.min(.4, .05 + S.sk * .005) ? 2 : 1;
-    give(S.pot, pk(r), n); made = r; SND.done(); m = `${pname(r)}${ctext(r)} ${n}병` + (n > 1 ? ' — 잘 됐다!' : '');
+    give(S.pot, pk(r), n); made = r; sfx('potion-ok', 1); m = `${pname(r)}${ctext(r)} ${n}병` + (n > 1 ? ' — 잘 됐다!' : '');
   }
   const keep = []; C.s.forEach(id => { if ((S.inv[id] || 0) > keep.filter(x => x === id).length) keep.push(id); }); C.s = keep;
   hud(); save(); W.pot(made || 'fail'); say(m);
@@ -564,6 +567,7 @@ ${S.up.multi ? '<div class="sub">빈 칸에 한꺼번에 심는다</div>' : ''}`
     open('market', `${ttl('마켓')}<div class="box" style="font-size:12px">오늘 잘 나가는 것 <b style="color:${DIRS[hot].c}">${DIRS[hot].e}</b> · 안 나가는 것 <b style="color:${DIRS[cold].c}">${DIRS[cold].e}</b></div><div class="tabs">${tb}</div>${b}`);
   },
   codex(t) {
+    if (win !== 'codex') sfx('book');
     t = t || 'c';
     const tb = `<div class="tabs"><button class="${t === 'c' ? 'on' : ''}" data-a="codex" data-x="c">조합 기록</button><button class="${t === 'd' ? 'on' : ''}" data-a="codex" data-x="d">요리 도감</button></div>`;
     if (t === 'd') {
@@ -738,7 +742,7 @@ function settle() {
   L.push(['밭', `${grew}칸 자람 · ${nripe}칸 다 자람`]);
   if (got.length) L.push(['거둔 것', got.join(', ')]);
   Object.keys(S.tol).forEach(k => { if (!S.drank[k]) S.tol[k] = Math.max(0, S.tol[k] - 1); });
-  SND.sleep(); S.drank = {}; S.gold += earn; S.day++; S.mp = S.max; S.over = 0; newDay(); save(); hud();
+  SND.sleep(); if (earn > 0) sfx('coins', .9); S.drank = {}; S.gold += earn; S.day++; S.mp = S.max; S.over = 0; newDay(); save(); hud();
   W.settle(L, earn);
 }
 
@@ -775,7 +779,7 @@ const A = {
   pr(x) { const [i, d] = x.split(',').map(Number), o = S.list[i]; o.g = Math.max(1, o.g + d * Math.max(1, Math.round(lval(o.k) * .1))); save(); W.market('s'); },
   req(i) { const q = S.req[+i], k = reqKey(q); if (!k) return; give(S.pot, k, -1); S.gold += q.g; S.req.splice(+i, 1); hud(); save(); W.market('r'); say(`${q.nick}에게 넘겼다. +${q.g}`); },
   buy(x) { const [k, id, n] = x.split(','), g = (k === 's' ? seedG(id) : ITEMS[id].g) * n; if (S.gold < g) { SND.no(); return say('골드가 모자라다.'); } S.gold -= g; give(k === 's' ? S.seed : S.inv, id, +n); hud(); save(); reshop(); },
-  up(k) { const u = UPS.find(u => u.k === k); if (S.gold < u.g) return; S.gold -= u.g; S.up[k] = 1; hud(); save(); W.vulcan(); say(u.n + ' — 됐다.'); },
+  up(k) { const u = UPS.find(u => u.k === k); if (S.gold < u.g) return; S.gold -= u.g; S.up[k] = 1; sfx('anvil', .3); hud(); save(); W.vulcan(); say(u.n + ' — 됐다.'); },
   witch: t => W.witch(t),
   chipx(x) { const [m, n] = x.split(','), v = +n; if (m === 'in') { if (S.gold < v) return SND.no(); S.gold -= v; S.chip += v * CHIP.buy; } else { if (S.chip < v) return SND.no(); S.chip -= v; S.gold += v / CHIP.sell; } sfx('chip'); hud(); save(); win === 'pawn' ? W.pawn(m) : W.chipx(m); },
   pawn: t => W.pawn(t),
@@ -913,7 +917,7 @@ Object.assign(ACTS, {
   bingo: ['빙고 탁자', () => W.bingo()], bj: ['블랙잭 탁자', () => W.bj()], wheel: ['돌림판', () => { wheelS.last = null; W.wheel(); }]
 });
 const shut = n => ACTS[n] && ACTS[n][2] !== undefined && (S.day - 1) % 7 === ACTS[n][2];
-const actOf = a => a[2] !== undefined && (S.day - 1) % 7 === a[2] ? ['닫힌 가게', () => say(a[3])] : a;
+const actOf = a => a[2] !== undefined && (S.day - 1) % 7 === a[2] ? ['닫힌 가게', () => { sfx('locked'); say(a[3]); }] : a;
 function place(d, key) {
   const npc = () => whoAt(key, S.day);   // 오늘 이 장면에 서는 사람
   const sol = new Set(d.solid || []), lk = {}, ac = {}, ov = new Map(); let built = false;
@@ -1092,3 +1096,4 @@ Promise.all(ICONS.map(loadIcon).concat(FILES.concat(PLFILES, Object.keys(PEOPLE)
   const st = new URLSearchParams(location.search).get('st'); if (st && STAND[st]) talk(st, STAND[st], ['(임시 대사) 대화 화면 시안이다. 누르면 다음으로 넘어간다.', '(임시 대사) 두 번째 줄.']);   // 확인용: ?st=사람
   if (S.day === 1 && !Object.keys(S.pot).length && !S.seen.wflower) say('공방이다. 솥 앞에서 A를 누르면 달인다. 침대에서 자면 하루가 넘어간다.');
 });
+SFXN.forEach(n => sfxLoad(n).catch(() => { }));   // 효과음은 처음에 한꺼번에 받아 둔다
