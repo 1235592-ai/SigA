@@ -728,7 +728,7 @@ function place(d, key) {
   return {
     w: d.w || 12,
     bg() { d.bg.forEach(b => fillT(...b)); },
-    objs: () => d.objs.map(([n, x, b, o = {}]) => [IMG['objects/' + n + (o.act && shut(o.act) ? '-dim' : '')] || IMG['objects/' + n], x, b - (o.up || 0), 0, o.up ? b : o.walk ? -1 : o.w ? 0 : b]).concat(npc().map(p => [IMG['people/' + p.id], p.x * 16 - 4, p.y * 16 + 15, 0, p.y * 16 + 15])),
+    objs: () => d.objs.map(([n, x, b, o = {}]) => [IMG['objects/' + n + (o.act && shut(o.act) ? '-dim' : '')] || IMG['objects/' + n], x, b - (o.up || 0), 0, o.up ? b : o.walk ? -1 : o.w ? 0 : b]).concat(npc().map(p => { if (!built) build(); const up = ov.has(p.x + ',' + (p.y + 1)) ? 3 : 0; return [IMG['people/' + p.id], p.x * 16 - 4, p.y * 16 + 15 - up, 0, p.y * 16 + 15]; })),   // 카운터 뒤에 선 사람은 3픽셀 올려 그린다(머리만 보이지 않게)
     solid(x, y) { if (!built) build(); return y < d.wall || sol.has(x + ',' + y) || npc().some(p => p.x === x && p.y === y); },
     auto(x, y) { const l = lk[x + ',' + y]; if (l) go(l[1], l[2], l[3], l[4]); },
     exit(x, y) {
