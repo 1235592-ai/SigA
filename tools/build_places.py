@@ -229,6 +229,7 @@ target = np.median(jd[m][:, :3], 0)
 bt = np.array(Image.open(TIL + 'pl-brick-dark.png').convert('RGBA')).astype(float); lum = bt[..., :3].mean(2, keepdims=True)
 bt[..., :3] = target * (.55 + .45 * lum / lum.mean())
 tsave(Image.fromarray(bt.clip(0, 255).astype(np.uint8)), 'pl-brick-fog')
+tsave(tone(Image.open(TIL + 'pl-cobble.png'), .6, .8), 'pl-cobble-dark'); tsave(tone(Image.open(TIL + 'pl-cobble.png'), .68, .4, (120, 128, 122)), 'pl-cobble-fog')   # 11·13구역 걷는 길
 tsave(tone(Image.open(TIL + 'wall.png'), .62), 'pl-wall-dim'); tsave(tone(Image.open(TIL + 'wood.png'), .72), 'pl-wood-dim')
 
 open('js/pl-files.js', 'w').write('// tools/build_places.py 가 만든다. 손으로 고치지 않는다\nconst PLFILES = ' + json.dumps(sorted(set(made)), ensure_ascii=False) + ';\n')
