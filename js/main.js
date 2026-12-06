@@ -179,7 +179,8 @@ let tt;
 function say(t) { if (performance.now() - sndT > 150) SND.note(); const e = $('#toast'); e.innerHTML = t; e.style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => e.style.display = 'none', 2600); }
 function open(name, html, solid) { win = name; $('#mm').classList.remove('on'); const e = $('#win'); e.className = solid ? 'solid' : ''; e.innerHTML = `<div class="wbody">${html}</div><button class="wclose" data-a="close">닫기</button>`; e.style.display = 'flex'; held = null;
   if (!(history.state && history.state.w)) history.pushState({ w: 1 }, ''); }
-function close() { if (win === 'codex' && C.back) { C.back = 0; return W.cook(); } win = null; sel = null; $('#mm').style.display = ''; $('#win').style.display = 'none'; hud(); save(); setTimeout(() => { if (!win && history.state && history.state.w) history.back(); }, 0); }
+function close() { if (win === 'codex' && C.back) { C.back = 0; return W.cook(); } if (!win) return;   // 이미 닫혀 있으면 아무것도 안 한다(뒤로가기를 두 번 부르지 않게)
+  win = null; sel = null; $('#mm').style.display = ''; $('#win').style.display = 'none'; hud(); save(); setTimeout(() => { if (!win && history.state && history.state.w) history.back(); }, 0); }
 // 대화 화면: 장면을 가라앉히고 그 위에 스탠딩을 세운다. 그림은 assets/stand (한 칸이 화면 1픽셀). STAND 에 없는 사람은 스탠딩 없이 대사만 뜬다
 const STAND = { daniel: '박다니엘', geiz: '가이츠', theo: '테오도르', jaun: '허자운', sosia: '소시아',
   juhwan: '방주환', akasha: '헌터 아카샤', noah: '노아', enjeo: '엔저', sion: '시온', ain: '아인', juho: '박주호', bore: '연보레', zen: '젠' };
