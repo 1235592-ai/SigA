@@ -10,6 +10,8 @@ from stand_an import native, bgmask, BG
 BGIDS={'daniel':[4,8,6,5,11],'geiz':[58,60,74,73],'theo':[7,9],'jaun':[],'sosia':[3,14,15]}
 # 서브 아홉은 갇힌 덩어리가 5칸 이상이면 전부 머리카락 사이나 팔과 몸 사이였다. 아닌 것만 KEEP 에 적는다
 MINBG={'jaun':5,'juhwan':5,'akasha':6,'noah':5,'enjeo':6,'sion':5,'ain':5,'juho':5,'bore':5,'zen':5}
+NOPRESS=[]
+FLIP=['bore']   # 좌우로 뒤집어 쓰는 그림(사용자 지시)
 KEEP={'juhwan':[29],'ain':[23]}   # 방주환 오른눈 흰자, 아인 소매 끝
 # 머리카락 색들, 손대지 않을 얼굴 상자(원래 도트 좌표), 눌러 칠할 색
 HAIRFIX={'jaun':([(90,54,38),(12,7,6),(106,64,44),(72,43,30),(53,32,22),(33,20,14),(132,80,55)],(92,40,166,122),(12,7,6))}
@@ -42,6 +44,35 @@ for n in BG:
         yy,xx=np.mgrid[:bg.shape[0],:bg.shape[1]]; face=(xx>=fx0)&(xx<fx1)&(yy>=fy0)&(yy<fy1)
         fix=[i for i in range(1,k3+1) if s3[i-1]<=12 and (nb&(l3==i)).any() and not (face&(l3==i)).any()]
         sel=np.isin(l3,fix)|(m&~bg); c[sel]=ink; print('   머리카락 밝은 점',int(sel.sum()),'칸')
+    elif n not in NOPRESS:                                            # 다른 사람들: 가장자리(배경에서 3칸 안)의 작은 밝은 점 가운데 머리카락 색에 닿고 살색에는 안 닿는 것을 가장 어두운 색으로 누른다
+        ci=c.astype(int); lum=ci.sum(2); op=~bg
+        ys=np.where(op.any(1))[0]; top=op.copy(); top[ys[0]+70:]=False
+        cols,cnt=np.unique(c[top&(c.min(2)<=200)].reshape(-1,3),axis=0,return_counts=True); hairc=cols[np.argsort(-cnt)[:5]]
+        ish=np.zeros(bg.shape,bool)
+        for col in hairc: ish|=(np.abs(ci-col).sum(2)<=3)
+        skin=op&(ci[...,0]>180)&(ci[...,0]-ci[...,2]>15)&(c.min(2)<=235)
+        ink=cols[np.argmin(cols.astype(int).sum(1))]
+        lt=op&(c.min(2)>200)&~skin; l3,k3=ndimage.label(lt,structure=np.ones((3,3))); s3=ndimage.sum(lt,l3,range(1,k3+1)); nb=ndimage.binary_dilation(bg,iterations=3)
+        sel=np.zeros(bg.shape,bool)
+        for i in range(1,k3+1):
+            if s3[i-1]>12: continue
+            mm=l3==i
+            if not (nb&mm).any(): continue
+            ring=ndimage.binary_dilation(mm,structure=np.ones((3,3)))&~mm
+            if (ring&ish).any() and not (ring&skin).any(): sel|=mm
+        c[sel]=ink; print('   가장자리 밝은 점',int(sel.sum()),'칸')
+    # 잔머리 끝의 밝은 점선: 배경에 닿아 있고, 둘레 여덟 칸 중 그림이 셋 이하인 가는 칸이 밝으면 가장 어두운 색으로 누른다(사용자 지시)
+    op=~bg; ci=c.astype(int); dark=c[op][np.argmin(ci[op].sum(1))]
+    cntn=ndimage.convolve(op.astype(int),np.ones((3,3),int),mode='constant')-op
+    touch=ndimage.binary_dilation(bg,structure=np.ones((3,3)))&op
+    thin=touch&(cntn<=3)&(ci.mean(2)>120); c[thin]=dark
+    # 어두운 머리카락·옷 가장자리에 한 줄로 붙은 밝은 칸: 배경에 닿아 있고 둘레 그림의 6할 이상이 어두우면 누른다
+    for _ in range(2):
+        ci=c.astype(int); lumv=ci.mean(2); dk=(op&(lumv<110)).astype(int)
+        nd=ndimage.convolve(dk,np.ones((3,3),int),mode='constant'); nn=ndimage.convolve(op.astype(int),np.ones((3,3),int),mode='constant')-op
+        hug=touch&(lumv>150)&(nn>0)&(nd>=0.6*np.maximum(nn,1)); thin|=hug; c[hug]=dark
+    print('   가는 밝은 점',int(thin.sum()),'칸')
     rgba=np.dstack([c,np.where(bg,0,255).astype(np.uint8)]); rgba[bg]=0
     ys,xs=np.where(~bg); rgba=rgba[ys.min():ys.max()+1, xs.min():xs.max()+1]
+    if n in FLIP: rgba=rgba[:,::-1]
     Image.fromarray(rgba).save('%s/%s.png'%(out,n)); print('  ',rgba.shape[1],'x',rgba.shape[0])
