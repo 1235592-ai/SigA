@@ -92,22 +92,13 @@ function cook() {
 }
 
 // ---------- 그림 조각
+// 아이콘: game-icons.net 그림을 줄이지 않고 색만 입혀 그대로 띄운다(도트로 줄이면 깨져서 사용자가 이쪽을 골랐다)
 function pixIcon(path, color) {
   const key = path + color; if (IC[key]) return IC[key];
-  const im = SVG[path], N = 20, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d');
-  if (!im) return '';
-  x.drawImage(im, 1, 1, N - 2, N - 2);
-  const a = x.getImageData(0, 0, N, N).data, on = (i, j) => i >= 0 && j >= 0 && i < N && j < N && a[(j * N + i) * 4 + 3] > 96;
-  const o = x.createImageData(N, N), h = parseInt(color.slice(1), 16), R = h >> 16, G = h >> 8 & 255, B = h & 255;
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-    const q = (j * N + i) * 4; let f = 0;
-    if (on(i, j)) f = !on(i, j - 1) || !on(i - 1, j) ? 1.25 : !on(i, j + 1) || !on(i + 1, j) ? .62 : 1;
-    else if (on(i - 1, j) || on(i + 1, j) || on(i, j - 1) || on(i, j + 1)) { o.data[q] = 6; o.data[q + 1] = 10; o.data[q + 2] = 18; o.data[q + 3] = 255; continue; }
-    if (f) { o.data[q] = Math.min(255, R * f); o.data[q + 1] = Math.min(255, G * f); o.data[q + 2] = Math.min(255, B * f); o.data[q + 3] = 255; }
-  }
-  x.putImageData(o, 0, 0); return IC[key] = c.toDataURL();
+  const t = SVG[path]; if (!t) return '';
+  return IC[key] = 'data:image/svg+xml,' + encodeURIComponent(t.replace(/currentColor/g, color));
 }
-const ic = (path, color, px) => `<img class="px" src="${pixIcon(path, color)}" alt="" style="width:${px}px;height:${px}px">`;
+const ic = (path, color, px) => `<img class="icn" src="${pixIcon(path, color)}" alt="" style="width:${px}px;height:${px}px">`;
 const dvec = (i, px) => `<svg viewBox="0 0 24 24" width="${px}" height="${px}" fill="none" stroke="${DIRS[i].c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none">${DVEC[DIRS[i].k]}</svg>`;
 const icol = id => ITEMS[id].col || DIRS[ITEMS[id].d].c;
 const sic = (id, px) => ic('misc/plant-seed', icol(id), px);
@@ -800,10 +791,7 @@ const KD = { ArrowDown: 0, ArrowLeft: 1, ArrowRight: 2, ArrowUp: 3 };
 addEventListener('keydown', e => { if (e.target.tagName === 'TEXTAREA') return; if (e.key in KD) { held = KD[e.key]; e.preventDefault(); } else if (e.key === 'z' || e.key === 'Enter' || e.key === ' ') press('a'); else if (e.key === 'x' || e.key === 'Escape') press('b'); });
 addEventListener('keyup', e => { if (e.key in KD && held === KD[e.key]) held = null; });
 const ICONS = [...new Set(Object.values(ITEMS).map(i => i.ic).concat(BOTTLE.slice(1).map(b => 'potion/' + b), ['misc/plant-seed'], Object.values(FOODS).map(f => f.ic), DISHES.map(d => d.ic), Object.values(DISHX).map(d => d.ic)))];
-const loadIcon = p => fetch('assets/icons/' + p + '.svg').then(r => r.text()).then(t => new Promise(r => {
-  const i = new Image(); i.onload = () => { SVG[p] = i; r(); }; i.onerror = r;
-  i.src = URL.createObjectURL(new Blob([t.replace('<svg ', '<svg width="256" height="256" ').replace(/currentColor/g, '#000')], { type: 'image/svg+xml' }));
-})).catch(() => { });
+const loadIcon = p => fetch('assets/icons/' + p + '.svg').then(r => r.text()).then(t => { SVG[p] = t.replace('<svg ', '<svg width="256" height="256" '); }).catch(() => { });
 load();
 Promise.all(ICONS.map(loadIcon).concat(FILES.concat(PLFILES, Object.keys(PEOPLE).map(k => 'people/' + k)).map(p => new Promise(r => { const i = new Image(); i.onload = () => { IMG[p.replace('objects/', 'objects/')] = i; r(); }; i.onerror = r; i.src = 'assets/' + p + '.png'; })))).then(() => {
   cx.imageSmoothingEnabled = false; hud();
