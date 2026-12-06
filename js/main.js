@@ -44,10 +44,50 @@ function newDay() {
   S.dem = [1, 1, 1, 1, 1, 1]; S.hcp = S.cp;   // 그날 뜨는 균열 색은 아침의 전투력으로 정한다(낮에 수련해도 안 바뀌게)
   const h = ri(6); let c = ri(6); if (c === h) c = (c + 3) % 6;
   S.dem[h] = 1.3; S.dem[c] = .7;
-  S.req = [0, 1, 2].map(() => {
-    const d = ri(6), t = S.day > 3 && Math.random() < .5 ? 2 : 1;
-    return { nick: NICKS[ri(NICKS.length)], d, t, g: Math.round(BASE[t] * 1.6 * (d === 1 ? 1.4 : 1)) };
-  });
+  genReqs(); ensureWeek();
+}
+// ---------- 의뢰. 일일 다섯은 날마다 새로 뽑고(안 낸 것은 사라진다), 주간 셋은 월요일에 바뀐다
+const reqG = (d, t) => Math.round(BASE[t] * REQ.pay * (d === 1 ? 1.4 : 1));
+const reqTop = () => 1 + (S.max >= REQ.mp[0]) + (S.max >= REQ.mp[1]) + (S.max >= REQ.mp[2]);   // 일반 의뢰가 부를 수 있는 가장 높은 등급
+function msReq(id) {
+  const k = ri(3), q = { ty: 'ms', id, say: '(임시) 사정 문장이 아직 없다.' };
+  if (k === 0) { q.d = ri(6); q.t = 3; q.g = Math.round(BASE[3] * (q.d === 1 ? 1.4 : 1) * REQ.msPay); }
+  else if (k === 1) { q.c = ADJ[ri(ADJ.length)]; q.ct = 2; q.g = Math.round(BASE[2] * 2 * REQ.msPay); }
+  else { q.c = TRI[ri(TRI.length)]; q.ct = 2; q.g = Math.round(BASE[2] * 4 * REQ.msPay); }
+  return q;
+}
+function genReqs() {
+  const top = reqTop(), gen = () => { const d = ri(6), t = 1 + ri(top); return { ty: 'g', nick: NICKS[ri(NICKS.length)], d, t, g: reqG(d, t) }; };
+  const rk = S.rank || 0, gt = REQ.govT[rk], L = [gen(), gen(), { ty: 'gov', d: ri(6), t: gt, g: Math.round(BASE[gt] * REQ.govPay), rate: REQ.govRate[rk] }];
+  const t = week(Math.floor((S.day - 1) / 7))[(S.day - 1) % 7], free = Object.keys(PEOPLE).filter(id => !PEOPLE[id].fix && !t[id]);   // 오늘 어느 장면에도 안 나온 메인·서브가 보낸다
+  for (let i = 0; i < 2 && free.length; i++) L.push(msReq(free.splice(ri(free.length), 1)[0]));
+  S.req = L;
+}
+function ensureWeek() {
+  const w = Math.floor((S.day - 1) / 7); if (S.wk && S.wk.w === w) return;
+  const top = reqTop(), bd = ri(6), bt = top > 1 && Math.random() < .5 ? 2 : 1, n = REQ.bulkN[0] + ri(REQ.bulkN[1] - REQ.bulkN[0] + 1);
+  S.wk = { w, bulk: { d: bd, t: bt, n, g: Math.round(reqG(bd, bt) * n * REQ.bulkPay) }, dish: { k: DISHES[ri(DISHES.length)].k, g: reqG(0, top) * REQ.dishPay },
+    hum: { c: REQ.hum[ri(REQ.hum.length)], ct: 1, g: BASE[1] * REQ.humPay, heard: 0 } };
+}
+const potFit = q => Object.keys(S.pot).filter(k => { const p = pp(k); return q.c ? p.c === q.c && p.ct >= (q.ct || 1) : p.m === q.d && p.t >= q.t; }).sort((a, b) => val(pp(a)) - val(pp(b)));
+const qLabel = q => q.c ? cname(q.c) + (OPP.includes(q.c) ? '' : ' ' + TIER[q.ct || 1] + ' 이상') : `${DIRS[q.d].e} 포션 ${TIER[q.t]} 이상`;
+// 허밍버드: 레이븐 바에서 직접 듣고 직접 건넨다. 건네면 귀띔을 하나 듣는다(호감이 가장 낮은 사람 것부터, 같으면 메인부터)
+function humTip() {
+  const ids = Object.keys(PEOPLE).map((id, i) => [id, i]).sort((a, b) => affOf(a[0]) - affOf(b[0]) || (PEOPLE[a[0]].t === 'm' ? 0 : 1) - (PEOPLE[b[0]].t === 'm' ? 0 : 1) || a[1] - b[1]);
+  for (const [id] of ids) { const T = tasteOf(id), tr = S.tried[id] || {}, pool = T.like.map(k => [k, 'h']).concat((T.hate || []).map(k => [k, 'x'])).filter(([k]) => !tr[k] && DISH[k]);
+    if (!pool.length) continue; const [k, g] = pool[ri(pool.length)]; (S.tried[id] = tr)[k] = g;
+    return `${PEOPLE[id].n} 말이야. <b>${DISH[k].n}</b> ${g === 'h' ? '좋아한대' : '질색한대'}.`; }
+  return '더 아는 게 없어.';
+}
+function humTalk() {
+  ensureWeek(); const h = S.wk.hum, n = KEEP.humming.n; if (S.met.humming !== S.day) S.met.humming = S.day;
+  if (h.done) { save(); return talk('humming', n, ['(임시) 이번 주 건 받았어. 다음 주에 와.']); }
+  if (!h.heard) { h.heard = 1; save(); return talk('humming', n, ['(임시) 구해 줬으면 하는 게 있어.', `${qLabel(h)} 한 병.`]); }
+  save(); W.hum();
+}
+function humGive() {
+  const h = S.wk.hum, k = potFit(h)[0]; if (!k || h.done) return SND.no();
+  give(S.pot, k, -1); S.gold += h.g; h.done = 1; const tip = humTip(); hud(); save(); win = null; talk('humming', KEEP.humming.n, [tip, '(임시) 다음 주에 또 와.']);
 }
 const give = (o, k, n) => { o[k] = (o[k] || 0) + n; if (o[k] <= 0) delete o[k]; };
 
@@ -124,6 +164,7 @@ const KSAY = {
 };
 function meetKeep(id) {
   const off = (S.day - 1) % 7 === REST[id];
+  if (id === 'humming' && !off) return humTalk();
   if (S.met[id] !== S.day) { S.met[id] = S.day; save(); }   // 말을 걸면 이름을 듣는다(상태창에 이름이 뜬다)
   talk(id, KEEP[id].n, [off ? KSAY[id][1] : Math.random() < .3 ? KSAY[id][0] : '(임시 대사) 아직 할 말이 정해지지 않았다.']);
 }
@@ -686,7 +727,16 @@ ${S.up.multi ? '<div class="sub">빈 칸에 한꺼번에 심는다</div>' : ''}`
       }).join('') + '<div class="sub" style="margin-top:4px">가진 포션</div>' + (Object.keys(S.pot).map(k => { const p = pp(k); return `<div class="row">${pic(p, 30)}<span class="g">${pname(p)}${ctext(p)}<small>${S.pot[k]}병 · 기준 값 ${val(p)}</small></span><button class="btn y" data-a="list" data-x="${k}" ${S.list.length >= 5 ? 'disabled' : ''}>올리기</button></div>`; }).join('') || '<div style="font-size:12px;color:#8ba3c7">팔 포션이 없다.</div>')
         + (Object.keys(S.dish).length ? '<div class="sub" style="margin-top:4px">가진 요리</div>' + Object.keys(S.dish).map(k => `<div class="row">${dic(k, 30)}<span class="g">${DISH[k].n}<small>${S.dish[k]}개 · 기준 값 ${dval(k)}</small></span><button class="btn y" data-a="list" data-x="d:${k}" ${S.list.length >= 5 ? 'disabled' : ''}>올리기</button></div>`).join('') : '');
     } else if (t === 'r') {
-      b = S.req.map((q, i) => { const k = reqKey(q); return `<div class="row"><span class="g"><b>${q.nick}</b><small>${DIRS[q.d].e} 포션 ${TIER[q.t]} 이상 한 병</small></span><span class="coin"></span><b class="num" style="color:#ffd978">${q.g}</b><button class="btn y" data-a="req" data-x="${i}" ${k ? '' : 'disabled'}>납품</button></div>`; }).join('') || '<div class="box">오늘 의뢰는 다 끝냈다.</div>';
+      ensureWeek(); const wk = S.wk, pay = (g, r) => `<span class="coin"></span><b class="num" style="color:#ffd978">${g}</b>${r ? `<span class="sub">R</span><b class="num" style="color:#9cd0ff">${r}</b>` : ''}`;
+      const btn = (x, ok) => `<button class="btn y" data-a="req" data-x="${x}" ${ok ? '' : 'disabled'}>납품</button>`;
+      b = S.req.map((q, i) => { const ok = potFit(q)[0], ty = q.ty || 'g';
+        const head = ty === 'gov' ? '헌터 관리청' : ty === 'ms' ? PEOPLE[q.id].n : q.nick;
+        return `<div class="row"><span class="g"><b>${head}</b>${ty === 'ms' ? `<small>${q.say}</small>` : ''}<small>${qLabel(q)} 한 병</small></span>${pay(q.g, q.rate)}${btn(i, ok)}</div>`; }).join('') || '<div class="box">오늘 의뢰는 다 끝냈다.</div>';
+      const bn = potFit(wk.bulk).reduce((a, k) => a + S.pot[k], 0), dk = wk.dish.k, made = S.cook[dk];
+      b += '<div class="sub" style="margin-top:4px">이번 주</div>'
+        + (wk.bulk.done ? '' : `<div class="row"><span class="g"><b>대량 납품</b><small>${qLabel(wk.bulk)} ${wk.bulk.n}병</small></span>${pay(wk.bulk.g)}${btn('bulk', bn >= wk.bulk.n)}</div>`)
+        + (wk.dish.done ? '' : `<div class="row">${made ? dic(dk, 30) : ic('misc/padlock', '#56688a', 30)}<span class="g"><b${made ? '' : ' style="color:#7f93b3"'}>${made ? DISH[dk].n : '???'}</b><small>${DISH[dk].d}</small></span>${pay(wk.dish.g)}${btn('dish', S.dish[dk])}</div>`)
+        + (wk.hum.heard && !wk.hum.done ? `<div class="row"><span class="g"><b>허밍버드</b><small>${qLabel(wk.hum)} 한 병</small></span>${pay(wk.hum.g)}<span class="sub">직접</span></div>` : '');
     }
     const tb = [['s', '팔기'], ['r', '의뢰']].map(([k, n]) => `<button class="${t === k ? 'on' : ''}" data-a="market" data-x="${k}">${n}</button>`).join('');
     open('market', `${ttl('마켓')}<div class="box" style="font-size:12px">오늘 잘 나가는 것 <b style="color:${DIRS[hot].c}">${DIRS[hot].e}</b> · 안 나가는 것 <b style="color:${DIRS[cold].c}">${DIRS[cold].e}</b></div><div class="tabs">${tb}</div>${b}`);
@@ -732,6 +782,11 @@ ${dry && !S.up.water ? `<div class="line" style="color:#ff8f80"><span>물 안 �
     open('settle', `<div class="ttl" style="margin-top:6px">${S.day - 1}일차 정산</div><div class="box gold">${K}${L.map(l => `<div class="line"><span>${l[0]}</span><b class="num" style="color:${l[2] || '#e2e9f7'}">${l[1]}</b></div>`).join('')}
 <div class="line" style="border:0;margin-top:6px;font-size:15px"><span>번 돈</span><b class="num" style="color:#ffd978">+${earn}</b></div></div>
 <button class="box gold big" data-a="close">${K}${S.day}일차 아침</button>`);
+  },
+  hum() {
+    const h = S.wk.hum, k = potFit(h)[0];
+    open('hum', `${ttl('허밍버드')}<div class="row">${k ? pic(pp(k), 30) : '<i class="q">?</i>'}<span class="g">${qLabel(h)} 한 병<small>${k ? pname(pp(k)) + ctext(pp(k)) : '가진 것 없음'}</small></span><span class="coin"></span><b class="num" style="color:#ffd978">${h.g}</b></div>
+<div style="flex:1"></div><button class="box gold big stick" data-a="humgive" ${k ? '' : 'disabled'}>${K}건넨다</button>`);
   },
   desk() {
     const r = S.rank || 0, P = PROMO[r]; let b;
@@ -916,7 +971,6 @@ const reshop = () => ({ farmshop: W.farmshop, rift: W.rift, vulcan: W.vulcan }[w
 
 // ---------- 마켓 셈
 const prob = o => Math.max(.03, Math.min(.97, .7 * Math.pow(lval(o.k) / o.g, 1.5) * ldem(o.k) * (1 + [0, .3, .6, 1, 1.5][lureNow()])));
-const reqKey = q => Object.keys(S.pot).filter(k => { const p = pp(k); return p.m === q.d && p.t >= q.t; }).sort((a, b) => val(pp(a)) - val(pp(b)))[0];
 function settle() {
   const L = []; let earn = 0;
   S.list = S.list.filter(o => {
@@ -975,7 +1029,17 @@ const A = {
   list(k) { lgive(k, -1); S.list.push({ k, g: lval(k) }); save(); W.market('s'); },
   unlist(i) { const o = S.list.splice(+i, 1)[0]; lgive(o.k, 1); save(); W.market('s'); },
   pr(x) { const [i, d] = x.split(',').map(Number), o = S.list[i]; o.g = Math.max(1, o.g + d * Math.max(1, Math.round(lval(o.k) * .1))); save(); W.market('s'); },
-  req(i) { const q = S.req[+i], k = reqKey(q); if (!k) return; give(S.pot, k, -1); S.gold += q.g; S.req.splice(+i, 1); hud(); save(); W.market('r'); say(`${q.nick}에게 넘겼다. +${q.g}`); },
+  req(x) {
+    if (x === 'bulk') { const q = S.wk.bulk; let n = q.n; if (q.done || potFit(q).reduce((a, k) => a + S.pot[k], 0) < n) return SND.no();
+      potFit(q).forEach(k => { const u = Math.min(n, S.pot[k]); give(S.pot, k, -u); n -= u; }); S.gold += q.g; q.done = 1; }
+    else if (x === 'dish') { const q = S.wk.dish; if (q.done || !S.dish[q.k]) return SND.no(); give(S.dish, q.k, -1); S.gold += q.g; q.done = 1; }
+    else { const q = S.req[+x], k = potFit(q)[0]; if (!k) return SND.no(); let g = q.g; give(S.pot, k, -1);
+      if (q.ty === 'ms') { if (PEOPLE[q.id].t === 'm' && affOf(q.id) >= AFF.gate90) g = Math.round(g * REQ.ms90); addAff(q.id, AFF.req); }
+      if (q.ty === 'gov') S.rate = (S.rate || 0) + q.rate;
+      S.gold += g; S.req.splice(+x, 1); }
+    hud(); save(); W.market('r');
+  },
+  humgive: humGive,
   buy(x) { const [k, id, n] = x.split(','), g = (k === 's' ? seedG(id) : ITEMS[id].g) * n; if (S.gold < g) { SND.no(); return say('골드가 모자라다.'); } S.gold -= g; give(k === 's' ? S.seed : S.inv, id, +n); hud(); save(); reshop(); },
   up(k) { const u = UPS.find(u => u.k === k); if (S.gold < u.g) return; S.gold -= u.g; S.up[k] = 1; sfx('anvil', .3); hud(); save(); W.vulcan(); say(u.n + ' — 됐다.'); },
   witch: t => W.witch(t),
@@ -1304,7 +1368,7 @@ Promise.all(ICONS.map(loadIcon).concat(FILES.concat(PLFILES, Object.keys(PEOPLE)
   if (PLACES[S.scene] && MAPN[PLACES[S.scene].at].gas && !resistOn()) { S.scene = 'shops'; [S.px, S.py, S.dir] = PLACES.shops.enter; }   // 내성 없이 13구역에서 끝난 저장
   requestAnimationFrame(frame);
   const st = new URLSearchParams(location.search).get('st'); if (st && STAND[st]) talk(st, STAND[st], ['(임시 대사) 대화 화면 시안이다. 누르면 다음으로 넘어간다.', '(임시 대사) 두 번째 줄.']);   // 확인용: ?st=사람
-  S.known.all = 1; if (S.fail === S.day) settle();   // 토벌에 실패하고 창을 안 닫은 채 나갔던 저장
+  S.known.all = 1; ensureWeek(); if (S.fail === S.day) settle();   // 토벌에 실패하고 창을 안 닫은 채 나갔던 저장
   if (S.day === 1 && !Object.keys(S.pot).length && !S.seen.wflower) say('공방이다. 솥 앞에서 A를 누르면 달인다. 침대에서 자면 하루가 넘어간다.');
 });
 SFXN.forEach(n => sfxLoad(n).catch(() => { }));   // 효과음은 처음에 한꺼번에 받아 둔다
