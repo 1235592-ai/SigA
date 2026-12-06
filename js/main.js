@@ -10,16 +10,18 @@ let S, IMG = {}, CR = {}, SVG = {}, IC = {}, win = null, held = null, anim = nul
 function fresh() {
   return {
     v: 1, day: 1, gold: 60, mp: 30, max: 30, cp: 0, sk: 0, over: 0, inv: { wflower: 2, pleaf: 2 }, seed: { wflower: 3, pleaf: 3 }, mute: 0, pot: {},
-    plots: Array.from({ length: 12 }, () => ({ id: null, st: 0, wet: false, lv: 0, mul: 0 })),
+    plots: Array.from({ length: 40 }, () => ({ id: null, st: 0, wet: false, lv: 0, mul: 0 })),
     up: {}, known: {}, seen: {}, tol: { max: 0, cp: 0, sk: 0 }, drank: {}, boost: 0, list: [], req: [], dem: [1, 1, 1, 1, 1, 1],
     scene: 'room', px: 5, py: 8, dir: 0
   };
 }
-const nplot = () => S.up.p12 ? 12 : S.up.p8 ? 8 : 6;
+const nplot = () => S.up.p40 ? 40 : S.up.p12 ? 30 : S.up.p8 ? 20 : 10;
 const nslot = () => S.up.s4 ? 4 : S.up.s3 ? 3 : 2;
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
+// 예전 저장은 밭이 12칸이다. 모자란 칸을 채운다
+function fixPlots() { while (S.plots.length < 40) S.plots.push({ id: null, st: 0, wet: false, lv: 0, mul: 0 }); }
 function load() {
-  try { const t = localStorage.getItem(KEY); if (t) { S = Object.assign(fresh(), JSON.parse(t)); return; } } catch (e) { }
+  try { const t = localStorage.getItem(KEY); if (t) { S = Object.assign(fresh(), JSON.parse(t)); fixPlots(); return; } } catch (e) { }
   S = fresh(); newDay();
 }
 function newDay() {
@@ -417,7 +419,7 @@ const A = {
   buy(x) { const [k, id, n] = x.split(','), g = (k === 's' ? SEED : ITEMS[id].g) * n; if (S.gold < g) { SND.no(); return say('골드가 모자라다.'); } S.gold -= g; give(k === 's' ? S.seed : S.inv, id, +n); hud(); save(); W.market('b'); },
   up(k) { const u = UPS.find(u => u.k === k); if (S.gold < u.g) return; S.gold -= u.g; S.up[k] = 1; hud(); save(); W.market('u'); say(u.n + ' — 됐다.'); },
   exp() { const t = $('#code'); t.value = btoa(unescape(encodeURIComponent(JSON.stringify(S)))); t.select(); say('코드를 만들었다. 복사해 둔다.'); },
-  imp() { try { S = Object.assign(fresh(), JSON.parse(decodeURIComponent(escape(atob($('#code').value.trim()))))); save(); close(); say('불러왔다.'); } catch (e) { say('코드가 맞지 않다.'); } },
+  imp() { try { S = Object.assign(fresh(), JSON.parse(decodeURIComponent(escape(atob($('#code').value.trim()))))); fixPlots(); save(); close(); say('불러왔다.'); } catch (e) { say('코드가 맞지 않다.'); } },
   reset() { if (A.reset.ok) { S = fresh(); newDay(); C.s = []; save(); close(); say('처음부터 시작한다.'); A.reset.ok = 0; } else { A.reset.ok = 1; say('한 번 더 누르면 전부 지운다.'); } }
 };
 
@@ -452,7 +454,7 @@ function hueShift(img, [lo, hi, add]) {
 }
 const yardSolid = set(['10,7', '1,5', '8,4']);
 const roomSolid = set(['3,6', '4,6', '3,7', '4,7', '9,5', '10,5', '9,6', '10,6', '9,7', '10,7']);
-const farmSolid = set(['0,1', '1,1', '0,9', '1,9', '2,9', '0,10', '1,10', '2,10', '10,3', '10,6']);
+const farmSolid = set(['0,1', '1,1', '0,9', '1,9', '2,9', '0,10', '1,10', '2,10', '17,3', '17,6']);
 const SC = {
   yard: {
     bg() {
@@ -468,7 +470,7 @@ const SC = {
     },
     solid: (x, y) => y < 4 || y > 10 || yardSolid(x, y),
     auto(x, y) { if (y === 3 && (x === 5 || x === 6)) go('room', x, 10, 3); if (y === 11 && (x === 5 || x === 6)) go('shops', 0, 5, 2); },
-    exit(x, y) { if (x < 0 && (y === 8 || y === 9)) return ['farm', 11, y, 1]; },
+    exit(x, y) { if (x < 0 && (y === 8 || y === 9)) return ['farm', 19, y, 1]; },
     act(x, y) { if (y === 11 && (x === 5 || x === 6)) return ['대문', () => go('shops', 0, 5, 2)]; if (y === 3 && (x === 5 || x === 6)) return ['들어가기', () => go('room', x, 10, 3)]; }
   },
   room: {
@@ -490,8 +492,9 @@ const SC = {
     }
   },
   farm: {
+    w: 20,
     bg() {
-      tiles('grass', 0, 0, 192, 192); tiles('path', 48, 128, 192, 160);
+      tiles('grass', 0, 0, 320, 192); tiles('path', 48, 128, 320, 160);
       PLOTS.forEach(([x, y], i) => {
         if (i >= nplot()) { cx.strokeStyle = 'rgba(60,40,30,.5)'; cx.setLineDash([2, 2]); cx.strokeRect(x * 16 + 1.5, y * 16 + 1.5, 13, 13); cx.setLineDash([]); return; }
         const p = S.plots[i]; tiles(p.wet ? 'soil-wet' : 'soil', x * 16, y * 16, x * 16 + 16, y * 16 + 16); box(x * 16, y * 16, 16, 16, '#3a2418');
@@ -499,14 +502,14 @@ const SC = {
       });
     },
     objs() {
-      const L = [O('farm/tree', 0, 30), O('farm/well', 4, 174), O('farm/scarecrow', 154, 63), O('farm/watering-can', 161, 110)];
-      for (let x = 44; x < 180; x += 24) L.push(O('farm/fence-h', x, 15));
+      const L = [O('farm/tree', 0, 30), O('farm/well', 4, 174), O('farm/scarecrow', 266, 63), O('farm/watering-can', 273, 110)];
+      for (let x = 44; x < 308; x += 24) L.push(O('farm/fence-h', x, 15));
       live().forEach((p, i) => { if (p.id) { const im = cropImg(p); L.push([im, PLOTS[i][0] * 16 + 8 - (im.width >> 1), PLOTS[i][1] * 16 + 14]); } });
       return L;
     },
     solid: (x, y) => y < 1 || farmSolid(x, y) || plotAt(x, y) >= 0,
     auto() { },
-    exit(x, y) { if (x > 11 && (y === 8 || y === 9)) return ['yard', 0, y, 2]; },
+    exit(x, y) { if (x > 19 && (y === 8 || y === 9)) return ['yard', 0, y, 2]; },
     act(x, y, k) {
       const i = plotAt(x, y);
       if (i < 0) return x < 3 && y > 8 ? ['우물', () => say('물이 맑다.')] : null;
