@@ -30,6 +30,7 @@ const TH = [3, 6, 10, 15];           // 등급 문턱
 const BASE = [0, 20, 60, 160, 400];  // 등급별 기준 값
 const BOTTLE = ['', 'round-potion', 'standing-potion', 'potion-ball', 'magic-potion'];
 const PAIRS = ['01', '12', '23', '34', '45', '05', '02', '13', '24', '35', '04', '15'];
+// 세 글자 열쇠('024', '135')는 한 칸씩 건너뛴 세 방향이 함께 문턱을 넘는 삼각형 포션이다. 아직 솥에는 안 이어져 있다
 const COMBO = {
   '01': ['투지', '그날 수련으로 얻는 양이 오른다. 수련실이 열리면 쓴다.'],
   '12': ['마력 회복', '마시면 마력이 찬다.'],
@@ -40,7 +41,7 @@ const COMBO = {
   '15': ['매혹', '값나가는 상품이다. 마시는 물건이 아니다.']
 };
 (function () {
-  const s = 'eyIwMiI6IFsi64uo66CoIiwgIuuquOydtCDri6zslYTsmKzrnpDri6TqsIAg6rCA65287JWJ64qU64ukLiDsoITtiKzroKXsnbQg7Jik66W464ukLiJdLCAiMTMiOiBbIuqwnOyViCIsICLriIjsnbQg66eR7JWE7KeE64ukLiDslYTsp4Eg66qo66W064qUIOyhsO2VqSDtlZjrgpjqsIAg65ag7Jik66W464ukLiJdLCAiMjQiOiBbIuyImeugqCIsICLshpDrgZ3snbQg7LCo67aE7ZW07KeE64ukLiDquLDsiKDroKXsnbQg7Jik66W464ukLiJdLCAiMzUiOiBbIuuzgOydtCIsICLrsK3sl5Ag67+M66as66m0IOq3uCDsubjsnZgg64uk7J2MIOyImO2ZleydtCDrtojslrTrgpzri6QuIl0sICIwNCI6IFsi7J2R7LaVIiwgIuyGpeyXkCDqsJDrj4jri6QuIOuLpOydjOyXkCDri6zsnbTripQg7Y+s7IWY7J20IO2VnCDrk7HquIkg7JyE66GcIOuCmOyYqOuLpC4iXX0=';
+  const s = 'eyIwMiI6IFsi64uo66CoIiwgIuuquOydtCDri6zslYTsmKzrnpDri6TqsIAg6rCA65287JWJ64qU64ukLiDsoITtiKzroKXsnbQg7Jik66W464ukLiJdLCAiMTMiOiBbIuqwnOyViCIsICLriIjsnbQg66eR7JWE7KeE64ukLiDslYTsp4Eg66qo66W064qUIOyhsO2VqSDtlZjrgpjqsIAg65ag7Jik66W464ukLiJdLCAiMjQiOiBbIuyImeugqCIsICLshpDrgZ3snbQg7LCo67aE7ZW07KeE64ukLiDquLDsiKDroKXsnbQg7Jik66W464ukLiJdLCAiMzUiOiBbIuuzgOydtCIsICLrsK3sl5Ag67+M66as66m0IOq3uCDsubjsnZgg64uk7J2MIOyImO2ZleydtCDrtojslrTrgpzri6QuIl0sICIwNCI6IFsi7J2R7LaVIiwgIuyGpeyXkCDqsJDrj4jri6QuIOuLpOydjOyXkCDri6zsnbTripQg7Y+s7IWY7J20IO2VnCDrk7HquIkg7JyE66GcIOuCmOyYqOuLpC4iXSwgIjAyNCI6IFsi67aI6rW0IiwgIuyTsOufrOyniCDqs6DruYTrpbwg7ZWcIOuyiCDrhJjquLTri6QuIO2GoOuyjOyXkOyEnCDsk7Tri6QuIl0sICIxMzUiOiBbIuydgOyLoCIsICLquLDsspnqs7wg64OE7IOI6rCAIOyngOybjOynhOuLpC4g7YOQ7IOJ7JeQ7IScIOyLuOyasOyngCDslYrqs6Ag7KeA64KY6rCE64ukLiJdfQ==';
   Object.assign(COMBO, JSON.parse(decodeURIComponent(escape(atob(s)))));
 })();
 const GAIN = [0, 1, 2, 4, 7];        // 성장 계열이 올려 주는 양
