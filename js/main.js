@@ -326,6 +326,23 @@ function gather(z) {
   open('gathered', `${ttl(z + '구역 백색급 균열')}<div class="sub">가져온 것</div>${got.map(g => `<div class="row">${g[2]}<span class="g">${g[3]}</span><b class="num">${g[1]}</b></div>`).join('')}
 <div class="box"><div class="line"><span>전투력</span><b class="num">+${gc}</b></div><div class="line"><span>마력량</span><b class="num">+${gm}</b></div></div>`);
 }
+// ---------- 마주치기: 장면 없는 구역에 사람 표식이 뜬다. 가면 그날 어디에도 안 나온 메인·서브 하나를 만난다(마력 안 듦). 누가 어디에 뜨는지는 날짜로 정해진다
+function encToday() {
+  const R = rng(S.day * 17 + 9), t = week(Math.floor((S.day - 1) / 7))[(S.day - 1) % 7], z = Object.keys(WHITE).map(Number), out = {};
+  let free = Object.keys(PEOPLE).filter(id => !PEOPLE[id].fix && !t[id]);
+  if (t.geiz) free = free.filter(id => id !== 'theo'); if (t.theo) free = free.filter(id => id !== 'geiz');   // 가이츠와 테오도르는 같은 날 나오지 않는다
+  const n = 1 + (R() < .4 ? 1 : 0);
+  for (let i = 0; i < n && free.length; i++) { const zz = z.splice(Math.floor(R() * z.length), 1)[0], id = free.splice(Math.floor(R() * free.length), 1)[0]; out[zz] = id; if (id === 'geiz' || id === 'theo') free = free.filter(k => k !== 'geiz' && k !== 'theo'); }
+  return out;
+}
+const encOpen = z => encToday()[z] && !(S.enc && S.enc.d === S.day && S.enc.z[z]);
+function encounter(z) {
+  if (!encOpen(z)) return; const id = encToday()[z];
+  if (!S.enc || S.enc.d !== S.day) S.enc = { d: S.day, z: {} }; S.enc.z[z] = 1;
+  if (S.met[id] !== S.day) { S.met[id] = S.day; addAff(id, AFF.talk); }   // 호감은 대화와 똑같이 오른다
+  const k = id === 'zen' && Math.random() < .2 ? 'venomquill' : WHITE[z]; give(S.inv, k, 1); save();   // 젠은 가끔 독깃을 준다
+  win = null; talk(id, PEOPLE[id].n, ['(임시 대사) 아직 할 말이 정해지지 않았다.', `근처에서 발견했다며 <b>${ITEMS[k].n}</b>을(를) 건넨다.`], 1);
+}
 // ---------- 수련
 const trainCost = () => Math.max(TRAIN.min, Math.round(S.max * TRAIN.rate));
 const zealNow = () => S.zeal && S.zeal.d === S.day ? S.zeal.lv : 0;
@@ -661,7 +678,9 @@ ${dry && !S.up.water ? `<div class="line" style="color:#ff8f80"><span>물 안 �
     if (n.sea) h = '<div class="sub" style="padding:8px 0">지금은 갈 수 없다.</div>';
     else if (n.t === 'r') { const c = trainCost();
       h = riftOpen(sel) ? `<div class="row"><div class="g">백색급 균열</div><button class="btn y" data-a="gather" data-x="${sel}">들어간다<br><span class="num" style="font-size:10px">MP ${c} · ${Math.round(effNow(c) * 100)}%</span></button></div>`
-        : `<div class="sub" style="padding:8px 0">${riftsToday().includes(+sel) ? '균열이 닫혔다.' : '조용하다.'}</div>`; }
+        : riftsToday().includes(+sel) ? '<div class="sub" style="padding:8px 0">균열이 닫혔다.</div>' : '';
+      if (encOpen(sel)) h += '<div class="row"><div class="g">누군가 있다</div><button class="btn y" data-a="encounter" data-x="' + sel + '">가 본다</button></div>';
+      if (!h) h = '<div class="sub" style="padding:8px 0">조용하다.</div>'; }
     else {
       if (n.t === 'h') h += row('집', '공방 · 밭', S.scene === 'yard' || S.scene === 'room' || S.scene === 'farm' ? '' : 'yard');
       h += row(n.n, sel === at && PLACES[S.scene] && PLACES[S.scene].at === sel && S.scene === n.to ? '지금 여기' : n.gas && !resistOn() ? '독기가 짙다. 버티기 어렵다.' : '걸어 다니는 곳', S.scene === n.to ? '' : n.to);
@@ -812,7 +831,7 @@ function settle() {
 
 // ---------- 단추
 const A = {
-  talknext() { talkNext(); }, gather(z) { gather(z); }, train(k) { train(k); }, me() { W.me(); }, statof(id) { W.stat(id); },
+  talknext() { talkNext(); }, encounter(z) { encounter(z); }, gather(z) { gather(z); }, train(k) { train(k); }, me() { W.me(); }, statof(id) { W.stat(id); },
   mm() { const e = $('#mm'), on = e.classList.toggle('on'); e.firstChild.setAttribute('aria-expanded', on); },
   mute() { S.mute = S.mute ? 0 : 1; save(); W.menu(); },
   travel(sc) {
@@ -1050,7 +1069,7 @@ function drawMap(sel, at) {
     const o = MAPN[d], [a, b] = o.p, on = +d === sel, here = +d === at, dim = o.sea, col = on ? '#ffffff' : here ? '#ffb347' : dim ? '#3d4d68' : '#8fb4e8';
     art(OV, a, b, { '#': col, a: o.t === 'r' ? (on ? '#34598f' : '#0c1528') : col });
     // 표식은 사용자가 찍은 것(docs/시안/구역지도.html 과 같은 그림, 같은 자리): 점 위에 나란히. 마름모 = 균열(색이 등급), 하트 = 오늘 만날 사람이 있다
-    const L = []; if (riftOpen(d)) L.push(['d', RIFTC.백]);
+    const L = []; if (riftOpen(d)) L.push(['d', RIFTC.백]); if (encOpen(d)) L.push(['m', '#e6f0ff']);
     if (Object.keys(PLACES).some(k => PLACES[k].at === +d && whoAt(k, S.day).some(p => PEOPLE[p.id]))) L.push(['h', '#e6f0ff']);
     let mw = L.reduce((t, [k]) => t + MKIC[k][0].length + 2, -2), X = a - (mw >> 1);
     L.forEach(([k, c]) => { const r = MKIC[k], kw = r[0].length, hh = r.length, x0 = X, y0 = b - 5 - hh + 1; x.fillStyle = '#0a1426';
