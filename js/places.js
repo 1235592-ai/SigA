@@ -1,6 +1,7 @@
 // 장소 장면. 내용만 여기 있고 그리기와 걷기는 main.js 의 place() 가 한다.
 // bg: [타일, x0, y0, x1, y1] 차례로 깐다. 타일은 assets/tiles 의 이름
 // objs: [그림, x, 바닥 y, 옵션]  그림은 assets/objects 아래 경로
+//   옵션 act:'이름' 그 물건 앞에서 A 를 누르면 main.js 의 ACTS[이름] 을 한다. 쉬는 요일에는 '-dim' 그림으로 바뀐다
 //   옵션 w:1 벽에 붙음(막지 않음)  walk:1 밟고 지나감(늘 발밑에 그림)  d:2 두 줄 깊이로 막음  up:n 그림만 n칸 올려 그림(좌판 위 물건)
 // w: 가로 칸 수(없으면 12). 12보다 넓으면 화면이 주인공을 따라 가로로 움직인다
 // wall: 위에서 몇 줄이 막혔는지   name: 아래 안내줄에 뜨는 이름   at: 지도에서 속한 구역
@@ -12,7 +13,7 @@ const PLACES = {
   shops: {
     name: '10구역 상점가 · 왼쪽 길은 집', at: 10, wall: 3, w: 20,
     bg: [['pl-cobble', 0, 0, 320, 192], ['pl-conc', 0, 0, 320, 64]],
-    objs: [[P('shop-a'), 10, 60], [P('shop-g'), 86, 60, { act: 'jewel' }], [P('lamp-round'), 144, 76], [P('shop-shut'), 166, 60], [P('stall-shut'), 236, 60], [P('lamp'), 288, 78],
+    objs: [[P('shop-vulcan'), 19, 60, { act: 'vulcan' }], [P('shop-jewel'), 98, 60, { act: 'jewel' }], [P('lamp-round'), 160, 76], [P('shop-witch'), 179, 60, { act: 'witch' }], [P('shop-farm'), 257, 60, { act: 'farm' }],
       [P('forge'), 8, 124], [P('anvil'), 46, 124], [P('toolshelf'), 232, 126], [P('toolshelf-a'), 278, 124],
       [P('stall-empty'), 8, 186], [P('seedlings'), 24, 187, { up: 13, walk: 1 }], [P('sack-bean'), 52, 188], [P('sack-flower'), 70, 188], [P('sack-leaf'), 226, 188], [P('seedstall'), 252, 186]],
     left: ['yard', 5, 10, 3], lefty: [4, 5, 6], out: true, outx: [6, 13], enter: [10, 10, 3]

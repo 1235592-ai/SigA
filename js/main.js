@@ -702,7 +702,11 @@ function fillT(n, x0, y0, x1, y1) {
 }
 // 장소의 물건에 붙는 일. places.js 의 물건 옵션 act 에 이름을 적는다
 // rest: 쉬는 요일(0 월 ~ 6 일). 그날은 닫혀 있다
-const ACTS = { grocer: ['식재료 좌판', () => W.grocer()], jewel: ['세공점', () => W.jewel(), REST.doyun, '세공점은 일요일에 쉰다. 문이 잠겨 있다.'] };
+const ACTS = { grocer: ['식재료 좌판', () => W.grocer()], jewel: ['지도윤의 세공점', () => W.jewel(), REST.doyun, '세공점은 일요일에 쉰다. 문이 잠겨 있다.'],
+  vulcan: ['벌컨의 공방', () => say('벌컨의 공방이다. 시설은 아직 마켓의 강화에서 올린다.'), REST.vulcan, '공방은 토요일에 쉰다. 문이 잠겨 있다.'],
+  witch: ['마녀의 포션 가게', () => say('마녀의 포션 가게다. 아직 준비 중이다.'), REST.witch, '포션 가게는 토요일에 쉰다. 문이 잠겨 있다.'],
+  farm: ['곽상길의 농자재상', () => say('곽상길의 농자재상이다. 씨앗은 아직 마켓의 사기에서 산다.'), REST.gwak, '농자재상은 일요일에 쉰다. 문이 잠겨 있다.'] };
+const shut = n => ACTS[n] && ACTS[n][2] !== undefined && (S.day - 1) % 7 === ACTS[n][2];
 const actOf = a => a[2] !== undefined && (S.day - 1) % 7 === a[2] ? ['닫힌 가게', () => say(a[3])] : a;
 function place(d, key) {
   const npc = () => whoAt(key, S.day);   // 오늘 이 장면에 서는 사람
@@ -716,7 +720,7 @@ function place(d, key) {
   return {
     w: d.w || 12,
     bg() { d.bg.forEach(b => fillT(...b)); },
-    objs: () => d.objs.map(([n, x, b, o = {}]) => [IMG['objects/' + n], x, b - (o.up || 0), 0, o.up ? b : o.walk ? -1 : o.w ? 0 : b]).concat(npc().map(p => [IMG['people/' + p.id], p.x * 16 - 4, p.y * 16 + 15, 0, p.y * 16 + 15])),
+    objs: () => d.objs.map(([n, x, b, o = {}]) => [IMG['objects/' + n + (o.act && shut(o.act) ? '-dim' : '')] || IMG['objects/' + n], x, b - (o.up || 0), 0, o.up ? b : o.walk ? -1 : o.w ? 0 : b]).concat(npc().map(p => [IMG['people/' + p.id], p.x * 16 - 4, p.y * 16 + 15, 0, p.y * 16 + 15])),
     solid(x, y) { if (!built) build(); return y < d.wall || sol.has(x + ',' + y) || npc().some(p => p.x === x && p.y === y); },
     auto(x, y) { const l = lk[x + ',' + y]; if (l) go(l[1], l[2], l[3], l[4]); },
     exit(x, y) {
