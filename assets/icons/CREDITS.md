@@ -150,3 +150,14 @@ https://game-icons.net 의 아이콘이다. CC BY 3.0 (https://creativecommons.o
 | slot | cherry | delapouite |
 | slot | token | delapouite |
 | art | pearl-earring | delapouite |
+| rift | bat-wing | lorc |
+| rift | feather | lorc |
+| rift | dorsal-scales | lorc |
+| rift | beetle-shell | lorc |
+| rift | cog | lorc |
+| rift | wasp-sting | lorc |
+| rift | stone-pile | delapouite |
+| rift | quill | lorc |
+| rift | shiny-apple | lorc |
+| rift | floating-crystal | lorc |
+| rift | oyster-pearl | delapouite |

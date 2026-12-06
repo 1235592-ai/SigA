@@ -310,6 +310,22 @@ function grow(key, label, ct) {
   const g = r1(GAIN[ct] / (1 + S.tol[key])); S[key] = r1(S[key] + g); S.tol[key]++; S.drank[key] = 1;
   return `${label} +${g}` + (S.tol[key] > 1 ? ' (몰아 마셔서 덜 올랐다)' : '');
 }
+// ---------- 백색급 채집: 구역 지도에서 고른다. 하루에 뜨는 구역은 날짜로 정해진다
+function riftsToday() { const R = rng(S.day * 13 + 5), z = Object.keys(WHITE).map(Number), n = 2 + (R() < .5 ? 1 : 0), out = []; for (let i = 0; i < n; i++) out.push(z.splice(Math.floor(R() * z.length), 1)[0]); return out; }
+const riftOpen = z => riftsToday().includes(+z) && !(S.gone && S.gone.d === S.day && S.gone.z[z]);
+function gather(z) {
+  if (!riftOpen(z)) return;
+  const e = spend(trainCost()), id = WHITE[z], n = Math.max(1, Math.round((GATHER.n[0] + ri(GATHER.n[1] - GATHER.n[0] + 1)) * e)), got = [[id, n, iic(id, 30), ITEMS[id].n]];
+  give(S.inv, id, n);
+  const dirs = ITEMS[id].v.map((v, i) => v ? i : -1).filter(i => i >= 0), pick = f => { const c = Object.keys(ITEMS).filter(k => f(ITEMS[k]) && dirs.includes(ITEMS[k].d)); return c[ri(c.length)]; };
+  if (Math.random() < GATHER.seed) { const k = pick(it => it.k === 'd'); give(S.seed, k, 1); got.push([k, 1, sic(k, 30), ITEMS[k].n + ' 씨앗']); }
+  if (Math.random() < GATHER.rare) { const k = pick(it => it.rift); give(S.inv, k, 1); got.push([k, 1, iic(k, 30), ITEMS[k].n]); }
+  const gc = r1(GATHER.cp * e), gm = r1(GATHER.max * e); S.cp = r1(S.cp + gc); S.max = r1(S.max + gm);
+  if (!S.gone || S.gone.d !== S.day) S.gone = { d: S.day, z: {} }; S.gone.z[z] = 1;
+  sfx('door'); sfx('harvest', .5); hud(); save();
+  open('gathered', `${ttl(z + '구역 백색급 균열')}<div class="sub">가져온 것</div>${got.map(g => `<div class="row">${g[2]}<span class="g">${g[3]}</span><b class="num">${g[1]}</b></div>`).join('')}
+<div class="box"><div class="line"><span>전투력</span><b class="num">+${gc}</b></div><div class="line"><span>마력량</span><b class="num">+${gm}</b></div></div>`);
+}
 // ---------- 수련
 const trainCost = () => Math.max(TRAIN.min, Math.round(S.max * TRAIN.rate));
 const zealNow = () => S.zeal && S.zeal.d === S.day ? S.zeal.lv : 0;
@@ -454,7 +470,7 @@ ${sel && (FOODS[sel] || ITEMS[sel]) ? `<div class="row"><div class="g"><b>${fnam
     open('vulcan', `${ttl('벌컨의 공방')}<div class="sub">시설을 올린다 · 가진 골드 <span class="num" style="color:#ffd978">${S.gold}</span></div>` + UPS.map(u => S.up[u.k] ? `<div class="row" style="opacity:.5"><span class="g">${u.n}</span>완료</div>` : u.need && !S.up[u.need] ? '' : `<div class="row"><span class="g">${u.n}</span><span class="coin"></span><b class="num" style="color:#ffd978">${u.g}</b><button class="btn y" data-a="up" data-x="${u.k}" ${S.gold < u.g ? 'disabled' : ''}>산다</button></div>`).join(''));
   },
   farmshop() {
-    open('farmshop', `${ttl('곽상길의 농자재상')}<div class="sub">씨앗 · 가진 골드 <span class="num" style="color:#ffd978">${S.gold}</span></div>` + Object.keys(ITEMS).filter(id => ITEMS[id].crop && seedG(id)).map(id => `<div class="row">${sic(id, 30)}<span class="g">${ITEMS[id].n} 씨앗<small>${days(id)}일 · 가진 것 ${S.seed[id] || 0}</small></span>${tag(ITEMS[id].d, ITEMS[id].v[ITEMS[id].d])}
+    open('farmshop', `${ttl('곽상길의 농자재상')}<div class="sub">씨앗 · 가진 골드 <span class="num" style="color:#ffd978">${S.gold}</span></div>` + Object.keys(ITEMS).filter(id => ITEMS[id].crop && seedG(id) && ITEMS[id].k !== 'd').map(id => `<div class="row">${sic(id, 30)}<span class="g">${ITEMS[id].n} 씨앗<small>${days(id)}일 · 가진 것 ${S.seed[id] || 0}</small></span>${tag(ITEMS[id].d, ITEMS[id].v[ITEMS[id].d])}
 <button class="btn y" data-a="buy" data-x="s,${id},1" ${S.gold < seedG(id) ? 'disabled' : ''}>${seedG(id)}</button><button class="btn y" data-a="buy" data-x="s,${id},5" ${S.gold < seedG(id) * 5 ? 'disabled' : ''}>×5</button></div>`).join(''));
   },
   witch(t) {
@@ -537,7 +553,7 @@ ${play ? '' : betRow() + `<div style="flex:1"></div><button class="box gold big 
     let g, d = '';
     if (t === 'm') {
       g = ids.map(id => `<button class="cell" data-a="selm" data-x="${id}" aria-label="${ITEMS[id].n}">${id === sel ? K : ''}${iic(id, 40)}<b class="num">${S.inv[id]}</b></button>`).join('');
-      if (sel && ITEMS[sel]) d = `<div class="box"><b>${ITEMS[sel].n}</b> <div style="margin-top:6px">${itags(sel)}</div></div>`;
+      if (sel && ITEMS[sel]) d = `<div class="box"><b>${ITEMS[sel].n}</b>${ITEMS[sel].ds ? ` <small style="color:#8ba3c7">${ITEMS[sel].ds}</small>` : ''} <div style="margin-top:6px">${itags(sel)}</div></div>`;
     } else if (t === 's') {
       g = Object.keys(S.seed).map(id => `<div class="cell" aria-label="${ITEMS[id].n} 씨앗">${sic(id, 40)}<b class="num">${S.seed[id]}</b></div>`).join('');
       d = '';
@@ -643,7 +659,9 @@ ${dry && !S.up.water ? `<div class="line" style="color:#ff8f80"><span>물 안 �
     const n = MAPN[sel], row = (t, s, to) => `<div class="row"><div class="g">${t}<small>${s}</small></div>${to ? `<button class="btn y" data-a="travel" data-x="${to}">가기</button>` : ''}</div>`;
     let h = '';
     if (n.sea) h = '<div class="sub" style="padding:8px 0">지금은 갈 수 없다.</div>';
-    else if (n.t === 'r') h = '<div class="sub" style="padding:8px 0">아직 할 수 있는 일이 없다</div>';
+    else if (n.t === 'r') { const c = trainCost();
+      h = riftOpen(sel) ? `<div class="row"><div class="g">백색급 균열</div><button class="btn y" data-a="gather" data-x="${sel}">들어간다<br><span class="num" style="font-size:10px">MP ${c} · ${Math.round(effNow(c) * 100)}%</span></button></div>`
+        : `<div class="sub" style="padding:8px 0">${riftsToday().includes(+sel) ? '균열이 닫혔다.' : '조용하다.'}</div>`; }
     else {
       if (n.t === 'h') h += row('집', '공방 · 밭', S.scene === 'yard' || S.scene === 'room' || S.scene === 'farm' ? '' : 'yard');
       h += row(n.n, sel === at && PLACES[S.scene] && PLACES[S.scene].at === sel && S.scene === n.to ? '지금 여기' : n.gas && !resistOn() ? '독기가 짙다. 버티기 어렵다.' : '걸어 다니는 곳', S.scene === n.to ? '' : n.to);
@@ -794,7 +812,7 @@ function settle() {
 
 // ---------- 단추
 const A = {
-  talknext() { talkNext(); }, train(k) { train(k); }, me() { W.me(); }, statof(id) { W.stat(id); },
+  talknext() { talkNext(); }, gather(z) { gather(z); }, train(k) { train(k); }, me() { W.me(); }, statof(id) { W.stat(id); },
   mm() { const e = $('#mm'), on = e.classList.toggle('on'); e.firstChild.setAttribute('aria-expanded', on); },
   mute() { S.mute = S.mute ? 0 : 1; save(); W.menu(); },
   travel(sc) {
@@ -1030,6 +1048,7 @@ function drawMap(sel, at) {
     const o = MAPN[d], [a, b] = o.p, on = +d === sel, here = +d === at, dim = o.sea, col = on ? '#ffffff' : here ? '#ffb347' : dim ? '#3d4d68' : '#8fb4e8';
     art(OV, a, b, { '#': col, a: o.t === 'r' ? (on ? '#34598f' : '#0c1528') : col });
     if (Object.keys(PLACES).some(k => PLACES[k].at === +d && whoAt(k, S.day).some(p => PEOPLE[p.id]))) art(HT, a + 7, b - 3, { '#': '#ff6fa0', o: '#3a0f22' });   // 하트: 오늘 이 구역에 만날 사람이 있다
+    if (riftOpen(d)) art(['.#.', '###', '.#.'], a - 7, b - 3, { '#': '#ffffff' });   // 흰 마름모: 백색급 균열
     if (+d) { const s = String(d), w = s.length * 4 - 1; x.fillStyle = '#0a1426'; x.fillRect(a - (w >> 1) - 1, b + 3, w + 2, 7);
       [...s].forEach((ch, k) => [...MFONT[ch]].forEach((bit, q) => { if (bit === '1') p(a - (w >> 1) + k * 4 + q % 3, b + 4 + (q / 3 | 0), on ? '#ffffff' : here ? '#ffb347' : dim ? '#56657f' : '#a9c0e2'); })); }
   });
@@ -1121,7 +1140,7 @@ const FILES = ['tiles/grass', 'tiles/path', 'tiles/wood', 'tiles/wall', 'tiles/s
   ...[...new Set(Object.values(ITEMS).filter(i => i.crop).flatMap(i => ['objects/crops/' + i.crop + '-1', 'objects/crops/' + i.crop + '-2', 'objects/crops/seed-' + i.sd, 'objects/crops/sprout-' + i.sp]))]];
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-a],[data-k]'); if (!b || b.disabled) return;
-  if (b.dataset.k) press(b.dataset.k); else { if (!/^(put|brew|buy|settle|cook|fput|fbuy|abuy|wbuy|wsell|slotpull|chipx|pzbuy|bja|wheelspin|bgdeal|bgpick|train)$/.test(b.dataset.a)) SND.tap(); A[b.dataset.a](b.dataset.x); }
+  if (b.dataset.k) press(b.dataset.k); else { if (!/^(put|brew|buy|settle|cook|fput|fbuy|abuy|wbuy|wsell|slotpull|chipx|pzbuy|bja|wheelspin|bgdeal|bgpick|train|gather)$/.test(b.dataset.a)) SND.tap(); A[b.dataset.a](b.dataset.x); }
 });
 const pad = $('.dpad');
 // 십자키: 한 번 누르면 손가락을 뗄 때까지 이어진다. 손가락이 단추 밖으로 나가도 멈추지 않고, 십자키 가운데에서 본 방향으로 바뀐다

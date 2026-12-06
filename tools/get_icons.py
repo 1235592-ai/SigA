@@ -6,6 +6,7 @@ WANT={'fire':['tree-branch','salt-shaker','small-fire'],'wind':['mushroom','swap
  'water':['flowers','powder','fish-scales','glowing-artifact'],'plant':['vine-leaf','cactus','bamboo','mushrooms-cluster','moss'],
  'earth':['beet','pumpkin','wheat','volcano','turtle-shell'],'poison':['paper-lantern','rose','butterfly','poison-gas','snake-bite'],
  'misc':['sprout','padlock'],
+ 'rift':['bat-wing','feather','dorsal-scales','beetle-shell','cog','wasp-sting','stone-pile','quill','shiny-apple','floating-crystal','oyster-pearl'],
  'art':['pearl-earring','gem-pendant','fire-gem','diamond-ring'],
  'slot':['ringing-bell','round-star','gold-bar','cherry','token'],
  # 식재료와 요리 (tools/dishes.py 가 이 이름을 쓴다)

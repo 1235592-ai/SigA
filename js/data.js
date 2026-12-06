@@ -11,6 +11,23 @@ const DIRS = [
 // v: 불 바람 물 식물 대지 독. crop이 있으면 밭에 심을 수 있다(그 이름의 그림을 쓴다).
 // k: b 기본 / m 섞인 것 / d 진한 것 / g 황금순. sd, sp: 씨앗·새싹 그림 번호. rift: 균열 부산물(마켓에서 안 판다). 값은 전부 임시
 const KIND = { b: { day: 2, seed: 3, y: 0 }, m: { day: 3, seed: 6, y: -1 }, d: { day: 4, seed: 30 }, g: { day: 7 } };
+// 균열 재료(2026-12-07). rf: w 백색급(이웃 두 방향 1.5씩) / t 황·적(삼각형 4씩) / o 자·묵린만(마주 보는 두 방향 6씩, 서로 안 깎임). ds 는 한 줄 설명
+const RIFTMAT = {
+  ashwing: { n: '잿날개', d: 0, v: [1.5, 1.5, 0, 0, 0, 0], ic: 'rift/bat-wing', rf: 'w', ds: '불티박쥐의 날개막.' },
+  mistfeather: { n: '안개깃털', d: 1, v: [0, 1.5, 1.5, 0, 0, 0], ic: 'rift/feather', rf: 'w', ds: '물안개새의 젖은 깃.' },
+  mossscale: { n: '이끼비늘', d: 2, v: [0, 0, 1.5, 1.5, 0, 0], ic: 'rift/dorsal-scales', rf: 'w', ds: '늪도마뱀의 비늘.' },
+  barkshell: { n: '나무딱지', d: 3, v: [0, 0, 0, 1.5, 1.5, 0], ic: 'rift/beetle-shell', rf: 'w', ds: '숲딱정벌레의 등딱지.' },
+  rustcog: { n: '녹톱니', d: 4, v: [0, 0, 0, 0, 1.5, 1.5], ic: 'rift/cog', rf: 'w', ds: '고철벌레의 이빨.' },
+  hotsting: { n: '열독침', d: 5, v: [1.5, 0, 0, 0, 0, 1.5], ic: 'rift/wasp-sting', rf: 'w', ds: '불개미의 침.' },
+  steamrock: { n: '증기암', d: 0, v: [4, 0, 4, 0, 4, 0], ic: 'rift/stone-pile', rf: 't', ds: '온천거북의 등껍질 조각.' },
+  venomquill: { n: '독깃', d: 5, v: [0, 4, 0, 4, 0, 4], ic: 'rift/quill', rf: 't', ds: '가시새의 꽁지깃.' },
+  flamefruit: { n: '화염과', d: 0, v: [6, 0, 0, 6, 0, 0], ic: 'rift/shiny-apple', rf: 'o', nocut: 1, ds: '불나무 크리쳐의 열매.' },
+  floatstone: { n: '부양석', d: 1, v: [0, 6, 0, 0, 6, 0], ic: 'rift/floating-crystal', rf: 'o', nocut: 1, ds: '뜬바위 크리쳐의 핵.' },
+  venompearl: { n: '독진주', d: 5, v: [0, 0, 6, 0, 0, 6], ic: 'rift/oyster-pearl', rf: 'o', nocut: 1, ds: '독조개의 진주.' }
+};
+// 백색급 채집: 장면이 없는 구역 여섯에 하루 두세 개가 뜬다. 구역마다 나오는 재료가 정해져 있다. 숫자는 임시
+const WHITE = { 3: 'hotsting', 4: 'mistfeather', 5: 'mossscale', 7: 'ashwing', 8: 'barkshell', 12: 'rustcog' };
+const GATHER = { rate: .3, min: 10, n: [2, 3], cp: .3, max: .3, seed: .25, rare: .1 };   // 마력 비율, 재료 개수, 오르는 능력치, 진한 씨앗·부산물이 나올 확률
 const GROWNEED = { d: [2, 2], g: [3, 4] };   // 작물 종류: [생장 포션 등급, 물만으로 자라는 칸 단계] (임시)
 const ITEMS = {
   // 불
@@ -147,3 +164,5 @@ const STAT = {
   ain: ['S', 'S급', '공간 절단'], juho: ['S', 'S급', '염동력'], theo: ['X', '', ''], bore: ['C', 'C급 서포터(결계사)', '영매사'], zen: ['B', 'B급', '독술사'], enjeo: ['N', 'N급', '소멸'],
   vulcan: ['C', 'C급 서포터(공작사)', '슬로우'], doyun: ['C', 'C급', ''], witch: ['E', 'E급 서포터(연금술사)', '재료에 담긴 마력량을 안다'], gwak: ['-', '비각성', '없음'], banji: ['F', 'F급', '없음'], humming: ['-', '비각성', '없음']
 };
+
+Object.assign(ITEMS, RIFTMAT);
