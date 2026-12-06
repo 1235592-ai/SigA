@@ -36,7 +36,7 @@ const PLACES = {
   lobby: {
     name: '관리청 로비', at: 2, wall: 3, w: 16,
     bg: [['pl-floor-lobby', 0, 48, 256, 192], ['pl-wall-in', 0, 0, 256, 48], ['#shade', 0, 48, 256, 51], ['#mat', 112, 186, 144, 192]],
-    objs: [[P('screen'), 14, 42, { w: 1 }], [P('elevator'), 200, 50, { w: 1 }], [P('counter'), 150, 100], [P('ticket'), 126, 100], [P('sign'), 72, 104], [P('checkup'), 10, 106],
+    objs: [[P('screen'), 14, 42, { w: 1 }], [P('elevator'), 200, 50, { w: 1 }], [P('counter'), 150, 100, { act: 'desk' }], [P('ticket'), 126, 100], [P('sign'), 72, 104], [P('checkup'), 10, 106],
       [P('desk'), 14, 162], [P('chairs'), 184, 158], [P('plant'), 232, 190], [P('plant'), 4, 190]],
     out: ['plaza', 9, 3, 0], outx: [7, 8], enter: [7, 10, 3]
   },

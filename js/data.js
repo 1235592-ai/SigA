@@ -11,7 +11,7 @@ const DIRS = [
 // v: 불 바람 물 식물 대지 독. crop이 있으면 밭에 심을 수 있다(그 이름의 그림을 쓴다).
 // k: b 기본 / m 섞인 것 / d 진한 것 / g 황금순. sd, sp: 씨앗·새싹 그림 번호. rift: 균열 부산물(마켓에서 안 판다). 값은 전부 임시
 const KIND = { b: { day: 2, seed: 3, y: 0 }, m: { day: 3, seed: 6, y: -1 }, d: { day: 4, seed: 30 }, g: { day: 7 } };
-// 균열 재료(2026-12-07). rf: w 백색급(이웃 두 방향 1.5씩) / t 황·적(삼각형 4씩) / o 자·묵린만(마주 보는 두 방향 6씩. 황금순 없이는 서로 깎인다). ds 는 한 줄 설명
+// 균열 재료(2026-12-07). rf: w 백색급(이웃 두 방향 1.5씩) / t 황·적(삼각형 4씩) / o 자·묵린만(마주 보는 두 방향 6씩. 한 재료라 제 두 방향은 서로 안 깎는다. 셋을 통틀어 솥에 하나만 들어간다). ds 는 한 줄 설명
 const RIFTMAT = {
   ashwing: { n: '잿날개', d: 0, v: [1.5, 1.5, 0, 0, 0, 0], ic: 'rift/bat-wing', rf: 'w', ds: '불티박쥐의 날개막.' },
   mistfeather: { n: '안개깃털', d: 1, v: [0, 1.5, 1.5, 0, 0, 0], ic: 'rift/feather', rf: 'w', ds: '물안개새의 젖은 깃.' },
@@ -102,6 +102,8 @@ const COMBO = {
   Object.assign(COMBO, JSON.parse(decodeURIComponent(escape(atob(s)))));
 })();
 (function () { Object.assign(COMBO, JSON.parse(decodeURIComponent(escape(atob('eyIwMjQiOiBbIuuLqOugqCIsICLsoITtiKzroKUsIOuniOugpeufiSwg6riw7Iig66Cl7J20IO2VqOq7mCDsmKTrpbjri6QuIl0sICIxMzUiOiBbIuunjOuKpSIsICLthqDrsozsl5DshJwg7Ja065akIOyCrOygleyXkOuPhCDrk6PripTri6QuIl19'))))); })();   // 삼각 둘. 내용은 게임에서 찾는다
+(function () { Object.assign(COMBO, JSON.parse(decodeURIComponent(escape(atob('eyIxMzUiOiBbIu2YuOqwnSIsICLri6ztgbDtlZwg7Zal7JeQIOyCrOuejOydtCDrqqjsnbjri6QuIOq3uOuCoCDsp4Tsl7TtlZwg6rKD7J20IOyemCDtjJTrprDri6QuIl19'))))); })();   // 만능 포션과 겹치던 것을 바꿨다(2026-12-07)
+COMBO.all = ['만능', '어디에나 듣는 약이다.'];   // 여섯 방향이 전부 같은 등급일 때. 전부 최상급이면 엘릭서(효과는 아직 없다)
 const GAIN = [0, 1, 2, 4, 7];        // 성장 계열이 올려 주는 양
 const MPBACK = [0, 10, 20, 35, 60];  // 마력 회복량
 const COST = { brew: 6, scan: 3 };
@@ -178,9 +180,9 @@ Object.assign(ITEMS, RIFTMAT);
 // 색마다: 전투력 문턱, 약의 요구 등급, 드는 마력, 그 색에 부를 수 있는 동행 등급, 오르는 전투력, 레이트
 const HUNT = {
   colors: ['청', '녹', '황', '적', '자'],
-  청: { cp: 5, tier: 1, mp: 10, g: 'D', up: .5, rate: 1 }, 녹: { cp: 15, tier: 2, mp: 20, g: 'C', up: 1, rate: 2 }, 황: { cp: 35, tier: 3, mp: 40, g: 'B', up: 1.5, rate: 4 },
-  적: { cp: 70, tier: 4, mp: 70, g: 'A', up: 2, rate: 8 }, 자: { cp: 120, tier: 4, mp: 110, g: 'S', up: 3, rate: 15 },
-  spread: .45, floor: .04,   // 뜨는 색은 전투력을 따라간다: 권장 단계가 되는 색이 가장 잘 뜨고, 멀어질수록 덜 뜬다. 바닥은 floor
+  청: { cp: 5, tier: 1, mp: 10, g: 'D', up: .5, rate: 10 }, 녹: { cp: 15, tier: 2, mp: 20, g: 'C', up: 1, rate: 30 }, 황: { cp: 35, tier: 3, mp: 40, g: 'B', up: 1.5, rate: 100 },
+  적: { cp: 70, tier: 4, mp: 70, g: 'A', up: 2, rate: 300 }, 자: { cp: 120, tier: 4, mp: 110, g: 'S', up: 3, rate: 1000 },
+  own: .6, far: .5,   // 뜨는 색: 제 전투력에 맞는 색(권장 단계가 되는 가장 높은 색)이 own, 나머지는 한 칸 멀어질 때마다 far 배로 나눠 갖는다. 미달인 균열은 하루에 하나까지만 뜬다
   step: [1.3, 1.6], p: [.6, .75, .9], word: ['위험', '권장', '수월'], potion: .1,   // 문턱의 몇 배부터 권장·수월인지, 단계별 성공 확률, 약 하나를 맞추면 오르는 확률
   aff: { m: 30, s: 20 }, cpAdd: { D: 4, C: 10, B: 25, A: 50, S: 90 }, affUp: 3   // 동행: 필요한 호감(메인, 서브), 전투 갈래가 보태는 전투력, 다녀오면 오르는 호감
 };
@@ -196,3 +198,15 @@ const SIT = {
     ['신입이 많아서 다들 얼어 있어.', '01'], ['사기가 영 안 올라.', '01'], ['다들 지쳐 있어.', 'm3']]
 };
 const MOBS = ['hydra', 'direwolf', 'evil-bat', 'scorpion', 'octopus', 'masked-spider', 'sea-dragon', 'lizardman', 'crab', 'jellyfish', 'worm-mouth', 'toad-teeth'];   // 실루엣으로만 쓴다. 이름과 속성은 없다
+
+// ---------- 승급 (2026-12-07. 레이트 문턱과 납품 내용은 임시). 레이트가 문턱을 넘으면 관리청 로비 창구에 승급 납품이 뜬다. 보상 없이 가져가고 등급이 오른다
+// 납품 칸: t 그 등급 이상의 포션(방향 무관) / c 그 조합(ct 등급 이상) / in 그 조합들 가운데 하나 / g 같은 g 칸끼리는 그 값(m 방향, c 조합)이 겹치면 안 된다
+const RANKS = ['E', 'D', 'C', 'B', 'A', 'S'], ADJ = ['01', '12', '23', '34', '45', '05'], SKIP = ['02', '13', '24', '35', '04', '15'];
+const PROMO = [
+  { rate: 100, need: [{ t: 1, g: 'm' }, { t: 1, g: 'm' }, { t: 1, g: 'm' }] },
+  { rate: 400, need: [{ t: 2, g: 'm' }, { t: 2, g: 'm' }, { in: ADJ, ct: 2 }] },
+  { rate: 1500, need: [{ t: 3 }, { c: '45', ct: 2 }, { in: SKIP, g: 'c' }, { in: SKIP, g: 'c' }] },
+  { rate: 5000, need: [{ t: 4 }, { c: '024' }, { c: '135' }] },
+  { rate: 15000, need: [{ c: '03' }, { c: '14' }, { c: '25' }, { c: 'all', ct: 2 }] }
+];
+const RANKVAL = .1;   // 등급 하나에 내 포션 기준 값이 이만큼씩 오른다(임시)
