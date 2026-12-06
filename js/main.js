@@ -211,7 +211,7 @@ function beep(f, d, t, w, v) {
   } catch (e) { }
 }
 // 녹음된 소리(assets/snd, Kenney CC0). 처음 쓸 때 받아서 풀어 둔다. w 는 몇 초 뒤, v 는 크기
-const SFXN = ['tick', 'stop', 'lever', 'chip', 'card-fan', 'card-place', 'result', 'win-small', 'win', 'win-big1', 'win-big2', 'wheel-win', 'bg-win', 'bg-mark', 'bj-win', 'bj-21', 'bj-lose'], sfxB = {};
+const SFXN = ['tick', 'stop', 'lever', 'chip', 'card-fan', 'card-place', 'result', 'win-small', 'win', 'win-big1', 'win-big2', 'wheel-win', 'bg-win', 'bg-mark', 'bj-win', 'bj-21', 'bj-lose', 'wheel-lose', 'bg-lose'], sfxB = {};
 function sfxLoad(n) { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return Promise.reject(); }
   return sfxB[n] = sfxB[n] || fetch('assets/snd/' + n + '.mp3').then(r => r.arrayBuffer()).then(a => new Promise((ok, no) => AC.decodeAudioData(a, ok, no))); }
 function sfx(n, w, v) {
@@ -678,7 +678,7 @@ function wheelSpin() {
   const i = ri(WHEEL.length), pay = Math.floor(bet * WHEEL[i]); S.chip += pay - bet; save();   // 결과를 먼저 정해 저장하고 돌린다
   const step = 360 / WHEEL.length, to = 360 - (i + .5) * step, cur = ((wheelS.rot % 360) + 360) % 360;
   wheelS.rot += 360 * 4 + ((to - cur + 360) % 360); wheelS.busy = 1; wheelS.last = null; W.wheel(1);
-  sfxTicks(2.55, .04, .42, .55); setTimeout(() => { wheelS.busy = 0; wheelS.last = { m: WHEEL[i], pay }; hud(); if (win === 'wheel') W.wheel(); const m = WHEEL[i]; m ? sfx(m >= 2 ? 'wheel-win' : m > 1 ? 'win-small' : 'result') : SND.fail(); if (m > 1) sfx('chip', .2); }, 2700);
+  sfxTicks(2.55, .04, .42, .55); setTimeout(() => { wheelS.busy = 0; wheelS.last = { m: WHEEL[i], pay }; hud(); if (win === 'wheel') W.wheel(); const m = WHEEL[i]; m ? sfx(m >= 2 ? 'wheel-win' : m > 1 ? 'win-small' : 'result') : sfx('wheel-lose'); if (m > 1) sfx('chip', .2); }, 2700);
 }
 // ----- 숫자 빙고. 판은 S.bg. 딜러 – 나 – 딜러 차례로 숫자를 부르고 한 줄이 되면 이긴다
 const BLINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
@@ -687,7 +687,7 @@ function bgCall() { const g = S.bg, free = g.m.map((v, i) => v ? -1 : i).filter(
 function bgCheck() {
   const g = S.bg;
   if (bgLine(g.m)) { g.st = 'done'; g.pay = Math.floor(g.bet * BINGO.pay); S.chip += g.pay; sfx('bg-win', .3); sfx('chip', .45); }
-  else if (g.step >= 3) { g.st = 'done'; g.pay = 0; SND.fail(); }
+  else if (g.step >= 3) { g.st = 'done'; g.pay = 0; sfx('bg-lose', .3); }
   save(); hud(); if (win === 'bingo') W.bingo();
 }
 const BGA = {
