@@ -15,7 +15,7 @@ SRC, OBJ, TIL = 'assets/src/', 'assets/objects/pl/', 'assets/tiles/'
 os.makedirs(OBJ, exist_ok=True)
 made = []
 
-# 원본 → [(번호, 이름, 옵션)]  옵션: p=칸 크기 고정, bands=위아래 나눠 따기(지금은 안 쓴다. 통째로 따는 쪽이 더 반듯했다), crop=(x0,y0,x1,y1 비율)로 상자 줄이기
+# 원본 → [(번호, 이름, 옵션)]  옵션: half=실제 도트 격자(큰 격자의 절반)로 딴다, avg=(a, b) 실제 격자로 딴 크기의 a/b 배로 원본을 평균으로 줄이고 섞인 색을 격자 그림의 색으로 되돌린다(표의 ⑥. 사용자가 평균 쪽이 낫다고 해서 가게·좌판에 임시로 쓴다), s=(a, b) 격자대로 딴 그림을 a/b 배로 줄이거나 늘린다(먼저 제대로 따고 크기는 그다음에 맞춘다. 사용자 지시), p=칸 크기 고정(격자를 안 찾는다. 예전 것만 쓴다), bands=위아래 나눠 따기(지금은 안 쓴다. 통째로 따는 쪽이 더 반듯했다), crop=(x0,y0,x1,y1 비율)로 상자 줄이기
 SHEETS = {
     'plaza-a': [(2, 'gate', {}), (5, 'lamp', {}), (6, 'planter', {}), (7, 'bench', {})],
     'plaza-b': [(0, 'billboard', {}), (1, 'fountain', {}), (5, 'planter2', {})],
@@ -26,19 +26,19 @@ SHEETS = {
     'market-b': [(0, 'stall', {}), (1, 'cart', {}), (2, 'lantern', {}), (3, 'table-plastic', {}), (4, 'boxes', {}), (5, 'drum', {})],
     'tavern-a': [(0, 'bar-a', {}), (1, 'bottles-a', {}), (2, 'table-a', {}), (3, 'barrel-a', {}), (4, 'board-a', {}), (5, 'walllamp-a', {})],
     'tavern-b': [(0, 'bar-b', {}), (1, 'bottles-b', {}), (2, 'table-b', {}), (3, 'barrel-b', {}), (4, 'board-b', {}), (5, 'walllamp-b', {})],
-    'shop-a': [(1, 'toolshelf-a', {'p': 13.2}), (2, 'seedstall', {'p': 14.2}), (3, 'shop-a', {}), (4, 'shop-shut', {})],
-    'shop-d': [(0, 'toolshelf', {'p': 39})],   # 상점가 소품은 기능이 없어서 작게 딴다(사용자 지시)
-    'shop-e': [(0, 'forge', {'p': 35}), (1, 'anvil', {'p': 34})],
-    'shop-f': [(0, 'stall-empty', {'p': 30}), (1, 'sack-bean', {'p': 24}), (2, 'sack-flower', {'p': 24}), (3, 'sack-leaf', {'p': 24}), (4, 'seedlings', {'p': 26})],
+    'shop-a': [(1, 'toolshelf-a', {'s': (3, 4)}), (2, 'seedstall', {'s': (3, 4)}), (3, 'shop-a', {}), (4, 'shop-shut', {})],
+    'shop-d': [(0, 'toolshelf', {'s': (3, 4)})],   # 상점가 소품은 기능이 없어서 작게 딴다(사용자 지시)
+    'shop-e': [(0, 'forge', {'s': (3, 4)}), (1, 'anvil', {'s': (3, 4)})],
+    'shop-f': [(0, 'stall-empty', {'s': (3, 4)}), (1, 'sack-bean', {'p': 24}), (2, 'sack-flower', {'p': 24}), (3, 'sack-leaf', {'p': 24}), (4, 'seedlings', {'s': (3, 4)})],
     'shop-g': [(0, 'shop-g', {})],
     'shop-h': [(0, 'stall-shut', {})],
-    'shop-i': [(0, 'shop-vulcan', {'p': 6.93}), (1, 'shop-jewel', {'p': 6.93}), (2, 'shop-witch', {'p': 6.93}), (3, 'shop-farm', {'p': 6.93})],   # 가게는 크게 딴다(가로 4칸쯤). 사용자: 가게니까 크고 굵어도 된다   # 10구역 가게 넷: 벌컨 공방, 지도윤 세공점, 마녀 포션 가게, 곽상길 농자재상
+    'shop-i': [(0, 'shop-vulcan', {'half': 1, 'avg': (3, 4)}), (1, 'shop-jewel', {'half': 1, 'avg': (3, 4)}), (2, 'shop-witch', {'half': 1, 'avg': (3, 4)}), (3, 'shop-farm', {'half': 1, 'avg': (3, 4)})],   # 가게는 실제 격자로 딴 뒤 4분의 3으로 줄여 가로 4칸쯤. 사용자: 가게니까 크고 굵어도 된다   # 10구역 가게 넷: 벌컨 공방, 지도윤 세공점, 마녀 포션 가게, 곽상길 농자재상
     # 물건을 파는 자리(2026-12-07 받음). 가게처럼 크게 딴다. 여러 장 가운데 물건마다 나은 쪽을 골랐다
-    'market-e': [(0, 'stall-grocer', {'p': 6.93}), (1, 'stall-rift', {'p': 6.93}), (2, 'stall-food', {'p': 6.93})],
-    'market-d': [(3, 'mat-goods', {'p': 8.3})],
-    'casino-b': [(3, 'bingo', {'p': 6.93})],
-    'casino-c': [(0, 'pawn-front', {'p': 6.93}), (1, 'chipper-a', {'p': 8.3})],
-    'casino-d': [(1, 'chipper-b', {'p': 8.3}), (2, 'prize', {'p': 8.3})],
+    'market-e': [(0, 'stall-grocer', {'half': 1, 'avg': (2, 3)}), (1, 'stall-rift', {'half': 1, 'avg': (2, 3)}), (2, 'stall-food', {'half': 1, 'avg': (2, 3)})],
+    'market-d': [(3, 'mat-goods', {'half': 1, 'avg': (2, 3)})],
+    'casino-b': [(3, 'bingo', {'half': 1, 'avg': (2, 3)})],
+    'casino-c': [(0, 'pawn-front', {'half': 1, 'avg': (3, 4)}), (1, 'chipper-a', {'half': 1, 'avg': (2, 3)})],
+    'casino-d': [(1, 'chipper-b', {'half': 1, 'avg': (2, 3)}), (2, 'prize', {'half': 1, 'avg': (2, 3)})],
     'casino-junk-a': [(0, 'slot', {}), (1, 'blackjack', {}), (2, 'cardtable', {}), (3, 'roulette', {}), (4, 'column', {}), (5, 'stool', {}),
                       (8, 'planks', {}), (9, 'firedrum', {}), (10, 'junk-a', {}), (11, 'junk-b', {}), (12, 'register', {'crop': (.49, 0, 1, 1)}),
                       (13, 'hanging', {}), (14, 'pots', {}), (15, 'rug', {}), (6, '_carpet', {}), (7, '_darkwall', {})],
@@ -92,8 +92,11 @@ for sheet, items in SHEETS.items():
         if 'crop' in o:
             x0, y0, x1, y1 = b[:4]; f = o['crop']; w, h = x1 - x0, y1 - y0
             b[:4] = [int(x0 + w * f[0]), int(y0 + h * f[1]), int(x0 + w * f[2]), int(y0 + h * f[3])]
-        im, px, py = snap.snap(src, bg, tuple(b), o.get('p', p0), lab, fixed='p' in o, bands=o.get('bands', ()), keep=.34)   # 가는 선 지키기(사용자가 표에서 고름)
-        im = thin(im)
+        im, px, py = snap.snap(src, bg, tuple(b), o.get('p', 10 if o.get('half') else p0), lab, fixed='p' in o, bands=o.get('bands', ()), keep=.34, half=bool(o.get('half')))   # 가는 선 지키기(사용자가 표에서 고름)
+        if 'avg' in o:
+            ref = snap.snap(src, bg, tuple(b), 10, lab, colors=200, keep=.34, half=True)[0]; n, dn = o['avg']
+            im = snap.crisp(snap.average(src, bg, tuple(b), lab, (round(ref.width * n / dn), round(ref.height * n / dn))), ref)
+        elif 's' not in o: im = thin(im)
         z = np.array(im); mg = (z[..., 0] > 190) & (z[..., 2] > 190) & (z[..., 1] < 70) & (np.abs(z[..., 0].astype(int) - z[..., 2]) < 50); z[mg] = 0; im = Image.fromarray(z)   # 남은 자홍 얼룩. 배경색에 아주 가까운 것만 지운다(밝은 보라 천막을 배경으로 잘못 지운 적이 있다)
         tp = np.pad(z[..., 3] == 0, 1, constant_values=True); out = tp[:-2, 1:-1] | tp[2:, 1:-1] | tp[1:-1, :-2] | tp[1:-1, 2:]   # 빈칸에 맞닿은 분홍 점은 배경 찌꺼기다. 외곽선 안쪽의 보라·분홍은 건드리지 않는다
         z[(z[..., 0] > 150) & (z[..., 2] > 150) & (z[..., 1] < 100) & out & (z[..., 3] > 0)] = 0; im = Image.fromarray(z)
@@ -101,6 +104,7 @@ for sheet, items in SHEETS.items():
         while z.shape[0] > 4 and (z[-1, :, 3] > 0).sum() < 3: z = z[:-1]
         while z.shape[0] > 4 and (z[0, :, 3] > 0).sum() < 2: z = z[1:]
         im = Image.fromarray(z)
+        if 's' in o: im = thin(snap.rescale(im, *o['s']))
         got[name] = im; print('%-14s %-16s %3dx%-3d 칸 %.1f' % (sheet, name, im.width, im.height, px))
 
 # 색 맞추기와 변형
