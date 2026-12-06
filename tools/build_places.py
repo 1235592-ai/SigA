@@ -23,6 +23,7 @@ SHEETS = {
     'lobby-b': [(0, 'chairs', {'p': 11}), (1, 'ticket', {'p': 10}), (2, 'plant', {'p': 10}), (3, 'sign', {'p': 10}), (4, 'elevator', {})],
     'park-a': [(0, 'subway', {}), (1, 'bench-wood', {}), (2, 'lamp-round', {}), (3, 'tree', {}), (4, 'planter-flower', {}), (5, 'drink', {})],
     'gym-a': [(0, 'sandbag', {}), (1, 'dummy', {}), (2, 'target', {}), (3, 'rack', {}), (4, 'case-sword', {}), (5, 'case-ring', {}), (6, 'case-orb', {}), (7, 'locker', {})],
+    'gym-b': [(0, 'm-crystal', {}), (3, 'm-tablet', {}), (4, 'm-cushion', {}), (5, 'm-incense', {'top': 1}), (6, 'm-orb', {})],   # 마력 수련 가구(2026-12-07 받음). 수정 받침과 각인판은 비슷한 것이 둘씩이라 하나씩만 쓴다
     'market-b': [(0, 'stall', {}), (1, 'cart', {}), (2, 'lantern', {}), (3, 'table-plastic', {}), (4, 'boxes', {}), (5, 'drum', {})],
     'tavern-a': [(0, 'bar-a', {}), (1, 'bottles-a', {}), (2, 'table-a', {}), (3, 'barrel-a', {}), (4, 'board-a', {}), (5, 'walllamp-a', {})],
     'tavern-b': [(0, 'bar-b', {}), (1, 'bottles-b', {}), (2, 'table-b', {}), (3, 'barrel-b', {}), (4, 'board-b', {}), (5, 'walllamp-b', {})],
@@ -110,7 +111,7 @@ for sheet, items in SHEETS.items():
         z[(z[..., 0] > 150) & (z[..., 2] > 150) & (z[..., 1] < 100) & out & (z[..., 3] > 0)] = 0; im = Image.fromarray(z)
         z = np.array(im)                                            # 가장자리에 한두 점만 삐져나온 줄은 잘라 낸다
         while z.shape[0] > 4 and (z[-1, :, 3] > 0).sum() < 3: z = z[:-1]
-        while z.shape[0] > 4 and (z[0, :, 3] > 0).sum() < 2: z = z[1:]
+        while z.shape[0] > 4 and (z[0, :, 3] > 0).sum() < 2 and not o.get('top'): z = z[1:]   # top: 위로 솟은 가는 것(향)이 있는 물건은 안 자른다
         im = Image.fromarray(z)
         if 's' in o: im = thin(snap.rescale(im, *o['s']))
         got[name] = im; print('%-14s %-16s %3dx%-3d 칸 %.1f' % (sheet, name, im.width, im.height, px))
