@@ -207,7 +207,7 @@ function talkDraw() {
   let acts = '';
   if (talkS.menu && last) acts = `<div class="tacts"><button class="btn y" data-a="gift" data-x="${id}">선물${S.gifted[id] === S.day && S.extra[id] === S.day ? ' (오늘 줌)' : ''}</button><button class="btn" data-a="talknext">그만</button></div>`;
   // B 단추는 대화 상자에 가려서 안 눌리니 상자 모서리에 같은 일을 하는 단추를 둔다
-  e.innerHTML = `<div class="tstage">${STAND[id] ? `<img class="px" src="assets/stand/${id}.png" alt="">` : ''}${talkS.stat ? statHtml(id) : ''}</div><div class="tbox"><b class="tname">${talkS.name}</b><button class="tb" data-k="b" aria-label="상태창">B</button><button class="ttext" data-a="talknext"><span>${line}</span>${acts ? '' : '<i class="tnext">▼</i>'}</button>${acts}</div>`;
+  e.innerHTML = `<div class="tstage"${talkS.dark ? ' style="background:#05080f"' : ''}>${STAND[id] ? `<img class="px" src="assets/stand/${id}.png" alt="">` : ''}${talkS.stat ? statHtml(id) : ''}</div><div class="tbox"><b class="tname">${talkS.name}</b><button class="tb" data-k="b" aria-label="상태창">B</button><button class="ttext" data-a="talknext"><span>${line}</span>${acts ? '' : '<i class="tnext">▼</i>'}</button>${acts}</div>`;
   e.style.display = 'flex';
 }
 // ---------- 상태창. 여는 데 마력은 안 든다. 보이는 칸은 마력량에 달렸고, 못 여는 칸은 ??? 로만 뜬다(얼마나 필요한지는 안 알려 준다)
@@ -342,6 +342,7 @@ function encounter(z) {
   if (S.met[id] !== S.day) { S.met[id] = S.day; addAff(id, AFF.talk); }   // 호감은 대화와 똑같이 오른다
   const k = id === 'zen' && Math.random() < .2 ? 'venomquill' : WHITE[z]; give(S.inv, k, 1); save();   // 젠은 가끔 독깃을 준다
   win = null; talk(id, PEOPLE[id].n, ['(임시 대사) 아직 할 말이 정해지지 않았다.', `근처에서 발견했다며 <b>${ITEMS[k].n}</b>을(를) 건넨다.`], 1);
+  talkS.dark = 1; talkDraw();   // 지금 선 장면이 아니라 다른 구역이라 배경은 검게 민다
 }
 // ---------- 수련
 const trainCost = () => Math.max(TRAIN.min, Math.round(S.max * TRAIN.rate));
