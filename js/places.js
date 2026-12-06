@@ -51,8 +51,8 @@ const PLACES = {
   gym: {
     name: '각원 수련실', at: 6, wall: 3, w: 16,
     bg: [['pl-floor-gym', 0, 48, 256, 192], ['pl-mat', 80, 96, 176, 160], ['pl-wall-in', 0, 0, 256, 48], ['#shade', 0, 48, 256, 51], ['#mat', 112, 186, 144, 192]],
-    objs: [[P('case-sword'), 10, 62], [P('case-ring'), 42, 62], [P('case-orb'), 74, 62], [P('sandbag'), 120, 64], [P('chairs'), 144, 64], [P('locker'), 208, 56],
-      [P('dummy'), 216, 110], [P('target'), 216, 160], [P('rack'), 8, 126], [P('checkup'), 8, 186], [P('plant'), 232, 190]],
+    objs: [[P('case-sword'), 10, 62], [P('case-ring'), 42, 62], [P('case-orb'), 74, 62], [P('sandbag'), 120, 64, { act: 'trainbody' }], [P('chairs'), 144, 64, { act: 'trainmana' }], [P('locker'), 208, 56],
+      [P('dummy'), 216, 110, { act: 'trainbody' }], [P('target'), 216, 160, { act: 'trainbody' }], [P('rack'), 8, 126], [P('checkup'), 8, 186], [P('plant'), 232, 190]],
     out: ['park', 2, 3, 0], outx: [7, 8], enter: [7, 10, 3]
   },
   market: {
