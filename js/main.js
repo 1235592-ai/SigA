@@ -1024,6 +1024,8 @@ function fog(now) {
 }
 // ---------- 구역 지도
 const MFONT = { 0: '111101101101111', 1: '010110010010111', 2: '111001111100111', 3: '111001111001111', 4: '101101111001001', 5: '111100111001111', 6: '111100111101111', 7: '111001001001001', 8: '111101111101111', 9: '111101111001111' };
+const MKIC = { d: ['..#..', '.#.#.', '#...#', '.#.#.', '..#..'], m: ['.##.', '.##.', '####', '####', '#..#'], h: ['##.##', '#####', '#####', '.###.', '..#..'], b: ['.####.', '#....#', '#....#', '.##.#.', '...#..'], e: ['##', '##', '##', '..', '##'] };
+const RIFTC = { 백: '#ffffff', 청: '#3fd0ff', 녹: '#5dff7a', 황: '#ffe14a', 적: '#ff5a4a', 자: '#d07bff' };
 function drawMap(sel, at) {
   const c = $('#mp'); if (!c) return; const x = c.getContext('2d'), Wd = 192, H = 96;
   const g = (i, j) => i < 0 || j < 0 || i >= Wd || j >= H ? -1 : parseInt(MAPG[j][i], 16), p = (i, j, col) => { x.fillStyle = col; x.fillRect(i, j, 1, 1); };
@@ -1047,8 +1049,13 @@ function drawMap(sel, at) {
   Object.keys(MAPN).forEach(d => {
     const o = MAPN[d], [a, b] = o.p, on = +d === sel, here = +d === at, dim = o.sea, col = on ? '#ffffff' : here ? '#ffb347' : dim ? '#3d4d68' : '#8fb4e8';
     art(OV, a, b, { '#': col, a: o.t === 'r' ? (on ? '#34598f' : '#0c1528') : col });
-    if (Object.keys(PLACES).some(k => PLACES[k].at === +d && whoAt(k, S.day).some(p => PEOPLE[p.id]))) art(HT, a + 7, b - 3, { '#': '#ff6fa0', o: '#3a0f22' });   // 하트: 오늘 이 구역에 만날 사람이 있다
-    if (riftOpen(d)) art(['.#.', '###', '.#.'], a - 7, b - 3, { '#': '#ffffff' });   // 흰 마름모: 백색급 균열
+    // 표식은 사용자가 찍은 것(docs/시안/구역지도.html 과 같은 그림, 같은 자리): 점 위에 나란히. 마름모 = 균열(색이 등급), 하트 = 오늘 만날 사람이 있다
+    const L = []; if (riftOpen(d)) L.push(['d', RIFTC.백]);
+    if (Object.keys(PLACES).some(k => PLACES[k].at === +d && whoAt(k, S.day).some(p => PEOPLE[p.id]))) L.push(['h', '#e6f0ff']);
+    let mw = L.reduce((t, [k]) => t + MKIC[k][0].length + 2, -2), X = a - (mw >> 1);
+    L.forEach(([k, c]) => { const r = MKIC[k], kw = r[0].length, hh = r.length, x0 = X, y0 = b - 5 - hh + 1; x.fillStyle = '#0a1426';
+      r.forEach((q, j) => [...q].forEach((ch, i) => { if (ch === '#') x.fillRect(x0 + i - 1, y0 + j - 1, 3, 3); })); if (k === 'd' || k === 'b') x.fillRect(x0 + 1, y0 + 1, kw - 2, hh - 2);
+      r.forEach((q, j) => [...q].forEach((ch, i) => { if (ch === '#') p(x0 + i, y0 + j, c); })); X += kw + 2; });
     if (+d) { const s = String(d), w = s.length * 4 - 1; x.fillStyle = '#0a1426'; x.fillRect(a - (w >> 1) - 1, b + 3, w + 2, 7);
       [...s].forEach((ch, k) => [...MFONT[ch]].forEach((bit, q) => { if (bit === '1') p(a - (w >> 1) + k * 4 + q % 3, b + 4 + (q / 3 | 0), on ? '#ffffff' : here ? '#ffb347' : dim ? '#56657f' : '#a9c0e2'); })); }
   });
