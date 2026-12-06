@@ -128,3 +128,8 @@ const PRIZES = [
 // 슬롯: [무늬, 확률, 배수(돌려받는 총액)]. 나머지는 꽝. 기대값 117%
 const SLOT = { bets: [10, 50, 200, 1000], sym: { bell: ['slot/ringing-bell', '#ffd978'], star: ['slot/round-star', '#9cd0ff'], seven: [null, '#ff6a5a'], bar: ['slot/gold-bar', '#ffb347'], cherry: ['slot/cherry', '#ff8fb0'] },
   win: [['bell', .12, 3], ['star', .05, 10], ['seven', .008, 30], ['bar', .0007, 100]] };
+// 블랙잭: 스플릿 없음. 딜러는 17에서 멈춘다. 받는 총액의 배수. 21(세 장 넘게, 두 배로 만든 것도)은 블랙잭으로 치고, 비기면 손님이 이긴다
+const BJ = { bj: 3, win: 2, sur: .5, stand: 17 };
+// 돌림판: 스무 칸. 0배 넷, 1배 여섯, 1.5배 다섯, 2배 다섯 (20% · 30% · 25% · 25%)
+const WHEEL = [2, 1, 0, 1.5, 1, 2, 1.5, 1, 0, 2, 1.5, 1, 2, 0, 1.5, 1, 2, 1.5, 0, 1];
+const BINGO = { pay: 1.5 };

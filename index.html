@@ -62,6 +62,22 @@ img.icn{display:block;flex:none}
 .slotm .reel>div{display:flex;flex-direction:column}
 .slotm .reel i{height:120px;flex:none;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:44px;color:#ff6a5a;text-shadow:2px 2px 0 #7a1a14}
 .slotres{height:44px;display:flex;align-items:center;justify-content:center;font-size:16px;flex:none}
+.felt{position:relative;flex:none;background:#1f6a3c;border:2px solid #0d3a1f;box-shadow:inset 0 0 0 2px #2f8a52;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.hand{display:flex;align-items:center;gap:5px;min-height:62px}
+.hand .tot{margin-left:auto;font-size:18px;color:#fff0c4;text-shadow:2px 2px 0 #0d3a1f}
+.card{width:40px;height:58px;flex:none;background:#f6efe0;border:2px solid #1a1216;box-shadow:inset -2px -2px 0 #cfc4ac;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:17px;line-height:1.1;color:#1a1216}
+.card.r{color:#d8362c}.card small{font-size:15px}
+.card.bk{background:#7a1f2a url(assets/ui/card-back.png) center/100% 100%;image-rendering:pixelated;box-shadow:none}
+.bjdealer{position:relative;height:120px;flex:none;overflow:hidden;margin:0 -12px;background:#120a10;border-bottom:2px solid #3a557c}
+.bjdealer img{position:absolute;left:50%;top:6px;transform:translateX(-50%)}
+.acts4{display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:none}.acts4 .btn{height:46px;font-size:15px}
+.wheelbox{position:relative;width:260px;height:270px;margin:4px auto 0;flex:none}
+.wheelbox canvas{position:absolute;left:0;top:10px;width:260px;height:260px;image-rendering:pixelated}
+.wheelbox:after{content:"";position:absolute;left:50%;top:0;margin-left:-10px;border:10px solid transparent;border-top:18px solid #ffe08a;filter:drop-shadow(0 2px 0 #1a1216)}
+.bgrid{display:grid;grid-template-columns:repeat(3,72px);gap:6px;justify-content:center;flex:none;margin-top:6px}
+.bgrid button{height:72px;border:2px solid #1a1216;background:#f6efe0;color:#1a1216;font-size:26px;box-shadow:inset -3px -3px 0 #cfc4ac}
+.bgrid button.on{background:#e0463c;color:#fff;box-shadow:inset -3px -3px 0 #9a2a22}
+.bgrid button:disabled{opacity:1}
 .bets{display:flex;gap:6px;flex:none}.bets button{flex:1;height:40px;border:2px solid #2b3a57;background:#0e1626;color:#8ba3c7;font-size:13px}
 .bets button.on{border-color:#d9a83e;color:#1a1608;background:#ffd978}
 .tbox .tnext{margin-top:auto;align-self:flex-end;color:#ffe08a;font-style:normal;animation:pop .8s steps(2) infinite alternate}
