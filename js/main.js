@@ -438,7 +438,7 @@ ${sel && (FOODS[sel] || ITEMS[sel]) ? `<div class="row"><div class="g"><b>${fnam
 <div class="slotres">${res}</div>
 ${betRow(spin)}
 <div style="flex:1"></div>
-<button class="box gold big stick" data-a="slotpull" ${spin || S.chip < bet ? 'disabled' : ''}>${K}당긴다<small class="num">칩 ${bet}</small></button>`, true);
+<button class="box gold big stick" data-a="slotpull" ${spin || !bet || S.chip < bet ? 'disabled' : ''}>${K}당긴다<small class="num">칩 ${bet}</small></button>`, true);
   },
   bj() {
     const h = S.bj, play = h && h.st === 'play', two = play && h.p.length === 2;
@@ -448,7 +448,7 @@ ${betRow(spin)}
 <div class="hand">${h ? h.p.map(cardHtml).join('') : ''}${h ? `<span class="tot num">${bjVal(h.p)}</span>` : ''}</div></div>
 <div class="slotres">${res}</div>
 ${play ? `<div class="acts4"><button class="btn y" data-a="bja" data-x="hit">받는다</button><button class="btn y" data-a="bja" data-x="stand">멈춘다</button><button class="btn" data-a="bja" data-x="dbl" ${two && S.chip >= h.bet ? '' : 'disabled'}>두 배</button><button class="btn" data-a="bja" data-x="sur" ${two ? '' : 'disabled'}>포기</button></div>`
-      : betRow() + `<div style="flex:1"></div><button class="box gold big stick" data-a="bja" data-x="deal" ${S.chip < betNow() ? 'disabled' : ''}>${K}돌린다<small class="num">칩 ${betNow()}</small></button>`}`, true);
+      : betRow() + `<div style="flex:1"></div><button class="box gold big stick" data-a="bja" data-x="deal" ${!betNow() || S.chip < betNow() ? 'disabled' : ''}>${K}돌린다<small class="num">칩 ${betNow()}</small></button>`}`, true);
   },
   wheel(spin) {
     const L = wheelS.last;
@@ -456,7 +456,7 @@ ${play ? `<div class="acts4"><button class="btn y" data-a="bja" data-x="hit">받
 <div class="wheelbox"><canvas id="wh" width="130" height="130" style="transform:rotate(${wheelS.rot}deg);transition:${spin ? 'transform 2.6s cubic-bezier(.15,.6,.2,1)' : 'none'}"></canvas></div>
 <div class="slotres">${spin || !L ? '' : L.m ? `<b style="color:${L.m > 1 ? '#ffd978' : '#cfe2ff'}">×${L.m}</b>&nbsp;${gain(L.pay)}` : '<span style="color:#8ba3c7">꽝</span>'}</div>
 ${betRow(spin)}<div style="flex:1"></div>
-<button class="box gold big stick" data-a="wheelspin" ${spin || S.chip < betNow() ? 'disabled' : ''}>${K}돌린다<small class="num">칩 ${betNow()}</small></button>`, true);
+<button class="box gold big stick" data-a="wheelspin" ${spin || !betNow() || S.chip < betNow() ? 'disabled' : ''}>${K}돌린다<small class="num">칩 ${betNow()}</small></button>`, true);
     const cv = $('#wh'); if (spin) { cv.style.transition = 'none'; cv.style.transform = `rotate(${wheelS.prev || 0}deg)`; wheelDraw(cv); requestAnimationFrame(() => requestAnimationFrame(() => { cv.style.transition = 'transform 2.6s cubic-bezier(.15,.6,.2,1)'; cv.style.transform = `rotate(${wheelS.rot}deg)`; })); } else wheelDraw(cv);
     wheelS.prev = wheelS.rot;
   },
@@ -466,7 +466,7 @@ ${betRow(spin)}<div style="flex:1"></div>
     const res = !g ? '' : play ? (g.call ? `<span style="color:#cfe2ff">딜러: <b class="num">${g.call}</b></span>` : '') : g.pay ? `<b style="color:#ffd978">빙고</b>&nbsp;${gain(g.pay)}` : '<span style="color:#8ba3c7">꽝</span>';
     open('bingo', `<div class="bjdealer"><img class="px" src="assets/stand/bernard.png" alt=""></div><div class="ttl" style="margin-top:6px">숫자 빙고<span style="order:2;display:flex;gap:5px;align-items:center">${chipTag()}</span></div>
 <div class="felt"><div class="bgrid" style="margin:0">${cells}</div></div><div class="slotres">${res}</div>
-${play ? '' : betRow() + `<div style="flex:1"></div><button class="box gold big stick" data-a="bgdeal" ${S.chip < betNow() ? 'disabled' : ''}>${K}판을 받는다<small class="num">칩 ${betNow()}</small></button>`}`, true);
+${play ? '' : betRow() + `<div style="flex:1"></div><button class="box gold big stick" data-a="bgdeal" ${!betNow() || S.chip < betNow() ? 'disabled' : ''}>${K}판을 받는다<small class="num">칩 ${betNow()}</small></button>`}`, true);
   },
   grocer() {
     open('grocer', `${ttl('야시장 · 식재료 좌판')}<div class="sub">요리 솥에 넣는 것들 · 가진 골드 <span class="num" style="color:#ffd978">${S.gold}</span></div>` + Object.keys(FOODS).filter(id => !FOODS[id].chip).map(id => `<div class="row">${fic(id, 30)}<span class="g">${fname(id)}<small>가진 것 ${S.food[id] || 0}</small></span>
@@ -605,7 +605,7 @@ function slotRoll() {
 }
 const symHtml = k => `<i>${SLOT.sym[k][0] ? ic(SLOT.sym[k][0], SLOT.sym[k][1], 40) : '7'}</i>`;
 function slotPull() {
-  const bet = betNow(); if (slotS.busy || S.chip < bet) return SND.no();
+  const bet = betNow(); if (slotS.busy || !bet || S.chip < bet) return SND.no();
   const res = slotRoll(); S.chip += bet * res.mul - bet; save();
   slotS.busy = 1; slotS.last = null; W.slot(res);
   const ks = Object.keys(SLOT.sym);
@@ -620,9 +620,14 @@ function slotPull() {
 }
 
 // 판돈 고르는 줄과 결과 줄 (도박 넷이 같이 쓴다)
-let betI = 0;
-const betNow = () => SLOT.bets[betI];
-const betRow = off => `<div class="bets">${SLOT.bets.map((b, i) => `<button class="${i === betI ? 'on' : ''}" data-a="bet" data-x="${i}" ${off ? 'disabled' : ''}>${b}</button>`).join('')}</div>`;
+let betV = 10;   // 판돈은 손으로 적는다. 숫자만 받고(소수점·부호는 지운다) 배당의 끝수는 버린다
+const betNow = () => betV;
+const betRow = off => `<label class="betin"><span class="chipc"></span><input id="bet" class="num" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="7" autocomplete="off" value="${betV || ''}" ${off ? 'disabled' : ''}></label>`;
+document.addEventListener('input', e => {
+  if (e.target.id !== 'bet') return;
+  const v = e.target.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 7); if (v !== e.target.value) e.target.value = v; betV = +v || 0;
+  const b = document.querySelector('#win .stick'); if (b) { b.disabled = !betV || S.chip < betV; const sm = b.querySelector('small'); if (sm) sm.textContent = '칩 ' + betV; }
+});
 const gain = n => `<span class="chipc"></span>&nbsp;<b class="num" style="color:#ffb0a8">+${n}</b>`;
 // ----- 블랙잭. 손패는 S.bj 에 들어 있고 누를 때마다 저장한다(되돌려 다시 뽑기 막기). 카드는 [끗수 1~13, 무늬 0~3]
 const bjCard = () => [1 + ri(13), ri(4)];
@@ -635,7 +640,7 @@ function bjEnd(kind) {
 function bjDealer() { const h = S.bj; while (bjVal(h.d) < BJ.stand) h.d.push(bjCard()); const p = bjVal(h.p), d = bjVal(h.d); bjEnd(d > 21 || p >= d ? 'win' : 'lose'); }
 function bjAfter() { const v = bjVal(S.bj.p); if (v > 21) return bjEnd('lose'); if (v === 21) return bjEnd('bj'); save(); W.bj(); }
 const BJA = {
-  deal() { const bet = betNow(); if (S.chip < bet || (S.bj && S.bj.st === 'play')) return SND.no(); S.chip -= bet; S.bj = { bet, p: [bjCard(), bjCard()], d: [bjCard(), bjCard()], st: 'play' }; SND.put(); hud(); bjAfter(); },
+  deal() { const bet = betNow(); if (!bet || S.chip < bet || (S.bj && S.bj.st === 'play')) return SND.no(); S.chip -= bet; S.bj = { bet, p: [bjCard(), bjCard()], d: [bjCard(), bjCard()], st: 'play' }; SND.put(); hud(); bjAfter(); },
   hit() { S.bj.p.push(bjCard()); SND.put(); bjAfter(); },
   stand() { bjDealer(); },
   dbl() { const h = S.bj; if (h.p.length !== 2 || S.chip < h.bet) return SND.no(); S.chip -= h.bet; h.bet *= 2; h.p.push(bjCard()); SND.put(); hud(); const v = bjVal(h.p); v > 21 ? bjEnd('lose') : v === 21 ? bjEnd('bj') : bjDealer(); },
@@ -652,7 +657,7 @@ function wheelDraw(cv) {
   x.beginPath(); x.arc(0, 0, 10, 0, 7); x.fillStyle = '#d9a83e'; x.fill(); x.stroke();
 }
 function wheelSpin() {
-  const bet = betNow(); if (wheelS.busy || S.chip < bet) return SND.no();
+  const bet = betNow(); if (wheelS.busy || !bet || S.chip < bet) return SND.no();
   const i = ri(WHEEL.length), pay = Math.floor(bet * WHEEL[i]); S.chip += pay - bet; save();   // 결과를 먼저 정해 저장하고 돌린다
   const step = 360 / WHEEL.length, to = 360 - (i + .5) * step, cur = ((wheelS.rot % 360) + 360) % 360;
   wheelS.rot += 360 * 4 + ((to - cur + 360) % 360); wheelS.busy = 1; wheelS.last = null; W.wheel(1);
@@ -669,7 +674,7 @@ function bgCheck() {
   save(); hud(); if (win === 'bingo') W.bingo();
 }
 const BGA = {
-  deal() { const bet = betNow(); if (S.chip < bet || (S.bg && S.bg.st === 'play')) return SND.no(); S.chip -= bet;
+  deal() { const bet = betNow(); if (!bet || S.chip < bet || (S.bg && S.bg.st === 'play')) return SND.no(); S.chip -= bet;
     const n = [1, 2, 3, 4, 5, 6, 7, 8, 9]; for (let i = 8; i > 0; i--) { const j = ri(i + 1); [n[i], n[j]] = [n[j], n[i]]; }
     S.bg = { bet, n, m: n.map(() => 0), step: 0, st: 'play' }; S.bg.m[ri(9)] = 1; hud(); SND.put(); bgCall(); },
   pick(i) { const g = S.bg; if (!g || g.st !== 'play' || g.step !== 1 || g.m[+i]) return SND.no(); g.m[+i] = 3; g.step = 2; g.call = null; SND.put(); bgCheck(); if (g.st === 'play') { save(); setTimeout(() => { if (S.bg === g && g.st === 'play') bgCall(); }, 500); } }
@@ -748,7 +753,7 @@ const A = {
   chipx(x) { const [m, n] = x.split(','), v = +n; if (m === 'in') { if (S.gold < v) return SND.no(); S.gold -= v; S.chip += v * CHIP.buy; } else { if (S.chip < v) return SND.no(); S.chip -= v; S.gold += v / CHIP.sell; } hud(); save(); win === 'pawn' ? W.pawn(m) : W.chipx(m); },
   pawn: t => W.pawn(t),
   pzbuy(k) { const o = PRIZES.find(o => o.k === k); if (S.chip < o.c || (o.per === 'd' && S.pzbuy[k] === S.day)) return SND.no(); S.chip -= o.c; give(o.to === 'seed' ? S.seed : S.food, k, 1); if (o.per) S.pzbuy[k] = S.day; hud(); save(); W.prize(); },
-  bet(i) { if (slotS.busy || wheelS.busy) return; betI = +i; ({ slot: W.slot, bj: W.bj, wheel: W.wheel, bingo: W.bingo }[win] || (() => { }))(); }, slotpull: slotPull,
+  slotpull: slotPull,
   bja(k) { if (k !== 'deal' && !(S.bj && S.bj.st === 'play')) return; BJA[k](); }, wheelspin: wheelSpin, bgdeal: () => BGA.deal(), bgpick: i => BGA.pick(i),
   wbuy(x) { const [m, t] = x.split(',').map(Number), p = { m, t, c: null, ct: 0 }, g = wprice(p); if (S.gold < g) return SND.no(); S.gold -= g; give(S.pot, pk(p), 1); hud(); save(); W.witch('p'); },
   wsell(k) { if (!S.pot[k]) return; S.gold += Math.round(val(pp(k)) * WITCH.buy); give(S.pot, k, -1); hud(); save(); W.witch('s'); },
@@ -1046,7 +1051,7 @@ pad.addEventListener('pointermove', e => { if (e.pointerId === padId) held = pad
 ['pointerup', 'pointercancel'].forEach(n => pad.addEventListener(n, e => { if (e.pointerId === padId) { padId = null; held = null; } }));
 pad.addEventListener('contextmenu', e => e.preventDefault());
 const KD = { ArrowDown: 0, ArrowLeft: 1, ArrowRight: 2, ArrowUp: 3 };
-addEventListener('keydown', e => { if (e.target.tagName === 'TEXTAREA') return; if (e.key in KD) { held = KD[e.key]; e.preventDefault(); } else if (e.key === 'z' || e.key === 'Enter' || e.key === ' ') press('a'); else if (e.key === 'x' || e.key === 'Escape') press('b'); });
+addEventListener('keydown', e => { if (e.target.tagName === 'TEXTAREA') return; if (e.target.tagName === 'INPUT') { if (e.key === 'Enter') e.target.blur(); return; } if (e.key in KD) { held = KD[e.key]; e.preventDefault(); } else if (e.key === 'z' || e.key === 'Enter' || e.key === ' ') press('a'); else if (e.key === 'x' || e.key === 'Escape') press('b'); });
 addEventListener('keyup', e => { if (e.key in KD && held === KD[e.key]) held = null; });
 const ICONS = [...new Set(Object.values(ITEMS).map(i => i.ic).concat(BOTTLE.slice(1).map(b => 'potion/' + b), ['misc/plant-seed', 'misc/padlock'], Object.values(SLOT.sym).map(v => v[0]).filter(Boolean), Object.values(ARTS).map(a => a.ic), Object.values(FOODS).map(f => f.ic), DISHES.map(d => d.ic), Object.values(DISHX).map(d => d.ic)))];
 const loadIcon = p => fetch('assets/icons/' + p + '.svg').then(r => r.text()).then(t => { SVG[p] = t.replace('<svg ', '<svg width="256" height="256" '); }).catch(() => { });
