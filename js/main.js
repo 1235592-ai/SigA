@@ -120,6 +120,7 @@ const KSAY = {
 };
 function meetKeep(id) {
   const off = (S.day - 1) % 7 === REST[id];
+  if (S.met[id] !== S.day) { S.met[id] = S.day; save(); }   // 말을 걸면 이름을 듣는다(상태창에 이름이 뜬다)
   talk(id, KEEP[id].n, [off ? KSAY[id][1] : Math.random() < .3 ? KSAY[id][0] : '(임시 대사) 아직 할 말이 정해지지 않았다.']);
 }
 function meet(id) {
