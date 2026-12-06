@@ -15,7 +15,7 @@ const P = n => 'pl/' + n;
 const TPATH = (t, y0, y1, x0, x1, w = 320) => [[t, 0, y0, w, y1], [t, x0, y1, x1, 192], ['#edge', 0, y0, w, y0 + 1], ['#edge', 0, y1 - 1, x0, y1], ['#edge', x1, y1 - 1, w, y1], ['#edge', x0, y1, x0 + 1, 192], ['#edge', x1 - 1, y1, x1, 192]];
 const PLACES = {
   shops: {
-    name: '10구역 상점가 · 왼쪽 길은 집', at: 10, wall: 3, w: 20,
+    name: '10구역 상점가', at: 10, wall: 3, w: 20,
     bg: [['pl-cobble', 0, 0, 320, 192], ['pl-conc', 0, 0, 320, 80], ...TPATH('pl-brickpath', 80, 112, 128, 192)],
     objs: [[P('shop-vulcan'), 1, 76, { act: 'vulcan', d: 2 }], [P('shop-jewel'), 81, 76, { act: 'jewel', d: 2 }], [P('lamp-round'), 160, 92], [P('shop-witch'), 177, 76, { act: 'witch', d: 2 }], [P('shop-farm'), 255, 76, { act: 'farm', d: 2 }],
       [P('forge'), 6, 158], [P('anvil'), 40, 158], [P('stall-empty'), 4, 190], [P('seedlings'), 10, 191, { up: 10, walk: 1 }], [P('sack-bean'), 44, 190], [P('sack-flower'), 66, 190], [P('sack-leaf'), 98, 190],
