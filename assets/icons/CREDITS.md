@@ -3,7 +3,6 @@
 https://game-icons.net 의 아이콘이다. CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/). 검은 바탕을 지우고 색을 바꿔 쓸 수 있게 고쳤다.
 
 | 폴더 | 아이콘 | 만든 사람 |
-|---|---|---|
 | fire | chili-pepper | delapouite |
 | fire | fire-flower | delapouite |
 | fire | burning-embers | lorc |
@@ -50,6 +49,31 @@ https://game-icons.net 의 아이콘이다. CC BY 3.0 (https://creativecommons.o
 | dir | solid-leaf → plant | delapouite |
 | dir | stone-pile → earth | delapouite |
 | dir | poison-bottle → poison | lorc |
+| fire | tree-branch | lorc |
+| fire | salt-shaker | lorc |
+| fire | small-fire | lorc |
+| wind | mushroom | lorc |
+| wind | swap-bag | lorc |
+| wind | feathered-wing | lorc |
+| water | flowers | lorc |
+| water | powder | lorc |
+| water | fish-scales | delapouite |
+| water | glowing-artifact | delapouite |
+| plant | vine-leaf | lorc |
+| plant | cactus | delapouite |
+| plant | bamboo | delapouite |
+| plant | mushrooms-cluster | delapouite |
+| earth | beet | delapouite |
+| earth | pumpkin | delapouite |
+| earth | wheat | lorc |
+| earth | volcano | lorc |
+| earth | turtle-shell | lorc |
+| poison | paper-lantern | lorc |
+| poison | rose | lorc |
+| poison | butterfly | lorc |
+| poison | poison-gas | lorc |
+| poison | snake-bite | lorc |
+| misc | sprout | lorc |
 
 글꼴: Galmuri11 Bold (https://github.com/quiple/galmuri), SIL OFL 1.1. `assets/fonts/OFL.md`
 

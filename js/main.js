@@ -9,7 +9,7 @@ let S, IMG = {}, CR = {}, SVG = {}, IC = {}, win = null, held = null, anim = nul
 // ---------- 상태
 function fresh() {
   return {
-    v: 1, day: 1, gold: 60, mp: 30, max: 30, cp: 0, sk: 0, over: 0, inv: { wflower: 2, pleaf: 2 }, seed: { wflower: 3, pleaf: 3 }, mute: 0, pot: {},
+    v: 1, day: 1, gold: 60, mp: 30, max: 30, cp: 0, sk: 0, over: 0, inv: { wflower: 2, vine: 2 }, seed: { wflower: 3, vine: 3 }, mute: 0, pot: {},
     plots: Array.from({ length: 40 }, () => ({ id: null, st: 0, wet: false, lv: 0, mul: 0 })),
     up: {}, known: {}, seen: {}, tol: { max: 0, cp: 0, sk: 0 }, drank: {}, boost: 0, list: [], req: [], dem: [1, 1, 1, 1, 1, 1],
     scene: 'room', px: 5, py: 8, dir: 0
@@ -19,7 +19,19 @@ const nplot = () => S.up.p40 ? 40 : S.up.p12 ? 30 : S.up.p8 ? 20 : 10;
 const nslot = () => S.up.s4 ? 4 : S.up.s3 ? 3 : 2;
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
 // 예전 저장은 밭이 12칸이다. 모자란 칸을 채운다
-function fixPlots() { while (S.plots.length < 40) S.plots.push({ id: null, st: 0, wet: false, lv: 0, mul: 0 }); }
+function fixPlots() {
+  while (S.plots.length < 40) S.plots.push({ id: null, st: 0, wet: false, lv: 0, mul: 0 });
+  // 예전 이름을 새 이름으로. 없어진 재료는 버린다
+  const ren = o => { if (!o) return; Object.keys(o).forEach(k => { const n = OLDID[k] || k; if (n !== k) { o[n] = (o[n] || 0) + o[k]; delete o[k]; } else if (!ITEMS[k]) delete o[k]; }); };
+  ren(S.inv); ren(S.seed);
+  if (S.seen) Object.keys(S.seen).forEach(k => { if (OLDID[k]) { S.seen[OLDID[k]] = S.seen[k]; delete S.seen[k]; } });
+  S.plots.forEach(p => { if (p.id && OLDID[p.id]) p.id = OLDID[p.id]; if (p.id && !ITEMS[p.id]) { p.id = null; p.st = 0; } });
+}
+// 밭: st 는 자란 날수. 종류마다 다 자라는 날수가 다르다
+const days = id => KIND[ITEMS[id].k].day;
+const ripe = p => !!p.id && p.st >= days(p.id);
+const yieldOf = p => { const k = ITEMS[p.id].k; return (k === 'g' ? 1 : k === 'd' ? 1 + (p.lv >> 1) : YIELD + KIND[k].y + p.lv) * (1 + p.mul); };
+const seedG = id => KIND[ITEMS[id].k].seed;
 function load() {
   try { const t = localStorage.getItem(KEY); if (t) { S = Object.assign(fresh(), JSON.parse(t)); fixPlots(); return; } } catch (e) { }
   S = fresh(); newDay();
@@ -47,7 +59,7 @@ function spend(cost) { const e = effNow(cost); if (S.mp >= cost) S.mp -= cost; e
 function mix(ids, eff) {
   const v = [0, 0, 0, 0, 0, 0];
   ids.forEach(id => ITEMS[id].v.forEach((x, i) => v[i] += x));
-  const b = (1 + S.sk * .01) * eff, cut = 1 - Math.min(.7, S.sk * .01);
+  const b = (1 + S.sk * .01) * eff, cut = ids.some(id => ITEMS[id].nocut) ? 0 : 1 - Math.min(.7, S.sk * .01);
   const g = v.map(x => x * b);
   const net = g.map((x, i) => Math.max(0, r1(x - g[(i + 3) % 6] * cut)));
   let m = -1; net.forEach((x, i) => { if (x >= TH[0] && (m < 0 || x > net[m])) m = i; });
@@ -74,8 +86,9 @@ function pixIcon(path, color) {
 }
 const ic = (path, color, px) => `<img class="px" src="${pixIcon(path, color)}" alt="" style="width:${px}px;height:${px}px">`;
 const dvec = (i, px) => `<svg viewBox="0 0 24 24" width="${px}" height="${px}" fill="none" stroke="${DIRS[i].c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none">${DVEC[DIRS[i].k]}</svg>`;
-const sic = (id, px) => ic('misc/plant-seed', DIRS[ITEMS[id].d].c, px);
-const iic = (id, px) => ic(ITEMS[id].ic, DIRS[ITEMS[id].d].c, px);
+const icol = id => ITEMS[id].col || DIRS[ITEMS[id].d].c;
+const sic = (id, px) => ic('misc/plant-seed', icol(id), px);
+const iic = (id, px) => ic(ITEMS[id].ic, icol(id), px);
 const pic = (p, px) => ic('potion/' + BOTTLE[p.t], DIRS[p.m].c, px);
 const K = '<i class="k a"></i><i class="k b"></i><i class="k c"></i><i class="k d"></i>';
 const tag = (i, t) => `<span class="tag" style="color:${DIRS[i].c}" aria-label="${DIRS[i].n} ${t}">${dvec(i, 14)}${t}</span>`;
@@ -141,8 +154,8 @@ const live = () => S.plots.slice(0, nplot());
 function harvest(i) {
   let out = [];
   (S.up.multi ? live() : [S.plots[i]]).forEach(p => {
-    if (!p.id || p.st < 2) return;
-    const n = (YIELD + p.lv) * (1 + p.mul); give(S.inv, p.id, n); out.push(ITEMS[p.id].n + ' ' + n);
+    if (!ripe(p)) return;
+    const n = yieldOf(p); give(S.inv, p.id, n); out.push(ITEMS[p.id].n + ' ' + n);
     p.id = null; p.st = 0; p.wet = false; p.mul = 0;
   });
   SND.pick(); say('거뒀다: ' + out.join(', ')); save();
@@ -155,7 +168,7 @@ function sow(i, id) {
 }
 function plotFx(p, pl) {
   const f = [];
-  if (p.m === 3 && pl.id && pl.st < 2) f.push('바로 자란다');
+  if (p.m === 3 && pl.id && !ripe(pl)) f.push('바로 자란다');
   if (p.c && !S.known[p.c]) f.push('??? 뿌려 본다');
   else if (p.c === '34' && pl.lv < 4 && p.ct >= pl.lv + 1) f.push('칸 단계 +1');
   else if (p.c === '35') f.push('다음 수확 ×' + (1 + p.ct));
@@ -163,7 +176,7 @@ function plotFx(p, pl) {
 }
 function spray(i, k) {
   const p = pp(k), pl = S.plots[i], out = [];
-  if (p.m === 3 && pl.id && pl.st < 2) { pl.st = p.t >= 2 ? 2 : pl.st + 1; out.push('쑥 자랐다.'); }
+  if (p.m === 3 && pl.id && !ripe(pl)) { pl.st = p.t >= 2 ? days(pl.id) : pl.st + 1; out.push('쑥 자랐다.'); }
   if (p.c) {
     const was = S.known[p.c]; S.known[p.c] = 1;
     if (p.c === '34') { if (pl.lv < 4 && p.ct >= pl.lv + 1) { pl.lv++; out.push(`칸이 기름져졌다. ${pl.lv}단계.`); } else out.push('이 칸에는 더 센 것이 든다.'); }
@@ -299,8 +312,8 @@ ${S.up.multi ? '<div class="sub">빈 칸에 한꺼번에 심는다</div>' : ''}`
   plot(i) {
     const pl = S.plots[i];
     const rows = Object.keys(S.pot).map(k => { const p = pp(k), f = plotFx(p, pl); return f.length ? `<div class="row">${pic(p, 30)}<span class="g">${pname(p)}${ctext(p)}<small>${f.join(' · ')} · ${S.pot[k]}병</small></span><button class="btn y" data-a="spray" data-x="${i},${k}">뿌리기</button></div>` : ''; }).join('');
-    open('plot', `${ttl('밭 살피기')}<div class="box"><div class="line"><span>심긴 것</span><b>${pl.id ? ITEMS[pl.id].n + (pl.st >= 2 ? ' · 다 자람' : pl.wet ? ' · 자라는 중' : ' · 물 필요') : '빈 칸'}</b></div>
-<div class="line"><span>칸 단계</span><b class="num">${pl.lv} / 4</b></div><div class="line"><span>한 번 거두면</span><b class="num">${(YIELD + pl.lv) * (1 + pl.mul)}개</b></div></div>
+    open('plot', `${ttl('밭 살피기')}<div class="box"><div class="line"><span>심긴 것</span><b>${pl.id ? ITEMS[pl.id].n + (ripe(pl) ? ' · 다 자람' : (pl.wet ? ' · 자라는 중' : ' · 물 필요') + ' (' + pl.st + '/' + days(pl.id) + '일)') : '빈 칸'}</b></div>
+<div class="line"><span>칸 단계</span><b class="num">${pl.lv} / 4</b></div><div class="line"><span>한 번 거두면</span><b class="num">${pl.id ? yieldOf(pl) + '개' : '-'}</b></div></div>
 <div class="sub">뿌릴 수 있는 포션</div>${rows || '<div style="font-size:12px;color:#8ba3c7">지금 이 칸에 쓸 포션이 없다.</div>'}`);
   },
   market(t) {
@@ -316,9 +329,9 @@ ${S.up.multi ? '<div class="sub">빈 칸에 한꺼번에 심는다</div>' : ''}`
     } else if (t === 'r') {
       b = S.req.map((q, i) => { const k = reqKey(q); return `<div class="row"><span class="g"><b>${q.nick}</b><small>${DIRS[q.d].e} 포션 ${TIER[q.t]} 이상 한 병</small></span><span class="coin"></span><b class="num" style="color:#ffd978">${q.g}</b><button class="btn y" data-a="req" data-x="${i}" ${k ? '' : 'disabled'}>납품</button></div>`; }).join('') || '<div class="box">오늘 의뢰는 다 끝냈다.</div>';
     } else if (t === 'b') {
-      b = '<div class="sub">씨앗 · 심으면 이틀 뒤 ' + YIELD + '개</div>' + Object.keys(ITEMS).filter(id => ITEMS[id].crop).map(id => `<div class="row">${sic(id, 30)}<span class="g">${ITEMS[id].n} 씨앗<small>가진 것 ${S.seed[id] || 0}</small></span>
-<button class="btn y" data-a="buy" data-x="s,${id},1">${SEED}</button><button class="btn y" data-a="buy" data-x="s,${id},5">×5</button></div>`).join('')
-        + '<div class="sub" style="margin-top:4px">재료</div>' + Object.keys(ITEMS).map(id => `<div class="row">${iic(id, 30)}<span class="g">${ITEMS[id].n}<small>가진 것 ${S.inv[id] || 0}</small></span>${tag(ITEMS[id].d, ITEMS[id].v[ITEMS[id].d])}
+      b = '<div class="sub">씨앗</div>' + Object.keys(ITEMS).filter(id => ITEMS[id].crop && seedG(id)).map(id => `<div class="row">${sic(id, 30)}<span class="g">${ITEMS[id].n} 씨앗<small>${days(id)}일 · 가진 것 ${S.seed[id] || 0}</small></span>
+<button class="btn y" data-a="buy" data-x="s,${id},1">${seedG(id)}</button><button class="btn y" data-a="buy" data-x="s,${id},5">×5</button></div>`).join('')
+        + '<div class="sub" style="margin-top:4px">재료</div>' + Object.keys(ITEMS).filter(id => ITEMS[id].g && !ITEMS[id].rift).map(id => `<div class="row">${iic(id, 30)}<span class="g">${ITEMS[id].n}<small>가진 것 ${S.inv[id] || 0}</small></span>${tag(ITEMS[id].d, ITEMS[id].v[ITEMS[id].d])}
 <button class="btn" data-a="buy" data-x="m,${id},1">${ITEMS[id].g}</button><button class="btn" data-a="buy" data-x="m,${id},5">×5</button></div>`).join('');
     } else {
       b = UPS.map(u => S.up[u.k] ? `<div class="row" style="opacity:.5"><span class="g">${u.n}</span>완료</div>` : u.need && !S.up[u.need] ? '' : `<div class="row"><span class="g">${u.n}</span><span class="coin"></span><b class="num" style="color:#ffd978">${u.g}</b><button class="btn y" data-a="up" data-x="${u.k}" ${S.gold < u.g ? 'disabled' : ''}>산다</button></div>`).join('');
@@ -330,7 +343,7 @@ ${S.up.multi ? '<div class="sub">빈 칸에 한꺼번에 심는다</div>' : ''}`
     open('codex', `${ttl('책장 · 조합 기록')}` + PAIRS.map(c => `<div class="row"><span style="color:${DIRS[+c[0]].c}">${DIRS[+c[0]].n}</span>+<span style="color:${DIRS[+c[1]].c}">${DIRS[+c[1]].n}</span><span class="g">${S.known[c] ? `<b>${COMBO[c][0]}</b><small>${COMBO[c][1]}</small>` : '<span class="unk num">? ? ?</span>'}</span></div>`).join(''));
   },
   sleep() {
-    const dry = live().filter(p => p.id && p.st < 2 && !p.wet).length;
+    const dry = live().filter(p => p.id && !ripe(p) && !p.wet).length;
     open('sleep', `${ttl('침대')}<div class="box">오늘을 마감한다.<div class="line" style="margin-top:6px"><span>마켓 진열</span><b class="num">${S.list.length}개</b></div>
 ${dry && !S.up.water ? `<div class="line" style="color:#ff8f80"><span>물 안 준 칸</span><b class="num">${dry}칸</b></div>` : ''}</div>
 <button class="box gold big" data-a="settle">${K}잔다</button><button class="btn" data-a="close" style="height:44px">더 한다</button>`);
@@ -380,19 +393,19 @@ function settle() {
     if (Math.random() < prob(o)) { earn += o.g; L.push([pname(p), '+' + o.g, '#ffd978']); return false; }
     L.push([pname(p), '안 팔림', '#8ba3c7']); return true;
   });
-  let grew = 0, ripe = 0, got = [];
+  let grew = 0, nripe = 0, got = [];
   live().forEach(p => {
     if (!p.id) return;
-    if (p.st < 2 && (p.wet || S.up.water)) { p.st++; grew++; }
-    p.wet = false; if (p.st >= 2) ripe++;
+    if (!ripe(p) && (p.wet || S.up.water)) { p.st++; grew++; }
+    p.wet = false; if (ripe(p)) nripe++;
   });
   if (S.up.harv) live().forEach(p => {
-    if (!p.id || p.st < 2) return;
-    const id = p.id, n = (YIELD + p.lv) * (1 + p.mul); give(S.inv, id, n); got.push(ITEMS[id].n + ' ' + n);
+    if (!ripe(p)) return;
+    const id = p.id, n = yieldOf(p); give(S.inv, id, n); got.push(ITEMS[id].n + ' ' + n);
     p.id = null; p.st = 0; p.mul = 0;
     if (S.up.plant && S.seed[id]) { p.id = id; give(S.seed, id, -1); }
   });
-  L.push(['밭', `${grew}칸 자람 · ${ripe}칸 다 자람`]);
+  L.push(['밭', `${grew}칸 자람 · ${nripe}칸 다 자람`]);
   if (got.length) L.push(['거둔 것', got.join(', ')]);
   Object.keys(S.tol).forEach(k => { if (!S.drank[k]) S.tol[k] = Math.max(0, S.tol[k] - 1); });
   SND.sleep(); S.drank = {}; S.gold += earn; S.day++; S.mp = S.max; S.over = 0; newDay(); save(); hud();
@@ -416,7 +429,7 @@ const A = {
   unlist(i) { const o = S.list.splice(+i, 1)[0]; give(S.pot, o.k, 1); save(); W.market('s'); },
   pr(x) { const [i, d] = x.split(',').map(Number), o = S.list[i]; o.g = Math.max(1, o.g + d * Math.max(1, Math.round(val(pp(o.k)) * .1))); save(); W.market('s'); },
   req(i) { const q = S.req[+i], k = reqKey(q); if (!k) return; give(S.pot, k, -1); S.gold += q.g; S.req.splice(+i, 1); hud(); save(); W.market('r'); say(`${q.nick}에게 넘겼다. +${q.g}`); },
-  buy(x) { const [k, id, n] = x.split(','), g = (k === 's' ? SEED : ITEMS[id].g) * n; if (S.gold < g) { SND.no(); return say('골드가 모자라다.'); } S.gold -= g; give(k === 's' ? S.seed : S.inv, id, +n); hud(); save(); W.market('b'); },
+  buy(x) { const [k, id, n] = x.split(','), g = (k === 's' ? seedG(id) : ITEMS[id].g) * n; if (S.gold < g) { SND.no(); return say('골드가 모자라다.'); } S.gold -= g; give(k === 's' ? S.seed : S.inv, id, +n); hud(); save(); W.market('b'); },
   up(k) { const u = UPS.find(u => u.k === k); if (S.gold < u.g) return; S.gold -= u.g; S.up[k] = 1; hud(); save(); W.market('u'); say(u.n + ' — 됐다.'); },
   exp() { const t = $('#code'); t.value = btoa(unescape(encodeURIComponent(JSON.stringify(S)))); t.select(); say('코드를 만들었다. 복사해 둔다.'); },
   imp() { try { S = Object.assign(fresh(), JSON.parse(decodeURIComponent(escape(atob($('#code').value.trim()))))); fixPlots(); save(); close(); say('불러왔다.'); } catch (e) { say('코드가 맞지 않다.'); } },
@@ -428,10 +441,11 @@ function tiles(n, x0, y0, x1, y1) { const t = IMG['tiles/' + n]; for (let y = y0
 function box(x, y, w, h, c) { cx.strokeStyle = c || '#1a1216'; cx.lineWidth = 1; cx.strokeRect(x + .5, y + .5, w - 1, h - 1); }
 const O = (p, x, b) => [IMG['objects/' + p], x, b];
 const set = a => { const s = new Set(a); return (x, y) => s.has(x + ',' + y); };
+// 밭에서 보이는 모습: 씨앗(심은 날) → 새싹 → 어린 것 → 다 자란 것
 function cropImg(pl) {
-  const it = ITEMS[pl.id], n = pl.st === 0 ? 'sprout' : it.crop + '-' + pl.st, im = IMG['objects/crops/' + n];
-  if (!it.hs || pl.st === 0) return im;
-  return CR[pl.id + pl.st] || (CR[pl.id + pl.st] = hueShift(im, it.hs));
+  const it = ITEMS[pl.id], d = days(pl.id);
+  const n = pl.st >= d ? it.crop + '-2' : pl.st === 0 ? 'seed-' + it.sd : pl.st <= (d - 1) / 2 ? 'sprout-' + it.sp : it.crop + '-1';
+  return IMG['objects/crops/' + n];
 }
 function hueShift(img, [lo, hi, add]) {
   const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
@@ -517,7 +531,7 @@ const SC = {
       const p = S.plots[i];
       if (k === 'b') return ['', () => W.plot(i)];
       if (!p.id) return ['심기', () => W.seed(i)];
-      if (p.st >= 2) return ['거두기', () => harvest(i)];
+      if (ripe(p)) return ['거두기', () => harvest(i)];
       if (!p.wet) return ['물주기', () => water(i)];
       return ['살피기', () => W.plot(i)];
     }
@@ -673,7 +687,7 @@ skins();
 const FILES = ['tiles/grass', 'tiles/path', 'tiles/wood', 'tiles/wall', 'tiles/soil', 'tiles/soil-wet', 'jinwi/walk',
   'objects/house/window', 'objects/room/door', 'objects/room/bookshelf', 'objects/room/potion-shelf', 'objects/room/drawer', 'objects/room/workbench', 'objects/room/cauldron', 'objects/room/bed',
   'objects/farm/tree', 'objects/farm/bush', 'objects/farm/crate', 'objects/farm/fence-gate', 'objects/farm/fence-h', 'objects/farm/well', 'objects/farm/scarecrow', 'objects/farm/watering-can',
-  'objects/crops/sprout', 'objects/crops/berry-1', 'objects/crops/berry-2', 'objects/crops/flower-1', 'objects/crops/flower-2', 'objects/crops/grass-1', 'objects/crops/grass-2', 'objects/crops/root-1', 'objects/crops/root-2'];
+  ...[...new Set(Object.values(ITEMS).filter(i => i.crop).flatMap(i => ['objects/crops/' + i.crop + '-1', 'objects/crops/' + i.crop + '-2', 'objects/crops/seed-' + i.sd, 'objects/crops/sprout-' + i.sp]))]];
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-a],[data-k]'); if (!b || b.disabled) return;
   if (b.dataset.k) press(b.dataset.k); else { if (!/^(put|brew|buy|settle)$/.test(b.dataset.a)) SND.tap(); A[b.dataset.a](b.dataset.x); }

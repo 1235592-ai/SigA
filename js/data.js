@@ -8,21 +8,57 @@ const DIRS = [
   { k: 'earth', n: '대지', e: '방어', c: '#d8b384', hue: 35 },
   { k: 'poison', n: '독', e: '환혹', c: '#eaa4f0', hue: 295 }
 ];
-// v: 불 바람 물 식물 대지 독. crop이 있으면 밭에 심을 수 있다. hs: [바꿀 색조 범위 시작, 끝, 더할 값]
+// v: 불 바람 물 식물 대지 독. crop이 있으면 밭에 심을 수 있다(그 이름의 그림을 쓴다).
+// k: b 기본 / m 섞인 것 / d 진한 것 / g 황금순. sd, sp: 씨앗·새싹 그림 번호. rift: 균열 부산물(마켓에서 안 판다). 값은 전부 임시
+const KIND = { b: { day: 2, seed: 3, y: 0 }, m: { day: 3, seed: 6, y: -1 }, d: { day: 4, seed: 30 }, g: { day: 7 } };
 const ITEMS = {
-  fberry: { n: '불씨열매', d: 0, v: [3, 1, 0, 0, 0, 0], ic: 'fire/chili-pepper', crop: 'berry', g: 12 },
+  // 불
+  fberry: { n: '불씨열매', d: 0, v: [3, 1, 0, 0, 0, 0], ic: 'fire/chili-pepper', crop: 'fberry', k: 'b', sd: 6, sp: 1, g: 12 },
+  star: { n: '별불꽃', d: 0, v: [3, 2, 0, 0, 0, 0], ic: 'fire/fire-flower', crop: 'star', k: 'm', sd: 6, sp: 5, g: 20 },
+  ashtwig: { n: '잿가지', d: 0, v: [6, 0, 0, 0, 0, 0], ic: 'fire/tree-branch', crop: 'ashtwig', k: 'd', sd: 1, sp: 2, g: 45 },
   coal: { n: '숯가루', d: 0, v: [4, 0, 0, 0, 0, 1], ic: 'fire/coal-pile', g: 16 },
-  puff: { n: '솜털꽃', d: 1, v: [0, 3, 1, 0, 0, 0], ic: 'wind/dandelion-flower', crop: 'flower', hs: [180, 270, -55], g: 12 },
+  salt: { n: '끓는 소금', d: 0, v: [3, 0, 2, 0, 0, 0], ic: 'fire/salt-shaker', g: 30 },
+  flamesac: { n: '화염낭', d: 0, v: [8, 0, 0, 0, 0, 0], ic: 'fire/burning-embers', g: 90, rift: 1 },
+  // 바람
+  lavender: { n: '바람라벤더', d: 1, v: [0, 3, 1, 0, 0, 0], ic: 'wind/vanilla-flower', crop: 'lavender', k: 'b', sd: 3, sp: 7, g: 12 },
+  breath: { n: '숨결꽃', d: 1, v: [0, 3, 2, 0, 0, 0], ic: 'wind/dandelion-flower', crop: 'breath', k: 'm', sd: 5, sp: 3, g: 20 },
+  cloud: { n: '구름버섯', d: 1, v: [0, 6, 0, 0, 0, 0], ic: 'wind/mushroom', crop: 'cloud', k: 'd', sd: 2, sp: 10, g: 45 },
   feather: { n: '깃털', d: 1, v: [1, 4, 0, 0, 0, 0], ic: 'wind/feather', g: 16 },
-  wflower: { n: '물방울꽃', d: 2, v: [0, 1, 3, 0, 0, 0], ic: 'water/lotus-flower', crop: 'flower', g: 12 },
+  pollen: { n: '꽃가루 주머니', d: 1, v: [0, 3, 0, 2, 0, 0], ic: 'wind/swap-bag', g: 30 },
+  gustquill: { n: '돌풍 깃', d: 1, v: [0, 8, 0, 0, 0, 0], ic: 'wind/feathered-wing', g: 90, rift: 1 },
+  // 물
+  wflower: { n: '물방울꽃', d: 2, v: [0, 1, 3, 0, 0, 0], ic: 'water/lotus-flower', crop: 'wflower', k: 'b', sd: 7, sp: 4, g: 12 },
+  hydrangea: { n: '이슬수국', d: 2, v: [0, 0, 3, 2, 0, 0], ic: 'water/flowers', crop: 'hydrangea', k: 'm', sd: 7, sp: 8, g: 20 },
+  glowbead: { n: '빛구슬풀', d: 2, v: [0, 0, 6, 0, 0, 0], ic: 'water/glowing-artifact', crop: 'glowbead', k: 'd', sd: 7, sp: 5, g: 45 },
   pearl: { n: '진주조개', d: 2, v: [0, 0, 4, 1, 0, 0], ic: 'water/oyster-pearl', g: 16 },
-  pleaf: { n: '푸른잎', d: 3, v: [0, 0, 1, 3, 0, 0], ic: 'plant/herbs-bundle', crop: 'grass', g: 12 },
-  fern: { n: '고사리순', d: 3, v: [0, 0, 0, 4, 1, 0], ic: 'plant/fern', g: 16 },
-  eroot: { n: '굳은흙 뿌리', d: 4, v: [0, 0, 0, 1, 3, 0], ic: 'earth/plant-roots', crop: 'root', g: 12 },
+  clay: { n: '젖은 점토', d: 2, v: [0, 0, 3, 0, 2, 0], ic: 'water/powder', g: 30 },
+  scale: { n: '수정 비늘', d: 2, v: [0, 0, 8, 0, 0, 0], ic: 'water/fish-scales', g: 90, rift: 1 },
+  // 식물
+  vine: { n: '감김덩굴', d: 3, v: [0, 0, 1, 3, 0, 0], ic: 'plant/vine-leaf', crop: 'vine', k: 'b', sd: 4, sp: 6, g: 12 },
+  succulent: { n: '겹잎다육', d: 3, v: [0, 0, 0, 3, 2, 0], ic: 'plant/cactus', crop: 'succulent', k: 'm', sd: 4, sp: 9, g: 20 },
+  bamboo: { n: '마디죽순', d: 3, v: [0, 0, 0, 6, 0, 0], ic: 'plant/bamboo', crop: 'bamboo', k: 'd', sd: 1, sp: 2, g: 45 },
+  moss: { n: '이끼 뭉치', d: 3, v: [0, 0, 0, 4, 1, 0], ic: 'plant/herbs-bundle', g: 16 },
+  sap: { n: '가시 진액', d: 3, v: [0, 0, 0, 3, 0, 2], ic: 'poison/thorny-vine', g: 30 },
+  spore: { n: '포자 덩이', d: 3, v: [0, 0, 0, 8, 0, 0], ic: 'plant/mushrooms-cluster', g: 90, rift: 1 },
+  // 대지
+  turnip: { n: '돌순무', d: 4, v: [0, 0, 0, 1, 3, 0], ic: 'earth/beet', crop: 'turnip', k: 'b', sd: 2, sp: 3, g: 12 },
+  gourd: { n: '바위박', d: 4, v: [0, 0, 0, 0, 3, 2], ic: 'earth/pumpkin', crop: 'gourd', k: 'm', sd: 2, sp: 8, g: 20 },
+  wheat: { n: '쇠밀', d: 4, v: [0, 0, 0, 0, 6, 0], ic: 'earth/wheat', crop: 'wheat', k: 'd', sd: 4, sp: 10, g: 45 },
   ore: { n: '광석 조각', d: 4, v: [0, 0, 0, 0, 4, 1], ic: 'earth/ore', g: 16 },
-  shroom: { n: '얼룩버섯', d: 5, v: [0, 0, 0, 0, 1, 3], ic: 'poison/spotted-mushroom', crop: 'berry', hs: [330, 30, -75], g: 12 },
-  sting: { n: '전갈 꼬리', d: 5, v: [1, 0, 0, 0, 0, 4], ic: 'poison/scorpion-tail', g: 16 }
+  ash: { n: '화산재', d: 4, v: [2, 0, 0, 0, 3, 0], ic: 'earth/volcano', g: 30 },
+  carapace: { n: '갑각 조각', d: 4, v: [0, 0, 0, 0, 8, 0], ic: 'earth/turtle-shell', g: 90, rift: 1 },
+  // 독
+  shroom: { n: '얼룩버섯', d: 5, v: [0, 0, 0, 0, 1, 3], ic: 'poison/spotted-mushroom', crop: 'shroom', k: 'b', sd: 3, sp: 1, g: 12 },
+  lantern: { n: '홀림초롱', d: 5, v: [2, 0, 0, 0, 0, 3], ic: 'poison/paper-lantern', crop: 'lantern', k: 'm', sd: 3, sp: 7, g: 20 },
+  nightrose: { n: '밤장미', d: 5, v: [0, 0, 0, 0, 0, 6], ic: 'poison/rose', crop: 'nightrose', k: 'd', sd: 3, sp: 4, g: 45 },
+  sting: { n: '전갈 꼬리', d: 5, v: [1, 0, 0, 0, 0, 4], ic: 'poison/scorpion-tail', g: 16 },
+  mothdust: { n: '독나방 가루', d: 5, v: [0, 2, 0, 0, 0, 3], ic: 'poison/butterfly', g: 30 },
+  venom: { n: '독샘', d: 5, v: [0, 0, 0, 0, 0, 8], ic: 'poison/fangs', g: 90, rift: 1 },
+  // 황금순: 솥에 넣으면 마주 보는 방향끼리 깎이지 않는다. 씨앗은 칩으로만 산다(아직 얻는 곳이 없다)
+  gold: { n: '황금순', d: 4, v: [0, 0, 0, 0, 0, 0], ic: 'misc/sprout', crop: 'gold', k: 'g', sd: 8, sp: 9, nocut: 1, col: '#ffd978' }
 };
+// 예전 저장에 남은 이름을 새 이름으로 바꾼다
+const OLDID = { puff: 'lavender', pleaf: 'vine', eroot: 'turnip', fern: 'moss' };
 // 방향 선 아이콘 (Lucide, ISC)
 const DVEC = {fire: '<path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/>', wind: '<path d="M12.8 19.6A2 2 0 1 0 14 16H2"/><path d="M17.5 8a2.5 2.5 0 1 1 2 4H2"/><path d="M9.8 4.4A2 2 0 1 1 11 8H2"/>', water: '<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7"/>', plant: '<path d="M11 20a10 10 0 0 0 10-10 25.9 25.9 0 0 0-1.04-7.281 1 1 0 0 0-1.755-.325C15.833 5.5 13 5.5 9.8 6.1A7 7 0 0 0 11 20"/><path d="M2 21a5 5 0 0 1 2.911-4.544C7.613 15.212 8.351 15.24 11 13"/>', earth: '<path d="m8 3 4 8 5-5 5 15H2z"/>', poison: '<path d="m12.5 17-.5-1-.5 1z"/><path d="M15 22a1 1 0 0 0 1-1v-1a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20v1a1 1 0 0 0 1 1z"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="12" r="1"/>'};
 const TIER = ['', '하급', '중급', '상급', '최상급'];

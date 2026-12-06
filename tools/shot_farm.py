@@ -10,7 +10,7 @@ try:
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.goto('http://localhost:8765/index.html?sc=farm'); pg.wait_for_timeout(1200)
         pg.evaluate("""S.up.p8=1;S.up.p12=1; const ids=Object.keys(ITEMS).filter(k=>ITEMS[k].crop);
-          S.plots.forEach((p,i)=>{ if(i<30&&i%7!==5){p.id=ids[i%ids.length];p.st=i%3;p.wet=i%2===0;} });""")
+          S.up.p40=1; S.plots.forEach((p,i)=>{ if(i%11!==10){p.id=ids[i%ids.length];p.st=[0,1,2,9][(i/ids.length|0)+i%2*2];p.wet=i%2===0;} });""")
         for n,(x,y) in enumerate([(3,5),(16,5)]):
             pg.evaluate('S.px=%d;S.py=%d;S.dir=0'%(x,y)); pg.wait_for_timeout(3400 if n==0 else 500)
             pg.screenshot(path='out/farm%d.png'%n)
