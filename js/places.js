@@ -91,8 +91,7 @@ const PLACES = {
       [P('c-bar'), 22, 90, { over: 1 }], [P('c-stool'), 30, 110, { walk: 1 }], [P('c-stool'), 52, 110, { walk: 1 }], [P('c-stool'), 74, 110, { walk: 1 }], [P('c-stool'), 96, 110, { walk: 1 }],   // 의자는 밟고 설 수 있다. 거기서 바 너머로 말을 건다
       [P('slot'), 166, 70, { d: 2 }], [P('slot-blue'), 198, 70, { d: 2 }], [P('slot'), 230, 70, { d: 2 }],
       [P('blackjack'), 176, 130, { d: 2 }], [P('roulette'), 238, 128, { d: 2 }],
-      [P('bingo'), 14, 184, { d: 2, act: 'bingo' }],
-      [P('prize'), 200, 188, { d: 2, act: 'prize' }], [P('plant'), 264, 190]],
+      [P('bingo'), 6, 186, { d: 2, act: 'bingo' }], [P('prize'), 68, 188, { d: 2, act: 'prize' }], [P('plant'), 264, 190]],
     out: ['strip', 9, 5, 0], outx: [8, 9], enter: [8, 10, 3]
   },
   fog: {
