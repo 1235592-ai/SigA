@@ -211,7 +211,7 @@ function beep(f, d, t, w, v) {
   } catch (e) { }
 }
 // 녹음된 소리(assets/snd, Kenney CC0). 처음 쓸 때 받아서 풀어 둔다. w 는 몇 초 뒤, v 는 크기
-const SFXN = ['tick', 'stop', 'lever', 'chip', 'card-fan', 'card-place', 'result', 'win-small', 'win', 'win-big1', 'win-big2'], sfxB = {};
+const SFXN = ['tick', 'stop', 'lever', 'chip', 'card-fan', 'card-place', 'result', 'win-small', 'win', 'win-big1', 'win-big2', 'wheel-win', 'bg-win', 'bg-mark', 'bj-win', 'bj-21', 'bj-lose'], sfxB = {};
 function sfxLoad(n) { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return Promise.reject(); }
   return sfxB[n] = sfxB[n] || fetch('assets/snd/' + n + '.mp3').then(r => r.arrayBuffer()).then(a => new Promise((ok, no) => AC.decodeAudioData(a, ok, no))); }
 function sfx(n, w, v) {
@@ -652,7 +652,7 @@ function bjVal(cs) { let t = 0, a = 0; cs.forEach(([r]) => { t += Math.min(r, 10
 function bjEnd(kind) {
   const h = S.bj; h.st = 'done'; h.res = kind;
   h.pay = Math.floor(h.bet * ({ bj: BJ.bj, win: BJ.win, sur: BJ.sur }[kind] || 0)); S.chip += h.pay; save(); hud(); W.bj();
-  kind === 'lose' ? SND.fail() : sfx(kind === 'bj' ? 'win-big1' : kind === 'sur' ? 'result' : 'win', .35); if (kind === 'bj' || kind === 'win') sfx('chip', .5);
+  sfx({ bj: 'bj-21', win: 'bj-win' }[kind] || 'bj-lose', .35); if (kind === 'bj' || kind === 'win') sfx('chip', .5);
 }
 function bjDealer() { const h = S.bj; sfx('card-place'); while (bjVal(h.d) < BJ.stand) { h.d.push(bjCard()); sfx('card-place', (h.d.length - 2) * .16); } const p = bjVal(h.p), d = bjVal(h.d); bjEnd(d > 21 || p >= d ? 'win' : 'lose'); }
 function bjAfter() { const v = bjVal(S.bj.p); if (v > 21) return bjEnd('lose'); if (v === 21) return bjEnd('bj'); save(); W.bj(); }
@@ -678,15 +678,15 @@ function wheelSpin() {
   const i = ri(WHEEL.length), pay = Math.floor(bet * WHEEL[i]); S.chip += pay - bet; save();   // 결과를 먼저 정해 저장하고 돌린다
   const step = 360 / WHEEL.length, to = 360 - (i + .5) * step, cur = ((wheelS.rot % 360) + 360) % 360;
   wheelS.rot += 360 * 4 + ((to - cur + 360) % 360); wheelS.busy = 1; wheelS.last = null; W.wheel(1);
-  sfxTicks(2.55, .04, .42, .55); setTimeout(() => { wheelS.busy = 0; wheelS.last = { m: WHEEL[i], pay }; hud(); if (win === 'wheel') W.wheel(); const m = WHEEL[i]; m ? sfx(m >= 2 ? 'win' : m > 1 ? 'win-small' : 'result') : SND.fail(); if (m > 1) sfx('chip', .2); }, 2700);
+  sfxTicks(2.55, .04, .42, .55); setTimeout(() => { wheelS.busy = 0; wheelS.last = { m: WHEEL[i], pay }; hud(); if (win === 'wheel') W.wheel(); const m = WHEEL[i]; m ? sfx(m >= 2 ? 'wheel-win' : m > 1 ? 'win-small' : 'result') : SND.fail(); if (m > 1) sfx('chip', .2); }, 2700);
 }
 // ----- 숫자 빙고. 판은 S.bg. 딜러 – 나 – 딜러 차례로 숫자를 부르고 한 줄이 되면 이긴다
 const BLINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
 const bgLine = m => BLINES.some(l => l.every(i => m[i]));
-function bgCall() { const g = S.bg, free = g.m.map((v, i) => v ? -1 : i).filter(i => i >= 0), i = free[ri(free.length)]; g.m[i] = 2; g.step++; g.call = g.n[i]; sfx('result'); bgCheck(); }
+function bgCall() { const g = S.bg, free = g.m.map((v, i) => v ? -1 : i).filter(i => i >= 0), i = free[ri(free.length)]; g.m[i] = 2; g.step++; g.call = g.n[i]; sfx('bg-mark', 0, .45); bgCheck(); }
 function bgCheck() {
   const g = S.bg;
-  if (bgLine(g.m)) { g.st = 'done'; g.pay = Math.floor(g.bet * BINGO.pay); S.chip += g.pay; sfx('win-small', .25); sfx('chip', .4); }
+  if (bgLine(g.m)) { g.st = 'done'; g.pay = Math.floor(g.bet * BINGO.pay); S.chip += g.pay; sfx('bg-win', .3); sfx('chip', .45); }
   else if (g.step >= 3) { g.st = 'done'; g.pay = 0; SND.fail(); }
   save(); hud(); if (win === 'bingo') W.bingo();
 }
@@ -694,7 +694,7 @@ const BGA = {
   deal() { const bet = betNow(); if (!bet || S.chip < bet || (S.bg && S.bg.st === 'play')) return SND.no(); S.chip -= bet;
     const n = [1, 2, 3, 4, 5, 6, 7, 8, 9]; for (let i = 8; i > 0; i--) { const j = ri(i + 1); [n[i], n[j]] = [n[j], n[i]]; }
     S.bg = { bet, n, m: n.map(() => 0), step: 0, st: 'play' }; S.bg.m[ri(9)] = 1; hud(); sfx('chip'); bgCall(); },
-  pick(i) { const g = S.bg; if (!g || g.st !== 'play' || g.step !== 1 || g.m[+i]) return SND.no(); g.m[+i] = 3; g.step = 2; g.call = null; SND.put(); bgCheck(); if (g.st === 'play') { save(); setTimeout(() => { if (S.bg === g && g.st === 'play') bgCall(); }, 500); } }
+  pick(i) { const g = S.bg; if (!g || g.st !== 'play' || g.step !== 1 || g.m[+i]) return SND.no(); g.m[+i] = 3; g.step = 2; g.call = null; sfx('bg-mark', 0, .45); bgCheck(); if (g.st === 'play') { save(); setTimeout(() => { if (S.bg === g && g.st === 'play') bgCall(); }, 500); } }
 };
 
 // ---------- 가게 셈
