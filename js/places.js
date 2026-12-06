@@ -84,10 +84,13 @@ const PLACES = {
   casino: {
     name: '얼리 골드', at: 11, wall: 3, w: 18,
     bg: [['pl-carpet', 0, 48, 288, 192], ['pl-darkwall', 0, 0, 288, 48], ['#gold', 0, 46, 288, 48], ['#shade', 0, 48, 288, 51], ['#mat', 128, 186, 160, 192]],
-    objs: [[P('column'), 4, 54], [P('column'), 96, 54], [P('column'), 136, 54], [P('column'), 268, 54], [P('bottles-a'), 30, 40, { w: 1 }], [P('bottles-b'), 62, 40, { w: 1 }],
-      [P('bar-a'), 24, 86], [P('bar-b'), 66, 86], [P('stool'), 30, 112], [P('stool'), 52, 112], [P('stool'), 74, 112],
-      [P('slot'), 158, 104], [P('slot-blue'), 192, 104], [P('slot'), 226, 104], [P('roulette'), 232, 146, { d: 2 }], [P('blackjack'), 166, 146, { d: 2 }], [P('chipper-a'), 4, 190, { act: 'chip' }], [P('chipper-b'), 30, 190, { act: 'chip' }], [P('bingo'), 58, 172, { d: 2, act: 'bingo' }],
-      [P('prize'), 176, 190, { d: 2, act: 'prize' }], [P('plant'), 264, 190]],
+    // 벽: 깃발, 술 선반 둘, 벽등, 칩 문양, 그림. 슬롯은 벽에 붙여 위쪽 절반이 벽에 걸친다
+    objs: [[P('c-banner'), 4, 40, { w: 1 }], [P('c-shelf-a'), 28, 40, { w: 1 }], [P('c-shelf-b'), 66, 40, { w: 1 }], [P('c-sconce'), 106, 32, { w: 1 }], [P('c-emblem'), 128, 36, { w: 1 }], [P('c-painting'), 262, 38, { w: 1 }],
+      [P('c-bar'), 22, 90], [P('c-stool'), 30, 110], [P('c-stool'), 52, 110], [P('c-stool'), 74, 110], [P('c-stool'), 96, 110],
+      [P('slot'), 166, 70, { d: 2 }], [P('slot-blue'), 198, 70, { d: 2 }], [P('slot'), 230, 70, { d: 2 }],
+      [P('blackjack'), 176, 130, { d: 2 }], [P('roulette'), 238, 128, { d: 2 }],
+      [P('chipper-a'), 4, 190, { act: 'chip' }], [P('chipper-b'), 32, 190, { act: 'chip' }], [P('bingo'), 66, 184, { d: 2, act: 'bingo' }],
+      [P('prize'), 200, 188, { d: 2, act: 'prize' }], [P('plant'), 264, 190]],
     out: ['strip', 9, 5, 0], outx: [8, 9], enter: [8, 10, 3]
   },
   fog: {

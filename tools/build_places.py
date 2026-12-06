@@ -15,7 +15,7 @@ SRC, OBJ, TIL = 'assets/src/', 'assets/objects/pl/', 'assets/tiles/'
 os.makedirs(OBJ, exist_ok=True)
 made = []
 
-# 원본 → [(번호, 이름, 옵션)]  옵션: half=실제 도트 격자(큰 격자의 절반)로 딴다, avg=(a, b) 실제 격자로 딴 크기의 a/b 배로 원본을 평균으로 줄이고 섞인 색을 격자 그림의 색으로 되돌린다(표의 ⑥ "평균 + 또렷하게". 사용자가 가게·좌판은 이 방식으로 정했다), s=(a, b) 격자대로 딴 그림을 a/b 배로 줄이거나 늘린다(먼저 제대로 따고 크기는 그다음에 맞춘다. 사용자 지시), p=칸 크기 고정(격자를 안 찾는다. 예전 것만 쓴다), bands=위아래 나눠 따기(지금은 안 쓴다. 통째로 따는 쪽이 더 반듯했다), crop=(x0,y0,x1,y1 비율)로 상자 줄이기
+# 원본 → [(번호, 이름, 옵션)]  옵션: g=그 장의 실제 도트 한 칸 크기(픽셀). avg 의 크기를 격자 그림 대신 이 값으로 잰다(격자 찾기가 한쪽 축에서 빗나가는 물건용), half=실제 도트 격자(큰 격자의 절반)로 딴다, avg=(a, b) 실제 격자로 딴 크기의 a/b 배로 원본을 평균으로 줄이고 섞인 색을 격자 그림의 색으로 되돌린다(표의 ⑥ "평균 + 또렷하게". 사용자가 가게·좌판은 이 방식으로 정했다), s=(a, b) 격자대로 딴 그림을 a/b 배로 줄이거나 늘린다(먼저 제대로 따고 크기는 그다음에 맞춘다. 사용자 지시), p=칸 크기 고정(격자를 안 찾는다. 예전 것만 쓴다), bands=위아래 나눠 따기(지금은 안 쓴다. 통째로 따는 쪽이 더 반듯했다), crop=(x0,y0,x1,y1 비율)로 상자 줄이기
 SHEETS = {
     'plaza-a': [(2, 'gate', {}), (5, 'lamp', {}), (6, 'planter', {}), (7, 'bench', {})],
     'plaza-b': [(0, 'billboard', {}), (1, 'fountain', {}), (5, 'planter2', {})],
@@ -36,9 +36,13 @@ SHEETS = {
     # 물건을 파는 자리(2026-12-07 받음). 가게처럼 크게 딴다. 여러 장 가운데 물건마다 나은 쪽을 골랐다
     'market-e': [(0, 'stall-grocer', {'half': 1, 'avg': (2, 3)}), (1, 'stall-rift', {'half': 1, 'avg': (2, 3)}), (2, 'stall-food', {'half': 1, 'avg': (2, 3)})],
     'market-d': [(3, 'mat-goods', {'half': 1, 'avg': (2, 3)})],
-    'casino-b': [(3, 'bingo', {'half': 1, 'avg': (2, 3)})],
+    'casino-b': [(3, 'bingo', {'half': 1, 'avg': (1, 2)})],   # 자리를 넓히려고 줄였다(사용자 지시)
     'casino-c': [(0, 'pawn-front', {'half': 1, 'avg': (3, 4)}), (1, 'chipper-a', {'half': 1, 'avg': (2, 3)})],
-    'casino-d': [(1, 'chipper-b', {'half': 1, 'avg': (2, 3)}), (2, 'prize', {'half': 1, 'avg': (2, 3)})],
+    'casino-d': [(1, 'chipper-b', {'half': 1, 'avg': (2, 3)}), (2, 'prize', {'half': 1, 'avg': (1, 2)})],
+    # 얼리 골드 바와 벽 장식(2026-12-07 받음). g 는 그 장의 실제 도트 한 칸(픽셀). 크기를 이 값으로 잰다
+    'casino-e': [(0, 'c-shelf-a', {'half': 1, 'g': 5.15, 'avg': (3, 7)}), (1, 'c-shelf-b', {'half': 1, 'g': 5.15, 'avg': (3, 7)}), (2, 'c-emblem', {'half': 1, 'g': 5.15, 'avg': (3, 7)}),
+                 (3, 'c-bar', {'half': 1, 'g': 5.15, 'avg': (3, 8)}), (4, 'c-stool', {'half': 1, 'g': 5.15, 'avg': (3, 7)})],
+    'casino-f': [(0, 'c-banner', {'half': 1, 'g': 5.15, 'avg': (1, 2)}), (1, 'c-sconce', {'half': 1, 'g': 5.15, 'avg': (1, 2)}), (2, 'c-painting', {'half': 1, 'g': 5.15, 'avg': (1, 2)})],
     'casino-junk-a': [(0, 'slot', {}), (1, 'blackjack', {}), (2, 'cardtable', {}), (3, 'roulette', {}), (4, 'column', {}), (5, 'stool', {}),
                       (8, 'planks', {}), (9, 'firedrum', {}), (10, 'junk-a', {}), (11, 'junk-b', {}), (12, 'register', {'crop': (.49, 0, 1, 1)}),
                       (13, 'hanging', {}), (14, 'pots', {}), (15, 'rug', {}), (6, '_carpet', {}), (7, '_darkwall', {})],
@@ -95,7 +99,8 @@ for sheet, items in SHEETS.items():
         im, px, py = snap.snap(src, bg, tuple(b), o.get('p', 10 if o.get('half') else p0), lab, fixed='p' in o, bands=o.get('bands', ()), keep=.34, half=bool(o.get('half')))   # 가는 선 지키기(사용자가 표에서 고름)
         if 'avg' in o:
             ref = snap.snap(src, bg, tuple(b), 10, lab, colors=200, keep=.34, half=True)[0]; n, dn = o['avg']
-            im = snap.crisp(snap.average(src, bg, tuple(b), lab, (round(ref.width * n / dn), round(ref.height * n / dn))), ref)
+            sz = (round((b[2] - b[0]) / o['g'] * n / dn), round((b[3] - b[1]) / o['g'] * n / dn)) if 'g' in o else (round(ref.width * n / dn), round(ref.height * n / dn))
+            im = snap.crisp(snap.average(src, bg, tuple(b), lab, sz), ref)
         elif 's' not in o: im = thin(im)
         z = np.array(im); mg = (z[..., 0] > 190) & (z[..., 2] > 190) & (z[..., 1] < 70) & (np.abs(z[..., 0].astype(int) - z[..., 2]) < 50); z[mg] = 0; im = Image.fromarray(z)   # 남은 자홍 얼룩. 배경색에 아주 가까운 것만 지운다(밝은 보라 천막을 배경으로 잘못 지운 적이 있다)
         tp = np.pad(z[..., 3] == 0, 1, constant_values=True); out = tp[:-2, 1:-1] | tp[2:, 1:-1] | tp[1:-1, :-2] | tp[1:-1, 2:]   # 빈칸에 맞닿은 분홍 점은 배경 찌꺼기다. 외곽선 안쪽의 보라·분홍은 건드리지 않는다
