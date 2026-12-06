@@ -1,5 +1,6 @@
 """스탠딩 그림의 배경을 투명하게 딴다. 바깥과 이어진 배경색은 전부 배경.
 갇힌 배경색 덩어리는 눈으로 보고 정한 번호(BGIDS)와 크기 기준(MINBG)만 배경으로 하고, 나머지(눈 흰자, 이, 렌즈 반사, 소매 끝)는 남긴다.
+이미 투명한 그림은 맨 아래 READY 에 이름만 적는다.
 쓰는 법: python3 tools/stand_cut.py   (저장소 맨 위에서. assets/stand 에 쓴다)
 배경 바로 옆(2칸 안)에 붙은 작은 점은 배경으로 친다."""
 import numpy as np, sys
@@ -83,3 +84,10 @@ for n in BG:
             rgba[on]=pt[on]; rgba[er]=0; print('   손으로 칠한 칸',int(on.sum()))
         else: print('   !! 덧칠 그림 크기가 안 맞음',pt.shape,rgba.shape)
     Image.fromarray(rgba).save('%s/%s.png'%(out,n)); print('  ',rgba.shape[1],'x',rgba.shape[0])
+# 사용자가 이미 투명하게 따서 준 그림: 한 칸 4픽셀을 원래 도트 크기로 줄이고 빈 둘레만 잘라 낸다. 다른 손질은 안 한다
+READY=['humming']
+for n in READY:
+    a=np.array(Image.open('assets/src/stand/%s.png'%n).convert('RGBA')); H,W=a.shape[0]//4,a.shape[1]//4
+    c=a[:H*4,:W*4].reshape(H,4,W,4,4)[:,1,:,1].copy(); c[c[...,3]<128]=0
+    ys,xs=np.where(c[...,3]>0); c=c[ys.min():ys.max()+1, xs.min():xs.max()+1]
+    Image.fromarray(c).save('%s/%s.png'%(out,n)); print(n,c.shape[1],'x',c.shape[0])
