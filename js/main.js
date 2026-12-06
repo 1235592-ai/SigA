@@ -88,7 +88,7 @@ function hud() {
   const on = Math.ceil(S.mp / S.max * 10);
   let seg = ''; for (let i = 0; i < 10; i++) seg += `<span class="${i < on ? 'on' : S.mp <= 0 ? 'low' : ''}"></span>`;
   const pop = lastGold !== null && lastGold !== S.gold; if (pop) SND.coin(); lastGold = S.gold;
-  $('#hud').innerHTML = `<b class="num">${S.day}일차</b><span style="flex:1"></span><span class="coin"></span><span class="num${pop ? ' pop' : ''}" style="color:#ffd978">${S.gold}</span>
+  $('#hud').innerHTML = `<b class="num">${S.day}일차 ${WD[(S.day - 1) % 7]}</b><span style="flex:1"></span><span class="coin"></span><span class="num${pop ? ' pop' : ''}" style="color:#ffd978">${S.gold}</span>
 <span class="sub" style="margin-left:6px">MP</span><span class="seg" role="img" aria-label="마력 ${Math.floor(S.max)} 중 ${Math.floor(S.mp)}">${seg}</span><span class="num">${Math.floor(S.mp)}<span style="color:#4d6f9f">/${Math.floor(S.max)}</span></span>`;
 }
 let tt;
@@ -528,7 +528,8 @@ function fillT(n, x0, y0, x1, y1) {
   for (let y = y0; y < y1; y += t.height) for (let x = x0; x < x1; x += t.width) cx.drawImage(t, x, y);
   cx.restore();
 }
-function place(d) {
+function place(d, key) {
+  const npc = () => whoAt(key, S.day);   // 오늘 이 장면에 서는 사람
   const sol = new Set(d.solid || []), lk = {}; let built = false;
   (d.links || []).forEach(l => l[0].forEach(([x, y]) => { lk[x + ',' + y] = l; sol.add(x + ',' + y); }));
   // 물건이 막는 칸: 바닥 줄에서 그림 폭만큼. d:2 는 한 줄 더
@@ -539,17 +540,20 @@ function place(d) {
   return {
     w: d.w || 12,
     bg() { d.bg.forEach(b => fillT(...b)); },
-    objs: () => d.objs.map(([n, x, b, o = {}]) => [IMG['objects/' + n], x, b - (o.up || 0), 0, o.up ? b : o.walk ? -1 : o.w ? 0 : b]),
-    solid(x, y) { if (!built) build(); return y < d.wall || sol.has(x + ',' + y); },
+    objs: () => d.objs.map(([n, x, b, o = {}]) => [IMG['objects/' + n], x, b - (o.up || 0), 0, o.up ? b : o.walk ? -1 : o.w ? 0 : b]).concat(npc().map(p => [IMG['people/' + p.id], p.x * 16 - 4, p.y * 16 + 15, 0, p.y * 16 + 15])),
+    solid(x, y) { if (!built) build(); return y < d.wall || sol.has(x + ',' + y) || npc().some(p => p.x === x && p.y === y); },
     auto(x, y) { const l = lk[x + ',' + y]; if (l) go(l[1], l[2], l[3], l[4]); },
     exit(x, y) {
       if (y > 11 && d.out && (!d.outx || (x >= d.outx[0] && x <= d.outx[1]))) { if (d.out === true) { W.map(); return; } return d.out; }
       if (x < 0 && d.left && d.lefty.includes(y)) return d.left;
     },
-    act(x, y) { const l = lk[x + ',' + y]; if (l) return [l[5], () => go(l[1], l[2], l[3], l[4])]; }
+    act(x, y) {
+      const p = npc().find(p => p.x === x && p.y === y); if (p) return [PEOPLE[p.id].n, () => talk(p.id, PEOPLE[p.id].n, ['(임시 대사) 아직 할 말이 정해지지 않았다.'])];
+      const l = lk[x + ',' + y]; if (l) return [l[5], () => go(l[1], l[2], l[3], l[4])];
+    }
   };
 }
-Object.keys(PLACES).forEach(k => SC[k] = place(PLACES[k]));
+Object.keys(PLACES).forEach(k => SC[k] = place(PLACES[k], k));
 const atNow = () => (PLACES[S.scene] || { at: 10 }).at;
 // 13구역 안개: 낮게 깔려 천천히 흐른다
 function fog(now) {
@@ -576,12 +580,13 @@ function drawMap(sel, at) {
     }
     p(i, j, col);
   }
-  const OV = ['..#######..', '.#aaaaaaa#.', '#aaaaaaaaa#', '.#aaaaaaa#.', '..#######..'], LK = ['.###.', '.#.#.', '#####', '##.##', '#####'];
+  const OV = ['..#######..', '.#aaaaaaa#.', '#aaaaaaaaa#', '.#aaaaaaa#.', '..#######..'], LK = ['.###.', '.#.#.', '#####', '##.##', '#####'], HT = ['.o.o.', 'o#o#o', 'o###o', '.o#o.', '..o..'];
   const art = (rows, ax, ay, pal) => rows.forEach((r, j) => [...r].forEach((ch, i) => { if (pal[ch]) p(ax - (r.length >> 1) + i, ay - (rows.length >> 1) + j, pal[ch]); }));
   Object.keys(MAPN).forEach(d => {
     const o = MAPN[d], [a, b] = o.p, on = +d === sel, here = +d === at, dim = o.lock || o.sea, col = on ? '#ffffff' : here ? '#ffb347' : dim ? '#3d4d68' : '#8fb4e8';
     art(OV, a, b, { '#': col, a: o.t === 'r' ? (on ? '#34598f' : '#0c1528') : col });
     if (o.lock) art(LK, a, b - 5, { '#': '#7f8ca3' });
+    else if (Object.keys(PLACES).some(k => PLACES[k].at === +d && whoAt(k, S.day).length)) art(HT, a + 7, b - 3, { '#': '#ff6fa0', o: '#3a0f22' });   // 하트: 오늘 이 구역에 만날 사람이 있다
     if (+d) { const s = String(d), w = s.length * 4 - 1; x.fillStyle = '#0a1426'; x.fillRect(a - (w >> 1) - 1, b + 3, w + 2, 7);
       [...s].forEach((ch, k) => [...MFONT[ch]].forEach((bit, q) => { if (bit === '1') p(a - (w >> 1) + k * 4 + q % 3, b + 4 + (q / 3 | 0), on ? '#ffffff' : here ? '#ffb347' : dim ? '#56657f' : '#a9c0e2'); })); }
   });
@@ -687,7 +692,7 @@ const loadIcon = p => fetch('assets/icons/' + p + '.svg').then(r => r.text()).th
   i.src = URL.createObjectURL(new Blob([t.replace('<svg ', '<svg width="256" height="256" ').replace(/currentColor/g, '#000')], { type: 'image/svg+xml' }));
 })).catch(() => { });
 load();
-Promise.all(ICONS.map(loadIcon).concat(FILES.concat(PLFILES).map(p => new Promise(r => { const i = new Image(); i.onload = () => { IMG[p.replace('objects/', 'objects/')] = i; r(); }; i.onerror = r; i.src = 'assets/' + p + '.png'; })))).then(() => {
+Promise.all(ICONS.map(loadIcon).concat(FILES.concat(PLFILES, Object.keys(PEOPLE).map(k => 'people/' + k)).map(p => new Promise(r => { const i = new Image(); i.onload = () => { IMG[p.replace('objects/', 'objects/')] = i; r(); }; i.onerror = r; i.src = 'assets/' + p + '.png'; })))).then(() => {
   cx.imageSmoothingEnabled = false; hud();
   const q = new URLSearchParams(location.search).get('sc'); if (q && SC[q]) { const e = PLACES[q] ? PLACES[q].enter : [5, 8, 0]; S.scene = q; S.px = e[0]; S.py = e[1]; S.dir = e[2]; }   // 확인용: ?sc=장면
   if (!SC[S.scene]) { S.scene = 'room'; S.px = 5; S.py = 8; }

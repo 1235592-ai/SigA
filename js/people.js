@@ -1,0 +1,55 @@
+// 사람: 누가 어느 요일에 어느 장면에 서는지. 자리 배치는 사용자가 정한 표 그대로다(docs/기획.md '자리 배치').
+// 요일은 0 월 ~ 6 일. 1일차가 월요일이다.
+// at: [장면, 지정 요일들, 주마다 새로 뽑는 날 수]
+const WD = '월화수목금토일';
+const PEOPLE = {
+  daniel: { n: '박다니엘', t: 'm', at: [['park', [6], 1], ['plaza', [1], 0], ['fog', [], 1]] },
+  geiz:   { n: '가이츠',   t: 'm', at: [['market', [], 2], ['strip', [], 1], ['lobby', [2], 0]] },
+  sosia:  { n: '소시아',   t: 'm', at: [['lobby', [0, 3], 0], ['gym', [5], 0], ['market', [], 1]] },
+  jaun:   { n: '허자운',   t: 'm', at: [['shops', [], 2], ['strip', [], 1], ['tavern', [4], 0]] },
+  juhwan: { n: '방주환',   t: 's', at: [['shops', [6], 0], ['plaza', [], 1]] },
+  akasha: { n: '헌터 아카샤', t: 's', at: [['casino', [4], 0], ['fog', [0], 0]] },
+  noah:   { n: '노아',     t: 's', at: [['gym', [3], 0], ['market', [], 1]] },
+  sion:   { n: '시온',     t: 's', at: [['lobby', [1], 0], ['park', [6], 0]] },
+  ain:    { n: '아인',     t: 's', at: [['tavern', [], 1], ['junk', [2], 0]] },
+  juho:   { n: '박주호',   t: 's', at: [['park', [6], 0], ['plaza', [], 1]] },
+  theo:   { n: '테오도르', t: 's', at: [['plaza', [], 1], ['casino', [], 1]] },
+  bore:   { n: '연보레',   t: 's', at: [['strip', [], 1], ['shops', [], 1]] },
+  zen:    { n: '젠',       t: 's', at: [['fog', [], 1], ['tavern', [5], 0]] },
+  enjeo:  { n: '엔저',     t: 's', fix: 'junk' }   // 만물상 안에 매일 있고 움직이지 않는다
+};
+// 장면마다 사람이 서는 칸. 한 장면에 하루 최대 세 명이라 셋씩(만물상은 엔저 자리가 맨 앞)
+const SPOTS = {
+  shops: [[4, 3], [13, 3], [17, 3]], plaza: [[2, 3], [12, 3], [16, 3]], lobby: [[3, 3], [12, 3], [5, 3]],
+  park: [[10, 3], [15, 3], [5, 2]], gym: [[6, 3], [12, 3], [15, 3]], market: [[3, 3], [13, 3], [16, 3]],
+  tavern: [[7, 3], [10, 3], [12, 3]], strip: [[4, 5], [12, 5], [17, 5]], casino: [[3, 3], [12, 3], [14, 3]],
+  fog: [[4, 5], [14, 5], [17, 5]], junk: [[4, 6], [6, 3], [8, 3], [11, 4]]
+};
+// 주 번호로 씨앗을 정해 뽑는다. 같은 주는 몇 번을 불러도 같은 결과
+function rng(seed) { let a = (seed * 2654435761 + 97) >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const WEEK = {};
+// 뽑는 차례: 지정 칸 → 가이츠 → 테오도르(가이츠가 없는 날에서) → 이틀짜리 칸 → 나머지. 한 장면에 하루 세 명까지(엔저 빼고)
+function week(w) {
+  if (WEEK[w]) return WEEK[w];
+  const R = rng(w + 1), day = Array.from({ length: 7 }, () => ({})), cnt = (d, sc) => Object.values(day[d]).filter(s => s === sc).length;
+  Object.keys(PEOPLE).forEach(id => (PEOPLE[id].at || []).forEach(([sc, fx]) => fx.forEach(d => day[d][id] = sc)));
+  const draw = (id, sc, ban) => {
+    let c = [0, 1, 2, 3, 4, 5, 6].filter(d => !day[d][id] && !(ban && day[d][ban])), ok = c.filter(d => cnt(d, sc) < 3);
+    if (ok.length) c = ok; if (!c.length) return;
+    day[c[Math.floor(R() * c.length)]][id] = sc;
+  };
+  const slots = id => PEOPLE[id].at.filter(a => a[2]).sort((a, b) => b[2] - a[2]);
+  const run = (id, ban, only2) => slots(id).forEach(([sc, , n]) => { if (only2 === undefined || (n > 1) === only2) for (let i = 0; i < n; i++) draw(id, sc, ban); });
+  run('geiz'); run('theo', 'geiz');
+  const rest = Object.keys(PEOPLE).filter(id => PEOPLE[id].at && id !== 'geiz' && id !== 'theo');
+  rest.forEach(id => run(id, null, true)); rest.forEach(id => run(id, null, false));
+  return WEEK[w] = day;
+}
+// 그날 그 장면에 서는 사람과 칸
+function whoAt(sc, dayN) {
+  const d = (dayN - 1) % 7, t = week(Math.floor((dayN - 1) / 7))[d], L = [];
+  Object.keys(PEOPLE).forEach(id => { if (PEOPLE[id].fix === sc || t[id] === sc) L.push(id); });
+  L.sort((a, b) => (PEOPLE[b].fix ? 1 : 0) - (PEOPLE[a].fix ? 1 : 0));
+  const sp = SPOTS[sc] || [], off = sc === 'junk' && !L.some(id => PEOPLE[id].fix) ? 1 : 0;
+  return L.map((id, i) => ({ id, x: (sp[i + off] || sp[0])[0], y: (sp[i + off] || sp[0])[1] }));
+}
