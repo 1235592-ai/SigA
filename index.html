@@ -70,6 +70,7 @@ i.k.c{left:-5px;bottom:-5px;border-right:0;border-top:0}i.k.d{right:-5px;bottom:
 .cell.in{animation:pop .25s steps(3)}
 .tabs{display:flex;gap:6px;flex:none}
 .tabs button{flex:1;height:38px;border:2px solid #2b3a57;background:#0e1626;color:#8ba3c7;font-size:13px}
+.tabs.sm button{font-size:12px}
 .tabs button.on{border-color:#6fb0ff;color:#06101f;background:#6fb0ff}
 .row{display:flex;align-items:center;gap:8px;padding:7px 9px;background:#0e1626;border:2px solid #2b3a57;font-size:13px;flex:none}
 .row .g{flex:1;min-width:0}
@@ -99,6 +100,10 @@ i.k.c{left:-5px;bottom:-5px;border-right:0;border-top:0}i.k.d{right:-5px;bottom:
 .pot svg{position:absolute;left:50%;top:0;width:390px;height:140px;margin-left:-195px}
 .pot .ring{transform-origin:195px 72px;animation:spin 40s linear infinite}
 .pot span{position:absolute;width:6px;height:6px;animation:rise 2.4s steps(10) infinite}
+.q{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border:2px dashed #3d5173;color:#7f93b3;font-size:11px;flex:none}
+.ings{display:flex;gap:3px;align-items:center;flex:none}
+.faded{opacity:.4}
+.pot .dishpv{position:absolute;left:calc(50% - 28px);top:44px;width:56px;height:56px;display:flex;align-items:center;justify-content:center;font-size:20px}
 .line{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:4px 0;border-bottom:2px dotted #1f2d47}
 textarea{width:100%;height:70px;background:#0e1626;border:2px solid #2b3a57;color:#cfe0fb;font-size:11px;font-family:monospace;-webkit-user-select:text;user-select:text}
 .mapbox{padding:0}
@@ -128,6 +133,7 @@ textarea{width:100%;height:70px;background:#0e1626;border:2px solid #2b3a57;colo
 <div id="toast" role="status"></div>
 </div>
 <script src="js/data.js"></script>
+<script src="js/dishes.js"></script>
 <script src="js/mapdata.js"></script>
 <script src="js/people.js"></script>
 <script src="js/pl-files.js"></script>

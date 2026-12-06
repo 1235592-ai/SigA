@@ -1,4 +1,4 @@
-# 요리 목록. 겹치는 조합·이름을 검사하고 docs/요리.md를 만든다.  python3 tools/dishes.py
+# 요리 목록. 겹치는 조합·이름을 검사하고 docs/요리.md 와 js/dishes.js(게임이 읽는 목록)를 만든다.  python3 tools/dishes.py
 SHOP="고기 생선 해산물 달걀 쌀 감자 우유 설탕 두부 면 빵 기름 토마토 초콜릿 딸기 레몬 잎채소".split()
 FARM="돌순무 쇠밀 바위박 마디죽순 구름버섯 불씨열매 얼룩버섯".split()
 CHIP="참치 송로".split()
@@ -21,6 +21,52 @@ def load():
         assert len(key)==len(ps),k; assert key not in seen,(k,n,seen.get(key)); seen[key]=n
         assert n not in names,n; names.add(n); rows[len(ps)].append((' + '.join(ps),n))
     return rows,names
+
+# ---------- 게임용 목록 (js/dishes.js)
+# 식재료 이름 → [게임 안 이름표, 아이콘, 색]. 밭 작물은 js/data.js 의 ITEMS 이름표를 그대로 쓴다
+FID={"고기":["meat","meat","#e58c7a"],"생선":["fish","salmon","#9cc8ff"],"해산물":["seafood","shrimp","#ffab8a"],"달걀":["egg","big-egg","#fff0c4"],"쌀":["rice","grain","#f2f2e6"],
+ "감자":["potato","potato","#d8b384"],"우유":["milk","milk-carton","#e6f0ff"],"설탕":["sugar","cubes","#ffffff"],"두부":["tofu","cube","#f3e6c4"],"면":["noodle","noodle-ball","#ffe0a0"],
+ "빵":["bread","bread","#e0a868"],"기름":["oil","jug","#ffe27a"],"토마토":["tomato","tomato","#ff7a6a"],"초콜릿":["choco","chocolate-bar","#b98a66"],"딸기":["strawberry","strawberry","#ff8fb0"],
+ "레몬":["lemon","lemon","#ffe14a"],"잎채소":["greens","cabbage","#97e676"],"참치":["tuna","double-fish","#7fa8e8"],"송로":["truffle","mushrooms","#a898a8"]}
+FARMID={"돌순무":"turnip","쇠밀":"wheat","바위박":"gourd","마디죽순":"bamboo","구름버섯":"cloud","불씨열매":"fberry","얼룩버섯":"shroom"}
+LONG={"참치":"묵린만 참치","송로":"검은 송로"}
+# 요리 아이콘: 이름에 맞는 첫 줄을 쓴다. 안 맞으면 meal
+ICON=[("탄 요리","thrown-charcoal"),("잡탕","bubbling-bowl"),("버섯 구이|버섯 튀김|송로 구이","mushrooms"),("초밥","sushis"),
+ ("국수|라멘|우동|짬뽕|탄탄면|파스타|봉골레|알프레도|포모도로|볼로네제|아라비아타|야키소바|카르보나라|팟타이|페스카토레","noodles"),
+ ("덮밥|볶음밥|비빔밥|흰밥|죽순밥|솥밥|쌈밥|오므라이스|도리아|비리야니|나시고렝|리소토|졸로프|파에야|케저리|하야시라이스","bowl-of-rice"),
+ ("수프|포타주|차우더|보르시|미네스트로네|죽$|국$|맑은탕","hot-meal"),
+ ("스튜|굴라시|전골|찌개|매운탕|순두부|빈달루|샤브샤브|스키야키|스트로가노프|마파두부|라타투이|아쿠아 파차|샥슈카","cooking-pot"),
+ ("스테이크","steak"),("꼬치","kebab-spit"),("케밥","doner-kebab"),("타코","tacos"),("가라아게|유린기|슈니첼|참치 가스","chicken-leg"),
+ ("감자튀김|파타타스","french-fries"),("생선 튀김|피시 앤 칩스","fried-fish"),("튀김|감바스|칼라마리|칠리 새우|해물찜","shrimp"),
+ ("버거","hamburger"),("샌드|서브|발륵|산도","sandwich"),("토스트","butter-toast"),("브루스케타|러스크","bread-slice"),("마르게리타","full-pizza"),
+ ("만두|펠메니|뇨키","dumpling"),("찹쌀떡","dumpling-bao"),("퐁당","cupcake"),("브라우니|초콜릿 조각","chocolate-bar"),("팬케이크","stairs-cake"),("케이크","cake-slice"),
+ ("타르트|키슈|파이|머랭","pie-slice"),("쿠키","cookie"),("도넛","donut"),("츄러스","pretzel"),("아이스크림","ice-cream-cone"),("빙수|셔벗|파르페|요거트","ice-cream-scoop"),
+ ("푸딩|브륄레|무스|아로스","jelly"),("달고나|탕후루","spiral-lollipop"),("정과","wrapped-sweet"),("초코 딸기","strawberry"),("레모네이드|식혜","martini"),("핫초코|데운 우유","coffee-cup"),
+ ("생선|세비체|참치|타다키","fish-cooked"),("샐러드|채소찜|박나물|절임|사찰|롤캐비지|판차넬라","cabbage"),("딸기 한 접시","berries-bowl"),
+ ("달걀|토르티야|파전|크레이프","fried-eggs"),("볶음|불고기|고추잡채|조림","wok"),("찐 감자|고로케","potato"),("구운 토마토","tomato"),("구운 불씨열매","chili-pepper"),
+ ("죽순 구이","bamboo"),("미트로프","meat"),("두부 부침|아게다시도후","cube")]
+# 요리 색: 설명에 맞는 첫 줄을 쓴다
+TINT=[("타 버린","#7d8494"),("고급","#ffd978"),("매운|매콤|얼큰|맵게","#ff8f80"),("새콤|레몬","#ffe27a"),("단 |달콤|달큰|달게|달고|디저트|과자|초콜릿|설탕","#ffb0d0"),
+ ("채소|건강|나물|담백","#a8e08a"),("해물|생선|조개|새우","#9cc8ff"),("수프|순한|따끈|우유|크림|죽","#f3e6c4"),("고기","#e8a47c")]
+def js():
+    import re, json
+    rows,names=load(); ids={k:v[0] for k,v in FID.items()}; ids.update(FARMID); out=[]; miss=[]
+    def look(tab,txt,dflt):
+        for pat,val in tab:
+            if re.search(pat,txt): return val
+        miss.append(txt); return dflt
+    for n in (1,2,3):
+        for a,b in rows[n]:
+            ps=a.split(' + '); m=MAIN.get(b,ps[0])
+            out.append((m,n,b,dict(k='+'.join(sorted(ids[p] for p in ps)),n=b,m=ids[m],mn=LONG.get(m,m),ic='food/'+look(ICON,b,'meal'),c=look(TINT,DESC[b],'#e8d2a6'),d=DESC[b])))
+    out.sort(key=lambda r:r[:3]); ks=[r[3]['k'] for r in out]; assert len(set(ks))==len(ks)
+    foods={v[0]:dict(n=LONG.get(k,k),ic='food/'+v[1],c=v[2],**({'chip':1} if k in CHIP else {})) for k,v in FID.items()}
+    sp={x:dict(k=x,n=n,ic='food/'+look(ICON,n,'meal'),c=look(TINT,DESC[n],'#e8d2a6'),d=DESC[n]) for x,n in (('burnt','탄 요리'),('mix','잡탕'))}
+    j=lambda o:json.dumps(o,ensure_ascii=False,separators=(',',':'))
+    open('js/dishes.js','w',encoding='utf-8').write("'use strict';\n// tools/dishes.py 가 만든다. 손으로 고치지 않는다. 값 같은 숫자는 js/data.js 에 있다\n"
+      "// FOODS: 가게·칩 식재료. FARMFOOD: 요리에도 쓰는 밭 작물(ITEMS 의 이름표). DISHES: 도감 순서. k 는 재료 이름표를 가나다순으로 이은 것이라 요리 이름을 바꿔도 저장이 안 깨진다\n"
+      "const FOODS="+j(foods)+";\nconst FARMFOOD="+j(list(FARMID.values()))+";\nconst DISHX="+j(sp)+";\nconst DISHES=[\n"+",\n".join(j(r[3]) for r in out)+"\n];\n")
+    return out,miss
 if __name__=='__main__':
     rows,names=load()
     miss=[n for n in names if n not in DESC]; extra=[n for n in DESC if n not in names and n not in ("탄 요리","잡탕")]
@@ -48,3 +94,4 @@ if __name__=='__main__':
     md+=[f"| {m} | {n} | {b} | {a} | {DESC[b]} |" for m,n,b,a in allrows]+[""]
     open('docs/요리.md','w',encoding='utf-8').write('\n'.join(md))
     print({k:len(v) for k,v in rows.items()},tot)
+    out,miss=js(); print('js',len(out),'아이콘·색 기본값:',miss)

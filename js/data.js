@@ -100,3 +100,7 @@ const UPS = [
 const PLOTS = [];
 [[4, 3], [4, 6], [10, 3], [10, 6]].forEach(([bx, by]) => { for (let r = 0; r < 2; r++) for (let c = 0; c < 5; c++) PLOTS.push([bx + c, by + r]); });
 const NICKS = ['새벽반D급', '포션없인못살아', '균열퇴근러', '10구역주민', '연합구함', '서포터지망', '물약수집가', '야시장단골'];
+// ---------- 요리 (목록은 js/dishes.js, tools/dishes.py 가 만든다). 값은 전부 임시
+// 9구역 야시장 좌판 값. 참치와 송로는 칩으로만 사서 좌판에 없다(여기 값은 요리 값 셈에만 쓴다)
+const FOODG = { meat: 14, fish: 10, seafood: 14, egg: 4, rice: 4, potato: 4, milk: 5, sugar: 4, tofu: 5, noodle: 5, bread: 5, oil: 4, tomato: 6, choco: 10, strawberry: 10, lemon: 8, greens: 5, tuna: 60, truffle: 60 };
+const COOK = { slot: 3, fail: .25, skcut: .02, floor: .2, markup: 1.15, plus: 2, burnt: 1, mix: 5 };  // 재료 하나에 실패 25%. 기술력 1마다 2%씩 덜고, 원래의 5분의 1 밑으로는 안 내려간다

@@ -50,7 +50,7 @@ const PLACES = {
     name: '9구역 야시장', at: 9, wall: 3, w: 20,
     bg: [['pl-asph', 0, 48, 320, 192], ['pl-brick', 0, 0, 320, 48], ['#shade', 0, 48, 320, 51]],
     objs: [[P('lantern'), 4, 30, { w: 1 }], [P('lantern'), 42, 30, { w: 1 }], [P('lantern'), 80, 30, { w: 1 }], [P('lantern'), 216, 30, { w: 1 }], [P('lantern'), 250, 30, { w: 1 }], [P('lantern'), 284, 30, { w: 1 }],
-      ['room/door', 141, 51, { w: 1 }], [P('raven-sign'), 183, 40, { w: 1 }], [P('stall'), 10, 100], [P('stall-blue'), 64, 100], [P('boxes'), 216, 104], [P('stall-green'), 250, 100], [P('stall'), 282, 152],
+      ['room/door', 141, 51, { w: 1 }], [P('raven-sign'), 183, 40, { w: 1 }], [P('stall'), 10, 100, { act: 'grocer' }], [P('stall-blue'), 64, 100], [P('boxes'), 216, 104], [P('stall-green'), 250, 100], [P('stall'), 282, 152],
       [P('cart'), 14, 154], [P('table-plastic'), 92, 152], [P('table-plastic'), 196, 152], [P('lamp'), 134, 104], [P('drum'), 6, 190], [P('drum'), 24, 190]],
     links: [[[[9, 2], [10, 2]], 'tavern', 7, 10, 3, '레이븐 바']], out: true, enter: [9, 10, 3]
   },
