@@ -11,7 +11,7 @@ const DIRS = [
 // v: 불 바람 물 식물 대지 독. crop이 있으면 밭에 심을 수 있다(그 이름의 그림을 쓴다).
 // k: b 기본 / m 섞인 것 / d 진한 것 / g 황금순. sd, sp: 씨앗·새싹 그림 번호. rift: 균열 부산물(마켓에서 안 판다). 값은 전부 임시
 const KIND = { b: { day: 2, seed: 3, y: 0 }, m: { day: 3, seed: 6, y: -1 }, d: { day: 4, seed: 30 }, g: { day: 7 } };
-// 균열 재료(2026-12-07). rf: w 백색급(이웃 두 방향 1.5씩) / t 황·적(삼각형 4씩) / o 자·묵린만(마주 보는 두 방향 6씩, 서로 안 깎임). ds 는 한 줄 설명
+// 균열 재료(2026-12-07). rf: w 백색급(이웃 두 방향 1.5씩) / t 황·적(삼각형 4씩) / o 자·묵린만(마주 보는 두 방향 6씩. 황금순 없이는 서로 깎인다). ds 는 한 줄 설명
 const RIFTMAT = {
   ashwing: { n: '잿날개', d: 0, v: [1.5, 1.5, 0, 0, 0, 0], ic: 'rift/bat-wing', rf: 'w', ds: '불티박쥐의 날개막.' },
   mistfeather: { n: '안개깃털', d: 1, v: [0, 1.5, 1.5, 0, 0, 0], ic: 'rift/feather', rf: 'w', ds: '물안개새의 젖은 깃.' },
@@ -21,9 +21,9 @@ const RIFTMAT = {
   hotsting: { n: '열독침', d: 5, v: [1.5, 0, 0, 0, 0, 1.5], ic: 'rift/wasp-sting', rf: 'w', ds: '불개미의 침.' },
   steamrock: { n: '증기암', d: 0, v: [4, 0, 4, 0, 4, 0], ic: 'rift/stone-pile', rf: 't', ds: '온천거북의 등껍질 조각.' },
   venomquill: { n: '독깃', d: 5, v: [0, 4, 0, 4, 0, 4], ic: 'rift/quill', rf: 't', ds: '가시새의 꽁지깃.' },
-  flamefruit: { n: '화염과', d: 0, v: [6, 0, 0, 6, 0, 0], ic: 'rift/shiny-apple', rf: 'o', nocut: 1, ds: '불나무 크리쳐의 열매.' },
-  floatstone: { n: '부양석', d: 1, v: [0, 6, 0, 0, 6, 0], ic: 'rift/floating-crystal', rf: 'o', nocut: 1, ds: '뜬바위 크리쳐의 핵.' },
-  venompearl: { n: '독진주', d: 5, v: [0, 0, 6, 0, 0, 6], ic: 'rift/oyster-pearl', rf: 'o', nocut: 1, ds: '독조개의 진주.' }
+  flamefruit: { n: '화염과', d: 0, v: [6, 0, 0, 6, 0, 0], ic: 'rift/shiny-apple', rf: 'o', ds: '불나무 크리쳐의 열매.' },
+  floatstone: { n: '부양석', d: 1, v: [0, 6, 0, 0, 6, 0], ic: 'rift/floating-crystal', rf: 'o', ds: '뜬바위 크리쳐의 핵.' },
+  venompearl: { n: '독진주', d: 5, v: [0, 0, 6, 0, 0, 6], ic: 'rift/oyster-pearl', rf: 'o', ds: '독조개의 진주.' }
 };
 // 백색급 채집: 장면이 없는 구역 여섯에 하루 두세 개가 뜬다. 구역마다 나오는 재료가 정해져 있다. 숫자는 임시
 const WHITE = { 3: 'hotsting', 4: 'mistfeather', 5: 'mossscale', 7: 'ashwing', 8: 'barkshell', 12: 'rustcog' };
@@ -84,7 +84,7 @@ const TH = [3, 6, 10, 15];           // 등급 문턱
 const BASE = [0, 20, 60, 160, 400];  // 등급별 기준 값
 const BOTTLE = ['', 'round-potion', 'standing-potion', 'potion-ball', 'magic-potion'];
 const PAIRS = ['01', '12', '23', '34', '45', '05', '02', '13', '24', '35', '04', '15'];
-// 극(OPP): 마주 보는 두 방향이 함께 하급 문턱을 넘는다. 삼각(TRI): 한 칸씩 건너뛴 세 방향이 모두 중급 문턱을 넘는다. 등급은 가장 낮은 방향을 따른다
+// 극(OPP, 성장: 극): 마주 보는 두 방향이 함께 맨 위 문턱(최상급)을 넘어야 나온다. 등급이 따로 없다. 삼각(TRI): 한 칸씩 건너뛴 세 방향이 모두 중급 문턱을 넘는다. 등급은 가장 낮은 방향을 따른다
 // 솥은 극 > 삼각 > 두 방향 > 단일 순으로 본다(2026-12-07)
 const OPP = ['03', '14', '25'], TRI = ['024', '135'];
 const COMBO = {
@@ -94,13 +94,14 @@ const COMBO = {
   '34': ['지력', '밭에 뿌리면 그 칸이 영영 기름져진다. 단계가 오를수록 더 센 것이 든다.'],
   '45': ['내성', '독과 안개를 버틴다.'],
   '05': ['폭발', '던지는 물건이다. 토벌에서 쓴다.'],
-  '15': ['매혹', '값나가는 상품이다. 마시는 물건이 아니다.']
+  '15': ['매혹', '값나가는 상품이다. 마시는 물건이 아니다.'],
+  '03': ['전투 극', '마시면 전투력이 비율로 오른다.'], '14': ['기술 극', '마시면 기술력이 비율로 오른다.'], '25': ['마력 극', '마시면 마력량이 비율로 오른다.']   // 성장: 극
 };
 (function () {
   const s = 'eyIwMiI6IFsi64uo66CoIiwgIuuquOydtCDri6zslYTsmKzrnpDri6TqsIAg6rCA65287JWJ64qU64ukLiDsoITtiKzroKXsnbQg7Jik66W464ukLiJdLCAiMTMiOiBbIuqwnOyViCIsICLriIjsnbQg66eR7JWE7KeE64ukLiDslYTsp4Eg66qo66W064qUIOyhsO2VqSDtlZjrgpjqsIAg65ag7Jik66W464ukLiJdLCAiMjQiOiBbIuyImeugqCIsICLshpDrgZ3snbQg7LCo67aE7ZW07KeE64ukLiDquLDsiKDroKXsnbQg7Jik66W464ukLiJdLCAiMzUiOiBbIuuzgOydtCIsICLrsK3sl5Ag67+M66as66m0IOq3uCDsubjsnZgg64uk7J2MIOyImO2ZleydtCDrtojslrTrgpzri6QuIl0sICIwNCI6IFsi7J2R7LaVIiwgIuyGpeyXkCDqsJDrj4jri6QuIOuLpOydjOyXkCDri6zsnbTripQg7Y+s7IWY7J20IO2VnCDrk7HquIkg7JyE66GcIOuCmOyYqOuLpC4iXSwgIjAyNCI6IFsi67aI6rW0IiwgIuyTsOufrOyniCDqs6DruYTrpbwg7ZWcIOuyiCDrhJjquLTri6QuIO2GoOuyjOyXkOyEnCDsk7Tri6QuIl0sICIxMzUiOiBbIuydgOyLoCIsICLquLDsspnqs7wg64OE7IOI6rCAIOyngOybjOynhOuLpC4g7YOQ7IOJ7JeQ7IScIOyLuOyasOyngCDslYrqs6Ag7KeA64KY6rCE64ukLiJdfQ==';
   Object.assign(COMBO, JSON.parse(decodeURIComponent(escape(atob(s)))));
 })();
-(function () { Object.assign(COMBO, JSON.parse(decodeURIComponent(escape(atob('eyIwMyI6IFsi6rCB7ISxIiwgIuuniOyLnOuptCDrp4jroKXsnbQg64Gd6rmM7KeAIOywqOqzoCDsp4DsuZwg66q47J20IO2SgOumsOuLpC4iXSwgIjE0IjogWyLtlonsmrQiLCAi6re464KgIO2GoOuyjOyXkOyEnCDrjZQg66eO7J20IOqwgOyguOyYqOuLpC4iXSwgIjI1IjogWyLsuZztmZQiLCAi6re464KgIO2VmOujqCDtmLjqsJDsnbQg642UIOyemCDsmKTrpbjri6QuIl0sICIwMjQiOiBbIuuLqOugqCIsICLsoITtiKzroKUsIOuniOugpeufiSwg6riw7Iig66Cl7J20IO2VqOq7mCDsmKTrpbjri6QuIl0sICIxMzUiOiBbIuunjOuKpSIsICLthqDrsozsl5DshJwg7Ja065akIOyCrOygleyXkOuPhCDrk6PripTri6QuIl19'))))); })();   // 극 셋과 삼각 둘. 내용은 게임에서 찾는다
+(function () { Object.assign(COMBO, JSON.parse(decodeURIComponent(escape(atob('eyIwMjQiOiBbIuuLqOugqCIsICLsoITtiKzroKUsIOuniOugpeufiSwg6riw7Iig66Cl7J20IO2VqOq7mCDsmKTrpbjri6QuIl0sICIxMzUiOiBbIuunjOuKpSIsICLthqDrsozsl5DshJwg7Ja065akIOyCrOygleyXkOuPhCDrk6PripTri6QuIl19'))))); })();   // 삼각 둘. 내용은 게임에서 찾는다
 const GAIN = [0, 1, 2, 4, 7];        // 성장 계열이 올려 주는 양
 const MPBACK = [0, 10, 20, 35, 60];  // 마력 회복량
 const COST = { brew: 6, scan: 3 };

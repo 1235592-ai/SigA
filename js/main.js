@@ -55,7 +55,7 @@ const give = (o, k, n) => { o[k] = (o[k] || 0) + n; if (o[k] <= 0) delete o[k]; 
 const pk = p => [p.m, p.t, p.c || '', p.ct].join('.');
 const pp = k => { const a = k.split('.'); return { m: +a[0], t: +a[1], c: a[2] || null, ct: +a[3] }; };
 const pname = p => DIRS[p.m].e + ' 포션 · ' + TIER[p.t];
-const ctext = p => !p.c ? '' : S.known[p.c] ? ' + ' + COMBO[p.c][0] + ' ' + TIER[p.ct] : ' <span class="unk num">+ ? ? ?</span>';
+const ctext = p => !p.c ? '' : S.known[p.c] ? ' + ' + COMBO[p.c][0] + (OPP.includes(p.c) ? '' : ' ' + TIER[p.ct]) : ' <span class="unk num">+ ? ? ?</span>';
 const val = p => Math.round(BASE[p.t] * (p.m === 1 ? 1.4 : 1) + (p.c ? BASE[p.ct] * (p.c === '15' || p.c.length === 3 ? 3 : OPP.includes(p.c) ? 2 : 1) : 0));
 const tier = x => x >= TH[3] ? 4 : x >= TH[2] ? 3 : x >= TH[1] ? 2 : x >= TH[0] ? 1 : 0;
 const effNow = cost => S.mp >= cost ? 1 : [.5, .25, .1][Math.min(S.over, 2)];
@@ -69,7 +69,7 @@ function mix(ids, eff) {
   let m = -1; net.forEach((x, i) => { if (x >= TH[0] && (m < 0 || x > net[m])) m = i; });
   let c = null, cm = 0;
   const best = (L, th) => L.forEach(k => { const q = Math.min(...[...k].map(i => net[+i])); if (q >= th && q > cm) { cm = q; c = k; } });
-  best(OPP, TH[0]); if (!c) best(TRI, TH[1]); if (!c) best(PAIRS, TH[0]);   // 극 > 삼각 > 두 방향. 등급은 가장 낮은 방향을 따른다
+  best(OPP, TH[3]); if (!c) best(TRI, TH[1]); if (!c) best(PAIRS, TH[0]);   // 극 > 삼각 > 두 방향. 등급은 가장 낮은 방향을 따른다
   return { net, m, t: m < 0 ? 0 : tier(net[m]), c, ct: c ? tier(cm) : 0 };
 }
 
@@ -100,9 +100,7 @@ function cook() {
 const affCap = id => PEOPLE[id].t === 'm' ? AFF.main : AFF.sub;
 const affOf = id => S.aff[id] || 0;
 // 오른 만큼을 돌려준다. 메인은 90에서 가장 좋아하는 음식을 준 적이 있어야 넘어가고, 소시아는 60에서 C급이어야 넘어간다(등급은 아직 없다)
-const luckNow = () => S.luck && S.luck.d === S.day ? S.luck.lv : 0;
 function addAff(id, n) {
-  if (S.amity === S.day && n > 0) n = Math.round(n * 1.5);
   const cur = affOf(id); let v = Math.min(affCap(id), cur + n);
   if (PEOPLE[id].t === 'm') { if (!S.best[id]) v = Math.min(v, Math.max(cur, AFF.gate90)); if (id === 'sosia' && !(S.rank >= 2)) v = Math.min(v, Math.max(cur, AFF.gate60)); }
   if (Math.floor(v / 5) > Math.floor(cur / 5)) sfx('heart', .25);   // 하트가 반 칸이라도 차면
@@ -362,7 +360,7 @@ function hunt() {
   if (won) {
     const mul = c && COMP.gather.includes(c) ? 1.5 : 1, add = (id, n) => { n = Math.max(1, Math.round(n * mul)); give(S.inv, id, n); const q = got.find(g => g[0] === id); q ? q[1] += n : got.push([id, n, iic(id, 30), ITEMS[id].n]); };
     const any = f => { const a = Object.keys(RIFTMAT).filter(k => RIFTMAT[k].rf === f); return a[ri(a.length)]; };
-    for (let i = 0; i < 2 + nh + luckNow(); i++) add(any('w'), 1 + ri(h.tier + 1));   // 사정을 맞춘 만큼 더 가져온다
+    for (let i = 0; i < 2 + nh; i++) add(any('w'), 1 + ri(h.tier + 1));   // 사정을 맞춘 만큼 더 가져온다
     if (h.tier >= 3 || Math.random() < .12 * h.tier) add(any('t'), h.tier >= 3 ? 1 + ri(2) : 1);
     if (o.col === '자' || (o.col === '적' && Math.random() < .25)) add(any('o'), 1);
     if (Math.random() < .2 + .1 * h.tier) { const ks = Object.keys(ITEMS).filter(k => ITEMS[k].k === (h.tier >= 3 ? 'g' : 'd')); if (ks.length) { const k = ks[ri(ks.length)]; give(S.seed, k, 1); got.push([k, 1, sic(k, 30), ITEMS[k].n + ' 씨앗']); } }
@@ -413,9 +411,7 @@ function drink(k) {
   else if (p.c === '04') { S.boost++; m = '솥에 기운이 감돈다.'; }
   else if (p.c === '01') { S.zeal = { d: S.day, lv: Math.max(p.ct, zealNow()) }; m = '몸이 달아오른다. 하루 동안 지속된다.'; }
   else if (p.c === '45') { S.resist = { d: S.day, lv: Math.max(p.ct, resistLv()) }; m = ['', '약한 독 내성', '독 내성', '강한 독 내성', '강한 독 내성'][p.ct] + '이 생겼다. 하루 동안 지속된다.'; }
-  else if (p.c === '03') { S.mp = S.max; S.over = 0; m = '온몸에 마력이 돈다.'; }
-  else if (p.c === '14') { S.luck = { d: S.day, lv: Math.max(p.ct, luckNow()) }; m = '손끝이 가볍다. 하루 동안 지속된다.'; }
-  else if (p.c === '25') { S.amity = S.day; m = '목소리가 부드러워진 것 같다. 하루 동안 지속된다.'; }
+  else if (OPP.includes(p.c)) { const [key, label] = { '03': ['cp', '전투력'], '14': ['sk', '기술력'], '25': ['max', '마력량'] }[p.c], g = Math.max(.1, r1(S[key] * (.01 + Math.random() * .01))); S[key] = r1(S[key] + g); m = `${label} +${g}`; }   // 성장: 극. 한 병에 1~2%, 몰아 마셔도 줄지 않는다
   else if (p.c === '024') { m = [grow('cp', '전투력', p.ct), grow('max', '마력량', p.ct), grow('sk', '기술력', p.ct)].join(' '); }
   else if (p.c === '135') return say('토벌 때 쓰는 약이다.');
   else if (p.c === '13') {
