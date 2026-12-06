@@ -3,7 +3,8 @@
 import numpy as np, sys
 from PIL import Image, ImageDraw
 from scipy import ndimage
-BG={'daniel':[(254,254,254)],'geiz':[(254,254,254),(255,255,255),(233,233,233),(255,254,254)],'theo':[(254,254,254)],'jaun':[(254,253,253),(255,255,255)],'sosia':[(253,253,253)]}
+BG={'daniel':[(254,254,254)],'geiz':[(254,254,254),(255,255,255),(233,233,233),(255,254,254)],'theo':[(254,254,254)],'jaun':[(254,253,253),(255,255,255)],'sosia':[(253,253,253)],
+    'juhwan':[(254,254,254)],'akasha':[(253,253,253)],'noah':[(255,255,255)],'enjeo':[(254,254,254)],'sion':[(254,254,254)],'ain':[(254,254,254)],'juho':[(254,254,254)],'bore':[(255,255,255)],'zen':[(255,255,254)]}
 def native(n):
     a=np.array(Image.open('assets/src/stand/%s.png'%n).convert('RGB'))
     # majority per 4x4 block
@@ -17,7 +18,7 @@ def bgmask(n,c):
     for col in BG[n]: m|=(np.abs(c.astype(int)-np.array(col)).sum(2)<=3)
     return m
 if __name__=='__main__':
-    for n in BG:
+    for n in (sys.argv[2:] or BG):
         c=native(n); m=bgmask(n,c)
         lab,k=ndimage.label(m)   # 4-neigh
         border=set(lab[0].tolist())|set(lab[-1].tolist())|set(lab[:,0].tolist())|set(lab[:,-1].tolist()); border.discard(0)
