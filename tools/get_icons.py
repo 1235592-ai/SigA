@@ -6,13 +6,14 @@ WANT={'fire':['tree-branch','salt-shaker','small-fire'],'wind':['mushroom','swap
  'water':['flowers','powder','fish-scales','glowing-artifact'],'plant':['vine-leaf','cactus','bamboo','mushrooms-cluster','moss'],
  'earth':['beet','pumpkin','wheat','volcano','turtle-shell'],'poison':['paper-lantern','rose','butterfly','poison-gas','snake-bite'],
  'misc':['sprout','padlock'],
- 'art':['pin','gem-pendant','fire-gem','diamond-ring'],
+ 'art':['pearl-earring','gem-pendant','fire-gem','diamond-ring'],
+ 'slot':['ringing-bell','round-star','gold-bar','cherry','token'],
  # 식재료와 요리 (tools/dishes.py 가 이 이름을 쓴다)
  'food':['meat','salmon','shrimp','big-egg','grain','potato','milk-carton','cubes','cube','noodle-ball','bread','jug','tomato','chocolate-bar','strawberry','lemon','cabbage','double-fish','mushrooms',
   'noodles','sushis','bowl-of-rice','cooking-pot','steak','kebab-spit','doner-kebab','tacos','chicken-leg','french-fries','fried-fish','hamburger','sandwich','butter-toast','bread-slice','full-pizza',
   'dumpling','dumpling-bao','cake-slice','cupcake','pie-slice','cookie','donut','pretzel','ice-cream-cone','ice-cream-scoop','jelly','spiral-lollipop','martini','coffee-cup','fish-cooked','berries-bowl',
   'fried-eggs','wok','meal','chili-pepper','bamboo','thrown-charcoal','bubbling-bowl','wrapped-sweet','stairs-cake']}
-AUTH=['delapouite','lorc','rihlsul','various-artists','skoll','sbed','caro-asercion','cathelineau','darkzaitzev','faithtoken','john-colburn','guard13007','quoting','rihlsul','pierre-leducq','andymeneely']
+AUTH=['delapouite','lorc','willdabeast','rihlsul','various-artists','skoll','sbed','caro-asercion','cathelineau','darkzaitzev','faithtoken','john-colburn','guard13007','quoting','rihlsul','pierre-leducq','andymeneely']
 ctx=ssl.create_default_context(cafile=os.path.expanduser('~/.ccr/ca-bundle.crt')) if os.path.exists(os.path.expanduser('~/.ccr/ca-bundle.crt')) else None
 got=[]
 for d,names in WANT.items():

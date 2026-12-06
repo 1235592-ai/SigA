@@ -141,7 +141,12 @@ https://game-icons.net 의 아이콘이다. CC BY 3.0 (https://creativecommons.o
 
 `food/soup` 하나는 game-icons.net 것이 아니라 Lucide(https://lucide.dev, ISC)의 soup 이다. game-icons 에 그릇에 담긴 국물 그림이 없어서 가져왔다.
 | misc | padlock | lorc |
-| art | pin | delapouite |
 | art | gem-pendant | lorc |
 | art | fire-gem | delapouite |
 | art | diamond-ring | delapouite |
+| slot | ringing-bell | lorc |
+| slot | round-star | delapouite |
+| slot | gold-bar | willdabeast |
+| slot | cherry | delapouite |
+| slot | token | delapouite |
+| art | pearl-earring | delapouite |

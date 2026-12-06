@@ -108,7 +108,7 @@ const COOK = { slot: 3, fail: .25, skcut: .02, floor: .2, markup: 1.15, plus: 2,
 const AFF = { main: 120, sub: 60, talk: 2, gift: { '*': 10, h: 4, '-': 2, x: 0 }, potion: [0, 2, 2, 4, 6], gate90: 90, gate60: 60 };
 // 관상 아티팩트: 지도윤의 세공점(10 상점가). per d 하루 1개, w 주 1개. 값은 임시
 const ARTS = {
-  pin: { n: '진주 핀', aff: 2, g: 200, per: 'd', ic: 'art/pin', c: '#f2f2e6', d: '어두운 데서 달빛처럼 은은하게 빛난다' },
+  pin: { n: '진주 귀걸이', aff: 2, g: 200, per: 'd', ic: 'art/pearl-earring', c: '#f2f2e6', d: '어두운 데서 달빛처럼 은은하게 빛난다' },
   pendant: { n: '자수정 펜던트', aff: 4, g: 500, per: 'd', ic: 'art/gem-pendant', c: '#d6a4ff', d: '돌 속에 안개가 고인다' },
   brooch: { n: '묘안석 브로치', aff: 6, g: 1000, per: 'd', ic: 'art/fire-gem', c: '#ffd978', d: '빛줄이 보는 사람을 따라온다' },
   ring: { n: '금강석 반지', aff: 10, g: 3000, per: 'w', ic: 'art/diamond-ring', c: '#bfe6ff', d: '빛을 받으면 둘레에 작은 무지개가 뜬다' }
@@ -117,3 +117,14 @@ const ARTS = {
 const REST = { vulcan: 5, witch: 5, doyun: 6, gwak: 6, banji: 1, humming: 2 };
 // 마녀의 포션 가게: 포션은 기준 값의 sell 배에 팔고, 내 포션은 buy 배에 그 자리에서 사 준다. 값은 임시
 const WITCH = { sell: 2.5, buy: .5 };
+// ---------- 칩과 도박 (기획 「칩」「도박」). 값은 임시
+const CHIP = { buy: 10, sell: 20 };   // 1골드에 칩 10개, 칩 20개에 1골드
+// 경품 진열대: 칩으로만 산다. per d 하루 1개
+const PRIZES = [
+  { k: 'gold', n: '황금순 씨앗', c: 2000, per: 'd', to: 'seed' },
+  { k: 'tuna', n: '묵린만 참치', c: 600, to: 'food' },
+  { k: 'truffle', n: '검은 송로', c: 600, to: 'food' }
+];
+// 슬롯: [무늬, 확률, 배수(돌려받는 총액)]. 나머지는 꽝. 기대값 117%
+const SLOT = { bets: [10, 50, 200, 1000], sym: { bell: ['slot/ringing-bell', '#ffd978'], star: ['slot/round-star', '#9cd0ff'], seven: [null, '#ff6a5a'], bar: ['slot/gold-bar', '#ffb347'], cherry: ['slot/cherry', '#ff8fb0'] },
+  win: [['bell', .12, 3], ['star', .05, 10], ['seven', .008, 30], ['bar', .0007, 100]] };
