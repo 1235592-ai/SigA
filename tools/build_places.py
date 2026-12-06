@@ -37,8 +37,8 @@ SHEETS = {
     'market-e': [(0, 'stall-grocer', {'half': 1, 'avg': (2, 3)}), (1, 'stall-rift', {'half': 1, 'avg': (2, 3)}), (2, 'stall-food', {'half': 1, 'avg': (2, 3)})],
     'market-d': [(3, 'mat-goods', {'half': 1, 'avg': (2, 3)})],
     'casino-b': [(3, 'bingo', {'half': 1, 'avg': (1, 2)})],   # 자리를 넓히려고 줄였다(사용자 지시)
-    'casino-c': [(0, 'pawn-front', {'half': 1, 'avg': (3, 4)}), (1, 'chipper-a', {'half': 1, 'avg': (2, 3)})],
-    'casino-d': [(1, 'chipper-b', {'half': 1, 'avg': (2, 3)}), (2, 'prize', {'half': 1, 'avg': (1, 2)})],
+    'casino-c': [(0, 'pawn-front', {'half': 1, 'avg': (3, 4)}), (1, 'chipper-a', {'half': 1, 'avg': (1, 2)})],
+    'casino-d': [(1, 'chipper-b', {'half': 1, 'avg': (1, 2)}), (2, 'prize', {'half': 1, 'avg': (1, 2)})],
     # 얼리 골드 바와 벽 장식(2026-12-07 받음). g 는 그 장의 실제 도트 한 칸(픽셀). 크기를 이 값으로 잰다
     'casino-e': [(0, 'c-shelf-a', {'half': 1, 'g': 5.15, 'avg': (3, 7)}), (1, 'c-shelf-b', {'half': 1, 'g': 5.15, 'avg': (3, 7)}), (2, 'c-emblem', {'half': 1, 'g': 5.15, 'avg': (3, 7)}),
                  (3, 'c-bar', {'half': 1, 'g': 5.15, 'avg': (3, 8)}), (4, 'c-stool', {'half': 1, 'g': 5.15, 'avg': (3, 7)})],

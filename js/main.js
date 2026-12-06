@@ -710,20 +710,20 @@ Object.assign(ACTS, {
   rift: ['부산물 좌판', () => say('균열에서 난 것들을 파는 좌판이다. 아직 준비 중이다.')], eat: ['먹거리 포장마차', () => say('한 끼 먹는 포장마차다. 아직 준비 중이다.')],
   backdeal: ['돗자리 좌판', () => say('출처 모를 물건이 깔려 있다. 아직 준비 중이다.')],
   pawn: ['전당포', () => say('반지의 전당포다. 칩은 아직 준비 중이다.'), REST.banji, '전당포는 화요일에 쉰다. 창구가 닫혀 있다.'],
-  chip: ['칩 교환 기계', () => say('골드를 칩으로 바꿔 주는 기계다. 아직 준비 중이다.')], prize: ['경품 진열대', () => say('칩으로 사는 물건이 놓여 있다. 아직 준비 중이다.')],
+  chipin: ['골드 → 칩 기계', () => say('골드를 넣으면 칩이 나오는 기계다. 아직 준비 중이다.')], chipout: ['칩 → 골드 기계', () => say('칩을 넣으면 골드가 나오는 기계다. 아직 준비 중이다.')], prize: ['경품 진열대', () => say('칩으로 사는 물건이 놓여 있다. 아직 준비 중이다.')],
   bingo: ['빙고 탁자', () => say('숫자 빙고 탁자다. 아직 준비 중이다.')]
 });
 const shut = n => ACTS[n] && ACTS[n][2] !== undefined && (S.day - 1) % 7 === ACTS[n][2];
 const actOf = a => a[2] !== undefined && (S.day - 1) % 7 === a[2] ? ['닫힌 가게', () => say(a[3])] : a;
 function place(d, key) {
   const npc = () => whoAt(key, S.day);   // 오늘 이 장면에 서는 사람
-  const sol = new Set(d.solid || []), lk = {}, ac = {}; let built = false;
+  const sol = new Set(d.solid || []), lk = {}, ac = {}, ov = new Set(); let built = false;
   (d.links || []).forEach(l => l[0].forEach(([x, y]) => { lk[x + ',' + y] = l; sol.add(x + ',' + y); }));
   (d.acts || []).forEach(a => a[0].forEach(([x, y]) => { ac[x + ',' + y] = ACTS[a[1]]; sol.add(x + ',' + y); }));
   // 물건이 막는 칸: 바닥 줄에서 그림 폭만큼. d:2 는 한 줄 더
   const build = () => { built = true; d.objs.forEach(([n, x, b, o = {}]) => {
     const im = IMG['objects/' + n]; if (!im || o.w || o.walk) return;
-    const r = (b - 1) >> 4; for (let k = 0; k < (o.d || 1); k++) for (let tx = (x + 3) >> 4; tx <= (x + im.width - 4) >> 4; tx++) { sol.add(tx + ',' + (r - k)); if (o.act) ac[tx + ',' + (r - k)] = ACTS[o.act]; }
+    const r = (b - 1) >> 4; for (let k = 0; k < (o.d || 1); k++) for (let tx = (x + 3) >> 4; tx <= (x + im.width - 4) >> 4; tx++) { sol.add(tx + ',' + (r - k)); if (o.act) ac[tx + ',' + (r - k)] = ACTS[o.act]; if (o.over) ov.add(tx + ',' + (r - k)); }
   }); };
   return {
     w: d.w || 12,
@@ -736,7 +736,8 @@ function place(d, key) {
       if (x < 0 && d.left && d.lefty.includes(y)) return d.left;
     },
     act(x, y) {
-      const p = npc().find(p => p.x === x && p.y === y); if (p) return [PEOPLE[p.id].n, () => meet(p.id)];
+      if (!built) build();
+      const p = npc().find(p => p.x === x && (p.y === y || (p.y === y - 1 && ov.has(x + ',' + y)))); if (p) return [PEOPLE[p.id].n, () => meet(p.id)];   // 카운터 너머의 사람에게도 말을 건다
       const l = lk[x + ',' + y]; if (l) return [l[5], () => go(l[1], l[2], l[3], l[4])];
       if (!built) build(); if (ac[x + ',' + y]) return actOf(ac[x + ',' + y]);
     }
