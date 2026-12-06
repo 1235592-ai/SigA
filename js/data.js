@@ -84,7 +84,9 @@ const TH = [3, 6, 10, 15];           // 등급 문턱
 const BASE = [0, 20, 60, 160, 400];  // 등급별 기준 값
 const BOTTLE = ['', 'round-potion', 'standing-potion', 'potion-ball', 'magic-potion'];
 const PAIRS = ['01', '12', '23', '34', '45', '05', '02', '13', '24', '35', '04', '15'];
-// 세 글자 열쇠('024', '135')는 한 칸씩 건너뛴 세 방향이 함께 문턱을 넘는 삼각형 포션이다. 아직 솥에는 안 이어져 있다
+// 극(OPP): 마주 보는 두 방향이 함께 하급 문턱을 넘는다. 삼각(TRI): 한 칸씩 건너뛴 세 방향이 모두 중급 문턱을 넘는다. 등급은 가장 낮은 방향을 따른다
+// 솥은 극 > 삼각 > 두 방향 > 단일 순으로 본다(2026-12-07)
+const OPP = ['03', '14', '25'], TRI = ['024', '135'];
 const COMBO = {
   '01': ['투지', '그날 수련으로 얻는 양이 오른다.'],
   '12': ['마력 회복', '마시면 마력이 찬다.'],
@@ -98,6 +100,7 @@ const COMBO = {
   const s = 'eyIwMiI6IFsi64uo66CoIiwgIuuquOydtCDri6zslYTsmKzrnpDri6TqsIAg6rCA65287JWJ64qU64ukLiDsoITtiKzroKXsnbQg7Jik66W464ukLiJdLCAiMTMiOiBbIuqwnOyViCIsICLriIjsnbQg66eR7JWE7KeE64ukLiDslYTsp4Eg66qo66W064qUIOyhsO2VqSDtlZjrgpjqsIAg65ag7Jik66W464ukLiJdLCAiMjQiOiBbIuyImeugqCIsICLshpDrgZ3snbQg7LCo67aE7ZW07KeE64ukLiDquLDsiKDroKXsnbQg7Jik66W464ukLiJdLCAiMzUiOiBbIuuzgOydtCIsICLrsK3sl5Ag67+M66as66m0IOq3uCDsubjsnZgg64uk7J2MIOyImO2ZleydtCDrtojslrTrgpzri6QuIl0sICIwNCI6IFsi7J2R7LaVIiwgIuyGpeyXkCDqsJDrj4jri6QuIOuLpOydjOyXkCDri6zsnbTripQg7Y+s7IWY7J20IO2VnCDrk7HquIkg7JyE66GcIOuCmOyYqOuLpC4iXSwgIjAyNCI6IFsi67aI6rW0IiwgIuyTsOufrOyniCDqs6DruYTrpbwg7ZWcIOuyiCDrhJjquLTri6QuIO2GoOuyjOyXkOyEnCDsk7Tri6QuIl0sICIxMzUiOiBbIuydgOyLoCIsICLquLDsspnqs7wg64OE7IOI6rCAIOyngOybjOynhOuLpC4g7YOQ7IOJ7JeQ7IScIOyLuOyasOyngCDslYrqs6Ag7KeA64KY6rCE64ukLiJdfQ==';
   Object.assign(COMBO, JSON.parse(decodeURIComponent(escape(atob(s)))));
 })();
+(function () { Object.assign(COMBO, JSON.parse(decodeURIComponent(escape(atob('eyIwMyI6IFsi6rCB7ISxIiwgIuuniOyLnOuptCDrp4jroKXsnbQg64Gd6rmM7KeAIOywqOqzoCDsp4DsuZwg66q47J20IO2SgOumsOuLpC4iXSwgIjE0IjogWyLtlonsmrQiLCAi6re464KgIO2GoOuyjOyXkOyEnCDrjZQg66eO7J20IOqwgOyguOyYqOuLpC4iXSwgIjI1IjogWyLsuZztmZQiLCAi6re464KgIO2VmOujqCDtmLjqsJDsnbQg642UIOyemCDsmKTrpbjri6QuIl0sICIwMjQiOiBbIuuLqOugqCIsICLsoITtiKzroKUsIOuniOugpeufiSwg6riw7Iig66Cl7J20IO2VqOq7mCDsmKTrpbjri6QuIl0sICIxMzUiOiBbIuunjOuKpSIsICLthqDrsozsl5DshJwg7Ja065akIOyCrOygleyXkOuPhCDrk6PripTri6QuIl19'))))); })();   // 극 셋과 삼각 둘. 내용은 게임에서 찾는다
 const GAIN = [0, 1, 2, 4, 7];        // 성장 계열이 올려 주는 양
 const MPBACK = [0, 10, 20, 35, 60];  // 마력 회복량
 const COST = { brew: 6, scan: 3 };
