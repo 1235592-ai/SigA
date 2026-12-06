@@ -4,6 +4,8 @@ const cv = $('#cv'), cx = cv.getContext('2d');
 const DX = [0, -1, 1, 0], DY = [1, 0, 0, -1], KEY = 'siga1';
 const ri = n => Math.floor(Math.random() * n);
 const r1 = x => Math.round(x * 10) / 10;
+let gas = null;   // 내성 없이 13구역에 간 동안: { t0, back: [장면, x, y, 방향] }
+const GASMS = 3200;
 let S, IMG = {}, CR = {}, SVG = {}, IC = {}, win = null, held = null, anim = null, C = { s: [], f: [], mode: 'p' }, sel = null, lastHint = '', stepN = 0, lastGold = null, AC;
 
 // ---------- 상태
@@ -272,6 +274,7 @@ function drink(k) {
   else if (p.c === '02') m = grow('cp', '전투력', p.ct);
   else if (p.c === '24') m = grow('sk', '기술력', p.ct);
   else if (p.c === '04') { S.boost++; m = '솥에 기운이 감돈다.'; }
+  else if (p.c === '45') { S.resist = S.day; m = '몸에 내성이 돈다. 오늘 하루는 13구역을 다닐 수 있다.'; }
   else if (p.c === '13') {
     const u = PAIRS.filter(c => !S.known[c] && c !== '13');
     if (!u.length) { S.known['13'] = 1; return say('더 떠오르는 것이 없다.'); }
@@ -514,12 +517,11 @@ ${dry && !S.up.water ? `<div class="line" style="color:#ff8f80"><span>물 안 �
     const at = atNow(); if (sel === undefined) sel = at;
     const n = MAPN[sel], row = (t, s, to) => `<div class="row"><div class="g">${t}<small>${s}</small></div>${to ? `<button class="btn y" data-a="travel" data-x="${to}">가기</button>` : ''}</div>`;
     let h = '';
-    if (n.lock) h = '<div class="sub" style="padding:8px 0">아직 들어갈 수 없다</div>';
-    else if (n.sea) h = '<div class="sub" style="padding:8px 0">지금은 균열이 없다 · 평소에는 갈 수 없다</div>';
+    if (n.sea) h = '<div class="sub" style="padding:8px 0">지금은 균열이 없다 · 평소에는 갈 수 없다</div>';
     else if (n.t === 'r') h = '<div class="sub" style="padding:8px 0">아직 할 수 있는 일이 없다</div>';
     else {
       if (n.t === 'h') h += row('집', '공방 · 밭', S.scene === 'yard' || S.scene === 'room' || S.scene === 'farm' ? '' : 'yard');
-      h += row(n.n, sel === at && PLACES[S.scene] && PLACES[S.scene].at === sel && S.scene === n.to ? '지금 여기' : '걸어 다니는 곳', S.scene === n.to ? '' : n.to);
+      h += row(n.n, sel === at && PLACES[S.scene] && PLACES[S.scene].at === sel && S.scene === n.to ? '지금 여기' : n.gas ? (resistOn() ? '오늘은 내성이 돌아서 다닐 수 있다' : '독기가 짙다 · 내성 포션 없이는 버티지 못한다') : '걸어 다니는 곳', S.scene === n.to ? '' : n.to);
     }
     open('map', ttl('구역 지도') + `<div class="box mapbox">${K}<div class="mhead"><span><b>구역 관측</b> // 관제실 연동</span><span><em>■</em> 현위치</span></div><canvas id="mp" width="192" height="96"></canvas></div>
 <div class="box gold">${K}<div class="dname">${sel ? sel + '구역' : '묵린만'}<small>${n.d}</small></div><div class="mrows">${h}</div></div><div class="sub" style="text-align:center">점을 누르면 그곳에서 할 수 있는 일이 뜬다</div>`, true);
@@ -580,7 +582,11 @@ const A = {
   talknext() { talkNext(); },
   mm() { const e = $('#mm'), on = e.classList.toggle('on'); e.firstChild.setAttribute('aria-expanded', on); },
   mute() { S.mute = S.mute ? 0 : 1; save(); W.menu(); },
-  travel(sc) { close(); const e = sc === 'yard' ? [5, 10, 3] : PLACES[sc].enter; go(sc, e[0], e[1], e[2]); },
+  travel(sc) {
+    const back = [S.scene, S.px, S.py, S.dir]; close(); const e = sc === 'yard' ? [5, 10, 3] : PLACES[sc].enter; go(sc, e[0], e[1], e[2]);
+    // 내성 없이 13구역에 가면 장면만 보여 주고(누가 서 있는지 보이게 천천히 훑는다) 원래 있던 곳으로 돌려보낸다
+    if (PLACES[sc] && MAPN[PLACES[sc].at].gas && !resistOn()) { gas = { t0: performance.now(), back }; SND.no(); }
+  },
   close, bag: t => { if (!t) sel = null; W.bag(t); }, market: t => W.market(t), menu: () => W.menu(), brew, settle,
   potmode(m) { C.mode = m; sel = null; m === 'c' ? W.cook() : W.pot(); },
   cook, codex: t => W.codex(t), dex() { C.back = 1; W.codex('d'); },
@@ -767,6 +773,7 @@ function place(d, key) {
   };
 }
 Object.keys(PLACES).forEach(k => SC[k] = place(PLACES[k], k));
+const resistOn = () => S.resist === S.day;
 const atNow = () => (PLACES[S.scene] || { at: 10 }).at;
 // 13구역 안개: 낮게 깔려 천천히 흐른다
 function fog(now) {
@@ -796,10 +803,9 @@ function drawMap(sel, at) {
   const OV = ['..#######..', '.#aaaaaaa#.', '#aaaaaaaaa#', '.#aaaaaaa#.', '..#######..'], LK = ['.###.', '.#.#.', '#####', '##.##', '#####'], HT = ['.o.o.', 'o#o#o', 'o###o', '.o#o.', '..o..'];
   const art = (rows, ax, ay, pal) => rows.forEach((r, j) => [...r].forEach((ch, i) => { if (pal[ch]) p(ax - (r.length >> 1) + i, ay - (rows.length >> 1) + j, pal[ch]); }));
   Object.keys(MAPN).forEach(d => {
-    const o = MAPN[d], [a, b] = o.p, on = +d === sel, here = +d === at, dim = o.lock || o.sea, col = on ? '#ffffff' : here ? '#ffb347' : dim ? '#3d4d68' : '#8fb4e8';
+    const o = MAPN[d], [a, b] = o.p, on = +d === sel, here = +d === at, dim = o.sea, col = on ? '#ffffff' : here ? '#ffb347' : dim ? '#3d4d68' : '#8fb4e8';
     art(OV, a, b, { '#': col, a: o.t === 'r' ? (on ? '#34598f' : '#0c1528') : col });
-    if (o.lock) art(LK, a, b - 5, { '#': '#7f8ca3' });
-    else if (Object.keys(PLACES).some(k => PLACES[k].at === +d && whoAt(k, S.day).length)) art(HT, a + 7, b - 3, { '#': '#ff6fa0', o: '#3a0f22' });   // 하트: 오늘 이 구역에 만날 사람이 있다
+    if (Object.keys(PLACES).some(k => PLACES[k].at === +d && whoAt(k, S.day).length)) art(HT, a + 7, b - 3, { '#': '#ff6fa0', o: '#3a0f22' });   // 하트: 오늘 이 구역에 만날 사람이 있다
     if (+d) { const s = String(d), w = s.length * 4 - 1; x.fillStyle = '#0a1426'; x.fillRect(a - (w >> 1) - 1, b + 3, w + 2, 7);
       [...s].forEach((ch, k) => [...MFONT[ch]].forEach((bit, q) => { if (bit === '1') p(a - (w >> 1) + k * 4 + q % 3, b + 4 + (q / 3 | 0), on ? '#ffffff' : here ? '#ffb347' : dim ? '#56657f' : '#a9c0e2'); })); }
   });
@@ -815,16 +821,19 @@ function step(d) {
 function press(k) {
   if (win === 'talk') { SND.tap(); if (k === 'b') { talkS = null; close(); } else talkNext(); return; }
   if (win) { if (k === 'b') { SND.tap(); close(); } return; }
+  if (gas) return;
   const a = SC[S.scene].act(S.px + DX[S.dir], S.py + DY[S.dir], k); if (a) { SND.act(); a[1](); }
 }
 function frame() {
   const now = performance.now();
   if (anim && now - anim.t0 >= 110) anim = null;
-  if (!anim && !win && held !== null) step(held);
+  if (gas && now - gas.t0 >= GASMS) { const b = gas.back; gas = null; go(...b); say('독기가 너무 강하다. 돌아왔다.'); }
+  if (!anim && !win && !gas && held !== null) step(held);
   const sc = SC[S.scene];
   const k = anim ? Math.min(1, (now - anim.t0) / 110) : 1, x = anim ? anim.fx + (S.px - anim.fx) * k : S.px, y = anim ? anim.fy + (S.py - anim.fy) * k : S.py;
   // 12칸보다 넓은 장면은 주인공을 가운데 두고 가로로 따라간다
-  const cam = Math.round(Math.max(0, Math.min((sc.w || 12) * 16 - 192, x * 16 + 8 - 96)));
+  const camMax = (sc.w || 12) * 16 - 192, gk = gas ? Math.min(1, Math.max(0, (now - gas.t0 - 500) / (GASMS - 1000))) : 0;
+  const cam = gas ? Math.round(camMax * gk) : Math.round(Math.max(0, Math.min(camMax, x * 16 + 8 - 96)));
   cx.save(); cx.translate(-cam, 0); sc.bg();
   const j = IMG['jinwi/walk'], L = sc.objs(); L.push([j, Math.round(x * 16 - 4), Math.round(y * 16 + 15), 1]);
   L.sort((a, b) => (a[4] ?? a[2]) - (b[4] ?? b[2])).forEach(([im, ox, b, me]) => {
@@ -836,8 +845,8 @@ function frame() {
   });
   cx.restore();
   if (PLACES[S.scene] && PLACES[S.scene].fog) fog(now);
-  const a = win ? null : sc.act(S.px + DX[S.dir], S.py + DY[S.dir], 'a');
-  const h = a && a[0] ? `A: ${a[0]}` + (S.scene === 'farm' && plotAt(S.px + DX[S.dir], S.py + DY[S.dir]) >= 0 ? ' · B: 살피기' : '') : ({ yard: '집 앞 · 왼쪽 길은 밭 · 대문 밖은 상점가', room: '공방', farm: '밭 · 오른쪽 길은 집' }[S.scene] || PLACES[S.scene].name);
+  const a = win || gas ? null : sc.act(S.px + DX[S.dir], S.py + DY[S.dir], 'a');
+  const h = gas ? '독기가 너무 강하다 · 움직일 수 없다' : a && a[0] ? `A: ${a[0]}` + (S.scene === 'farm' && plotAt(S.px + DX[S.dir], S.py + DY[S.dir]) >= 0 ? ' · B: 살피기' : '') : ({ yard: '집 앞 · 왼쪽 길은 밭 · 대문 밖은 상점가', room: '공방', farm: '밭 · 오른쪽 길은 집' }[S.scene] || PLACES[S.scene].name);
   if (h !== lastHint) $('#hint').textContent = lastHint = h;
   requestAnimationFrame(frame);
   const st = new URLSearchParams(location.search).get('st'); if (st && STAND[st]) talk(st, STAND[st], ['(임시 대사) 대화 화면 시안이다. 누르면 다음으로 넘어간다.', '(임시 대사) 두 번째 줄.']);   // 확인용: ?st=사람
@@ -906,6 +915,7 @@ Promise.all(ICONS.map(loadIcon).concat(FILES.concat(PLFILES, Object.keys(PEOPLE)
   cx.imageSmoothingEnabled = false; hud();
   const q = new URLSearchParams(location.search).get('sc'); if (q && SC[q]) { const e = PLACES[q] ? PLACES[q].enter : [5, 8, 0]; S.scene = q; S.px = e[0]; S.py = e[1]; S.dir = e[2]; }   // 확인용: ?sc=장면
   if (!SC[S.scene]) { S.scene = 'room'; S.px = 5; S.py = 8; }
+  if (PLACES[S.scene] && MAPN[PLACES[S.scene].at].gas && !resistOn()) { S.scene = 'shops'; [S.px, S.py, S.dir] = PLACES.shops.enter; }   // 내성 없이 13구역에서 끝난 저장
   requestAnimationFrame(frame);
   const st = new URLSearchParams(location.search).get('st'); if (st && STAND[st]) talk(st, STAND[st], ['(임시 대사) 대화 화면 시안이다. 누르면 다음으로 넘어간다.', '(임시 대사) 두 번째 줄.']);   // 확인용: ?st=사람
   if (S.day === 1 && !Object.keys(S.pot).length && !S.seen.wflower) say('공방이다. 솥 앞에서 A를 누르면 달인다. 침대에서 자면 하루가 넘어간다.');
