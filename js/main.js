@@ -210,6 +210,18 @@ function beep(f, d, t, w, v) {
     o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0 + d);
   } catch (e) { }
 }
+// 녹음된 소리(assets/snd, Kenney CC0). 처음 쓸 때 받아서 풀어 둔다. w 는 몇 초 뒤, v 는 크기
+const SFXN = ['tick', 'stop', 'lever', 'chip', 'card-fan', 'card-place', 'result', 'win-small', 'win', 'win-big1', 'win-big2'], sfxB = {};
+function sfxLoad(n) { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return Promise.reject(); }
+  return sfxB[n] = sfxB[n] || fetch('assets/snd/' + n + '.mp3').then(r => r.arrayBuffer()).then(a => new Promise((ok, no) => AC.decodeAudioData(a, ok, no))); }
+function sfx(n, w, v) {
+  if (S.mute) return; const at = performance.now();
+  sfxLoad(n).then(b => { if (AC.state === 'suspended') AC.resume(); const o = AC.createBufferSource(), g = AC.createGain(); o.buffer = b; g.gain.value = v || 1; o.connect(g); g.connect(AC.destination);
+    o.start(AC.currentTime + Math.max(0, (w || 0) - (performance.now() - at) / 1000)); }).catch(() => { });
+}
+// 딸깍을 간격을 벌려 가며 깐다: dur 초 동안 간격 a 초에서 b 초로
+function sfxTicks(dur, a, b, v) { let t = 0; while (t < dur) { sfx('tick', t, v); t += a + (b - a) * (t / dur) ** 2; } }
+const fxOn = (sel, c) => { const e = document.querySelector(sel); if (!e) return; e.classList.remove('fx-shake', 'fx-bump', 'fx-big'); void e.offsetWidth; e.classList.add(c); };
 const SND = {
   tap: () => beep(660, .04), act: () => beep(700, .08, 'triangle', 0, .3), note: () => { beep(880, .1, 'triangle', 0, .2); beep(1175, .16, 'triangle', .08, .2); },
   door: () => { beep(440, .08, 'triangle', 0, .25); beep(330, .1, 'triangle', .07, .22); }, put: () => beep(520, .06, 'triangle', 0, .12),
@@ -430,6 +442,7 @@ ${sel && (FOODS[sel] || ITEMS[sel]) ? `<div class="row"><div class="g"><b>${fnam
       return `<div class="row">${o.to === 'seed' ? sic(o.k, 30) : fic(o.k, 30)}<span class="g">${o.n}<small>가진 것 ${(o.to === 'seed' ? S.seed[o.k] : S.food[o.k]) || 0}</small></span><span class="chipc"></span><button class="btn y" data-a="pzbuy" data-x="${o.k}" ${ok && S.chip >= o.c ? '' : 'disabled'}>${ok ? o.c : '품절'}</button></div>`; }).join(''));
   },
   slot(spin) {
+    SFXN.forEach(n => sfxLoad(n).catch(() => { }));
     const L = slotS.last, bet = betNow();
     const reels = (spin || L || { reels: ['seven', 'seven', 'seven'] }).reels;
     const res = spin ? '' : !L ? '' : L.mul ? `<b style="color:#ffd978">${L.mul}배!</b>&nbsp;<span class="chipc"></span>&nbsp;<b class="num" style="color:#ffb0a8">+${L.bet * L.mul}</b>` : '<span style="color:#8ba3c7">꽝</span>';
@@ -441,6 +454,7 @@ ${betRow(spin)}
 <button class="box gold big stick" data-a="slotpull" ${spin || !bet || S.chip < bet ? 'disabled' : ''}>${K}당긴다<small class="num">칩 ${bet}</small></button>`, true);
   },
   bj() {
+    SFXN.forEach(n => sfxLoad(n).catch(() => { }));
     const h = S.bj, play = h && h.st === 'play', two = play && h.p.length === 2;
     const res = !h || play ? '' : { bj: '<b style="color:#ffd978">블랙잭</b>&nbsp;', win: '<b style="color:#97e676">이겼다</b>&nbsp;', sur: '<span style="color:#8ba3c7">포기</span>&nbsp;', lose: '<span style="color:#ff8f80">졌다</span>' }[h.res] + (h.pay ? gain(h.pay) : '');
     open('bj', `<div class="bjdealer"><img class="px" src="assets/stand/bernard.png" alt=""></div><div class="ttl" style="margin-top:6px">블랙잭<span style="order:2;display:flex;gap:5px;align-items:center">${chipTag()}</span></div>
@@ -451,6 +465,7 @@ ${play ? `<div class="acts4"><button class="btn y" data-a="bja" data-x="hit">받
       : betRow() + `<div style="flex:1"></div><button class="box gold big stick" data-a="bja" data-x="deal" ${!betNow() || S.chip < betNow() ? 'disabled' : ''}>${K}돌린다<small class="num">칩 ${betNow()}</small></button>`}`, true);
   },
   wheel(spin) {
+    SFXN.forEach(n => sfxLoad(n).catch(() => { }));
     const L = wheelS.last;
     open('wheel', `${ttl('돌림판')}<div class="sub" style="display:flex;gap:6px;align-items:center">${chipTag()}</div>
 <div class="wheelbox"><canvas id="wh" width="130" height="130" style="transform:rotate(${wheelS.rot}deg);transition:${spin ? 'transform 2.6s cubic-bezier(.15,.6,.2,1)' : 'none'}"></canvas></div>
@@ -461,6 +476,7 @@ ${betRow(spin)}<div style="flex:1"></div>
     wheelS.prev = wheelS.rot;
   },
   bingo() {
+    SFXN.forEach(n => sfxLoad(n).catch(() => { }));
     const g = S.bg, play = g && g.st === 'play';
     const cells = g ? g.n.map((n, i) => `<button class="${g.m[i] ? 'on' : ''}" data-a="bgpick" data-x="${i}" ${play && g.step === 1 && !g.m[i] ? '' : 'disabled'}>${n}</button>`).join('') : [1, 2, 3, 4, 5, 6, 7, 8, 9].map(() => '<button disabled></button>').join('');
     const res = !g ? '' : play ? (g.call ? `<span style="color:#cfe2ff">딜러: <b class="num">${g.call}</b></span>` : '') : g.pay ? `<b style="color:#ffd978">빙고</b>&nbsp;${gain(g.pay)}` : '<span style="color:#8ba3c7">꽝</span>';
@@ -613,10 +629,11 @@ function slotPull() {
     const n = 10 + i * 5; let h = ''; for (let k = 0; k < n; k++) h += symHtml(ks[ri(ks.length)]);
     e.innerHTML = h + symHtml(res.reels[i]); e.style.transition = 'none'; e.style.transform = 'translateY(0)';
     requestAnimationFrame(() => requestAnimationFrame(() => { e.style.transition = `transform ${700 + i * 450}ms cubic-bezier(.2,.7,.3,1)`; e.style.transform = `translateY(-${n * 120}px)`; }));
-    setTimeout(() => beep(300 + i * 80, .06, 'square', 0, .08), 700 + i * 450);
+    setTimeout(() => { sfx('stop'); fxOn('.slotm', 'fx-bump'); }, 700 + i * 450);
   });
-  SND.brew();
-  setTimeout(() => { slotS.busy = 0; slotS.last = Object.assign(res, { bet }); if (win === 'slot') W.slot(); hud(); if (res.mul) SND.done(); }, 1750);
+  sfx('lever'); fxOn('.slotm', 'fx-shake'); sfxTicks(1.55, .05, .12, .45);
+  setTimeout(() => { slotS.busy = 0; slotS.last = Object.assign(res, { bet }); if (win === 'slot') W.slot(); hud();
+    if (res.mul) { sfx(res.mul >= 30 ? 'win-big2' : res.mul >= 10 ? 'win-big1' : 'win', .1); sfx('chip', .25); fxOn('.slotm', res.mul >= 10 ? 'fx-big' : 'fx-shake'); } }, 1750);
 }
 
 // 판돈 고르는 줄과 결과 줄 (도박 넷이 같이 쓴다)
@@ -635,15 +652,15 @@ function bjVal(cs) { let t = 0, a = 0; cs.forEach(([r]) => { t += Math.min(r, 10
 function bjEnd(kind) {
   const h = S.bj; h.st = 'done'; h.res = kind;
   h.pay = Math.floor(h.bet * ({ bj: BJ.bj, win: BJ.win, sur: BJ.sur }[kind] || 0)); S.chip += h.pay; save(); hud(); W.bj();
-  kind === 'lose' ? SND.fail() : kind === 'sur' ? SND.tap() : SND.done();
+  kind === 'lose' ? SND.fail() : sfx(kind === 'bj' ? 'win-big1' : kind === 'sur' ? 'result' : 'win', .35); if (kind === 'bj' || kind === 'win') sfx('chip', .5);
 }
-function bjDealer() { const h = S.bj; while (bjVal(h.d) < BJ.stand) h.d.push(bjCard()); const p = bjVal(h.p), d = bjVal(h.d); bjEnd(d > 21 || p >= d ? 'win' : 'lose'); }
+function bjDealer() { const h = S.bj; sfx('card-place'); while (bjVal(h.d) < BJ.stand) { h.d.push(bjCard()); sfx('card-place', (h.d.length - 2) * .16); } const p = bjVal(h.p), d = bjVal(h.d); bjEnd(d > 21 || p >= d ? 'win' : 'lose'); }
 function bjAfter() { const v = bjVal(S.bj.p); if (v > 21) return bjEnd('lose'); if (v === 21) return bjEnd('bj'); save(); W.bj(); }
 const BJA = {
-  deal() { const bet = betNow(); if (!bet || S.chip < bet || (S.bj && S.bj.st === 'play')) return SND.no(); S.chip -= bet; S.bj = { bet, p: [bjCard(), bjCard()], d: [bjCard(), bjCard()], st: 'play' }; SND.put(); hud(); bjAfter(); },
-  hit() { S.bj.p.push(bjCard()); SND.put(); bjAfter(); },
+  deal() { const bet = betNow(); if (!bet || S.chip < bet || (S.bj && S.bj.st === 'play')) return SND.no(); S.chip -= bet; S.bj = { bet, p: [bjCard(), bjCard()], d: [bjCard(), bjCard()], st: 'play' }; sfx('chip'); sfx('card-fan', .12); hud(); bjAfter(); },
+  hit() { S.bj.p.push(bjCard()); sfx('card-place'); bjAfter(); },
   stand() { bjDealer(); },
-  dbl() { const h = S.bj; if (h.p.length !== 2 || S.chip < h.bet) return SND.no(); S.chip -= h.bet; h.bet *= 2; h.p.push(bjCard()); SND.put(); hud(); const v = bjVal(h.p); v > 21 ? bjEnd('lose') : v === 21 ? bjEnd('bj') : bjDealer(); },
+  dbl() { const h = S.bj; if (h.p.length !== 2 || S.chip < h.bet) return SND.no(); S.chip -= h.bet; h.bet *= 2; h.p.push(bjCard()); sfx('chip'); sfx('card-place', .1); hud(); const v = bjVal(h.p); v > 21 ? bjEnd('lose') : v === 21 ? bjEnd('bj') : bjDealer(); },
   sur() { if (S.bj.p.length !== 2) return SND.no(); bjEnd('sur'); }
 };
 const cardHtml = c => c ? `<div class="card ${c[1] < 2 ? 'r' : ''}"><b>${['', 'A', 2, 3, 4, 5, 6, 7, 8, 9, 10, 'J', 'Q', 'K'][c[0]]}</b><small>${'♥◆♠♣'[c[1]]}</small></div>` : '<div class="card bk"></div>';
@@ -661,22 +678,22 @@ function wheelSpin() {
   const i = ri(WHEEL.length), pay = Math.floor(bet * WHEEL[i]); S.chip += pay - bet; save();   // 결과를 먼저 정해 저장하고 돌린다
   const step = 360 / WHEEL.length, to = 360 - (i + .5) * step, cur = ((wheelS.rot % 360) + 360) % 360;
   wheelS.rot += 360 * 4 + ((to - cur + 360) % 360); wheelS.busy = 1; wheelS.last = null; W.wheel(1);
-  SND.brew(); setTimeout(() => { wheelS.busy = 0; wheelS.last = { m: WHEEL[i], pay }; hud(); if (win === 'wheel') W.wheel(); WHEEL[i] > 1 ? SND.done() : WHEEL[i] ? SND.tap() : SND.fail(); }, 2700);
+  sfxTicks(2.55, .04, .42, .55); setTimeout(() => { wheelS.busy = 0; wheelS.last = { m: WHEEL[i], pay }; hud(); if (win === 'wheel') W.wheel(); const m = WHEEL[i]; m ? sfx(m >= 2 ? 'win' : m > 1 ? 'win-small' : 'result') : SND.fail(); if (m > 1) sfx('chip', .2); }, 2700);
 }
 // ----- 숫자 빙고. 판은 S.bg. 딜러 – 나 – 딜러 차례로 숫자를 부르고 한 줄이 되면 이긴다
 const BLINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
 const bgLine = m => BLINES.some(l => l.every(i => m[i]));
-function bgCall() { const g = S.bg, free = g.m.map((v, i) => v ? -1 : i).filter(i => i >= 0), i = free[ri(free.length)]; g.m[i] = 2; g.step++; g.call = g.n[i]; bgCheck(); }
+function bgCall() { const g = S.bg, free = g.m.map((v, i) => v ? -1 : i).filter(i => i >= 0), i = free[ri(free.length)]; g.m[i] = 2; g.step++; g.call = g.n[i]; sfx('result'); bgCheck(); }
 function bgCheck() {
   const g = S.bg;
-  if (bgLine(g.m)) { g.st = 'done'; g.pay = Math.floor(g.bet * BINGO.pay); S.chip += g.pay; SND.done(); }
+  if (bgLine(g.m)) { g.st = 'done'; g.pay = Math.floor(g.bet * BINGO.pay); S.chip += g.pay; sfx('win-small', .25); sfx('chip', .4); }
   else if (g.step >= 3) { g.st = 'done'; g.pay = 0; SND.fail(); }
   save(); hud(); if (win === 'bingo') W.bingo();
 }
 const BGA = {
   deal() { const bet = betNow(); if (!bet || S.chip < bet || (S.bg && S.bg.st === 'play')) return SND.no(); S.chip -= bet;
     const n = [1, 2, 3, 4, 5, 6, 7, 8, 9]; for (let i = 8; i > 0; i--) { const j = ri(i + 1); [n[i], n[j]] = [n[j], n[i]]; }
-    S.bg = { bet, n, m: n.map(() => 0), step: 0, st: 'play' }; S.bg.m[ri(9)] = 1; hud(); SND.put(); bgCall(); },
+    S.bg = { bet, n, m: n.map(() => 0), step: 0, st: 'play' }; S.bg.m[ri(9)] = 1; hud(); sfx('chip'); bgCall(); },
   pick(i) { const g = S.bg; if (!g || g.st !== 'play' || g.step !== 1 || g.m[+i]) return SND.no(); g.m[+i] = 3; g.step = 2; g.call = null; SND.put(); bgCheck(); if (g.st === 'play') { save(); setTimeout(() => { if (S.bg === g && g.st === 'play') bgCall(); }, 500); } }
 };
 
@@ -750,7 +767,7 @@ const A = {
   buy(x) { const [k, id, n] = x.split(','), g = (k === 's' ? seedG(id) : ITEMS[id].g) * n; if (S.gold < g) { SND.no(); return say('골드가 모자라다.'); } S.gold -= g; give(k === 's' ? S.seed : S.inv, id, +n); hud(); save(); reshop(); },
   up(k) { const u = UPS.find(u => u.k === k); if (S.gold < u.g) return; S.gold -= u.g; S.up[k] = 1; hud(); save(); W.vulcan(); say(u.n + ' — 됐다.'); },
   witch: t => W.witch(t),
-  chipx(x) { const [m, n] = x.split(','), v = +n; if (m === 'in') { if (S.gold < v) return SND.no(); S.gold -= v; S.chip += v * CHIP.buy; } else { if (S.chip < v) return SND.no(); S.chip -= v; S.gold += v / CHIP.sell; } hud(); save(); win === 'pawn' ? W.pawn(m) : W.chipx(m); },
+  chipx(x) { const [m, n] = x.split(','), v = +n; if (m === 'in') { if (S.gold < v) return SND.no(); S.gold -= v; S.chip += v * CHIP.buy; } else { if (S.chip < v) return SND.no(); S.chip -= v; S.gold += v / CHIP.sell; } sfx('chip'); hud(); save(); win === 'pawn' ? W.pawn(m) : W.chipx(m); },
   pawn: t => W.pawn(t),
   pzbuy(k) { const o = PRIZES.find(o => o.k === k); if (S.chip < o.c || (o.per === 'd' && S.pzbuy[k] === S.day)) return SND.no(); S.chip -= o.c; give(o.to === 'seed' ? S.seed : S.food, k, 1); if (o.per) S.pzbuy[k] = S.day; hud(); save(); W.prize(); },
   slotpull: slotPull,
