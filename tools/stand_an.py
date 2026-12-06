@@ -4,7 +4,7 @@ import numpy as np, sys
 from PIL import Image, ImageDraw
 from scipy import ndimage
 BG={'daniel':[(254,254,254)],'geiz':[(254,254,254),(255,255,255),(233,233,233),(255,254,254)],'theo':[(254,254,254)],'jaun':[(254,253,253),(255,255,255)],'sosia':[(253,253,253)],
-    'juhwan':[(254,254,254)],'akasha':[(253,253,253)],'noah':[(255,255,255)],'enjeo':[(254,254,254)],'sion':[(254,254,254)],'ain':[(254,254,254)],'juho':[(254,254,254)],'bore':[(255,255,255)],'zen':[(255,255,254)]}
+    'juhwan':[(254,254,254)],'akasha':[(253,253,253)],'noah':[(255,255,255)],'enjeo':[(254,254,254)],'sion':[(254,254,254)],'ain':[(254,254,254)],'juho':[(254,254,254)],'bore':[(255,255,255)],'zen':[(255,255,254)],'bernard':[(255,255,255)]}
 def native(n):
     a=np.array(Image.open('assets/src/stand/%s.png'%n).convert('RGB'))
     # majority per 4x4 block

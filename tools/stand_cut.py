@@ -10,7 +10,7 @@ from stand_an import native, bgmask, BG
 BGIDS={'daniel':[4,8,6,5,11],'geiz':[58,60,74,73],'theo':[7,9],'jaun':[],'sosia':[3,14,15]}
 # 서브 아홉은 갇힌 덩어리가 5칸 이상이면 전부 머리카락 사이나 팔과 몸 사이였다. 아닌 것만 KEEP 에 적는다
 MINBG={'jaun':5,'juhwan':5,'akasha':6,'noah':5,'enjeo':6,'sion':5,'ain':5,'juho':5,'bore':5,'zen':5}
-NOPRESS=[]
+NOPRESS=['bernard']   # 흰 셔츠라 밝은 점 누르기를 안 한다. 갇힌 흰 덩어리는 손에 든 카드라 남긴다
 FLIP=['bore']   # 좌우로 뒤집어 쓰는 그림(사용자 지시)
 KEEP={'juhwan':[29],'ain':[23]}   # 방주환 오른눈 흰자, 아인 소매 끝
 # 머리카락 색들, 손대지 않을 얼굴 상자(원래 도트 좌표), 눌러 칠할 색
