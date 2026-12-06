@@ -274,7 +274,7 @@ function drink(k) {
   else if (p.c === '02') m = grow('cp', '전투력', p.ct);
   else if (p.c === '24') m = grow('sk', '기술력', p.ct);
   else if (p.c === '04') { S.boost++; m = '솥에 기운이 감돈다.'; }
-  else if (p.c === '45') { S.resist = S.day; m = '몸에 내성이 돈다. 오늘 하루는 13구역을 다닐 수 있다.'; }
+  else if (p.c === '45') { S.resist = { d: S.day, lv: Math.max(p.ct, resistLv()) }; m = ['', '약한 독 내성', '독 내성', '강한 독 내성', '강한 독 내성'][p.ct] + '이 생겼다. 하루 동안 지속된다.'; }
   else if (p.c === '13') {
     const u = PAIRS.filter(c => !S.known[c] && c !== '13');
     if (!u.length) { S.known['13'] = 1; return say('더 떠오르는 것이 없다.'); }
@@ -521,7 +521,7 @@ ${dry && !S.up.water ? `<div class="line" style="color:#ff8f80"><span>물 안 �
     else if (n.t === 'r') h = '<div class="sub" style="padding:8px 0">아직 할 수 있는 일이 없다</div>';
     else {
       if (n.t === 'h') h += row('집', '공방 · 밭', S.scene === 'yard' || S.scene === 'room' || S.scene === 'farm' ? '' : 'yard');
-      h += row(n.n, sel === at && PLACES[S.scene] && PLACES[S.scene].at === sel && S.scene === n.to ? '지금 여기' : n.gas ? (resistOn() ? '오늘은 내성이 돌아서 다닐 수 있다' : '독기가 짙다 · 내성 포션 없이는 버티지 못한다') : '걸어 다니는 곳', S.scene === n.to ? '' : n.to);
+      h += row(n.n, sel === at && PLACES[S.scene] && PLACES[S.scene].at === sel && S.scene === n.to ? '지금 여기' : n.gas && !resistOn() ? '독기가 짙다. 버티기 어렵다.' : '걸어 다니는 곳', S.scene === n.to ? '' : n.to);
     }
     open('map', ttl('구역 지도') + `<div class="box mapbox">${K}<div class="mhead"><span><b>구역 관측</b> // 관제실 연동</span><span><em>■</em> 현위치</span></div><canvas id="mp" width="192" height="96"></canvas></div>
 <div class="box gold">${K}<div class="dname">${sel ? sel + '구역' : '묵린만'}<small>${n.d}</small></div><div class="mrows">${h}</div></div><div class="sub" style="text-align:center">점을 누르면 그곳에서 할 수 있는 일이 뜬다</div>`, true);
@@ -773,7 +773,9 @@ function place(d, key) {
   };
 }
 Object.keys(PLACES).forEach(k => SC[k] = place(PLACES[k], k));
-const resistOn = () => S.resist === S.day;
+// 독 내성: 그날 마신 내성 포션의 등급. 13구역은 중급(2) 이상이어야 버틴다
+const resistLv = () => S.resist && S.resist.d === S.day ? S.resist.lv : 0;
+const resistOn = () => resistLv() >= 2;
 const atNow = () => (PLACES[S.scene] || { at: 10 }).at;
 // 13구역 안개: 낮게 깔려 천천히 흐른다
 function fog(now) {
@@ -827,7 +829,7 @@ function press(k) {
 function frame() {
   const now = performance.now();
   if (anim && now - anim.t0 >= 110) anim = null;
-  if (gas && now - gas.t0 >= GASMS) { const b = gas.back; gas = null; go(...b); say('독기가 너무 강하다. 돌아왔다.'); }
+  if (gas && now - gas.t0 >= GASMS) { const b = gas.back; gas = null; go(...b); say(resistLv() ? '이 정도 내성으로는 버티지 못한다. 더 강한 것이 필요하다. 돌아왔다.' : '독기가 너무 강하다. 돌아왔다.'); }
   if (!anim && !win && !gas && held !== null) step(held);
   const sc = SC[S.scene];
   const k = anim ? Math.min(1, (now - anim.t0) / 110) : 1, x = anim ? anim.fx + (S.px - anim.fx) * k : S.px, y = anim ? anim.fy + (S.py - anim.fy) * k : S.py;
