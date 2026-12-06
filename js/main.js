@@ -215,14 +215,14 @@ function statHtml(id) {
   const st = id === 'theo' && affOf('geiz') >= AFF.main ? STAT.geiz : STAT[id] || ['-', '', ''], need = id === 'theo' && st === STAT.geiz ? 0 : STATG[st[0]],   // 테오도르는 가이츠 호감을 끝까지 채우면 열린다(스토리가 생기면 120 스토리를 본 뒤로 바꾼다)
   q = '<b class="q">???</b>', P = PEOPLE[id];
   if (!S.read) S.read = {}; if (!S.read[id]) { S.read[id] = 1; save(); }
-  const name = S.met[id] !== undefined || S.max >= need ? nameOf(id) : '???';   // 등급이 높으면 이름도 안 보인다. 말을 걸어 이름을 들으면 뜬다
+  const seen = S.met[id] !== undefined || S.max >= need, name = seen ? nameOf(id) : '???';   // 등급이 높으면 이름도 안 보인다. 말을 걸어 이름을 들으면 뜬다
   let hearts = '', food = '';
   if (P) { const cap = affCap(id) / 10, v = Math.floor(affOf(id) / 5); for (let i = 0; i < cap; i++) hearts += `<i class="ht ${v >= i * 2 + 2 ? 'f' : v >= i * 2 + 1 ? 'h' : ''}"></i>`;
     const t = S.tried[id] || {}, row = g => Object.keys(t).filter(k => t[k] === g && DISH[k]).map(k => DISH[k].n).join(', ');
     food = ['*', 'h', 'x'].filter(row).map(g => `<div class="sfood">${mark(g)}<span>${row(g)}</span></div>`).join('') || q;
     hearts = `<div class="shearts" role="img" aria-label="호감 하트 ${cap}개 중 ${v / 2}개">${hearts}</div>`; }
   return `<div class="stat"><div class="sname">${name}</div>${hearts}
-<div class="line"><span>등급</span>${S.max >= need ? `<b>${st[1]}</b>` : q}</div><div class="line"><span>능력</span>${st[2] && S.max >= need * 1.5 ? `<b>${st[2]}</b>` : q}</div>
+<div class="line"><span>소속</span>${seen ? `<b>${STATORG[id] || '무소속'}</b>` : q}</div><div class="line"><span>등급</span>${S.max >= need ? `<b>${st[1]}</b>` : q}</div><div class="line"><span>능력</span>${st[2] && S.max >= need * 1.5 ? `<b>${st[2]}</b>` : q}</div>
 ${P ? `<div class="line top"><span>선호하는 음식</span>${food.startsWith('<b') ? food : ''}</div>${food.startsWith('<b') ? '' : food}` : ''}</div>`;
 }
 // 휴대폰 뒤로가기로 창 닫기
@@ -642,7 +642,7 @@ ${S.up.multi ? '<div class="sub">빈 칸에 한꺼번에 심는다</div>' : ''}`
   me() {
     const eff = [resistLv() ? ['', '약한 독 내성', '독 내성', '강한 독 내성'][resistLv()] : '', zealNow() ? '투지' : ''].filter(Boolean);
     const ids = Object.keys(S.read || {}).filter(id => STAT[id]);
-    open('me', `${ttl('상태창')}<div class="stat" style="position:static;width:auto;transform:none;max-height:none"><div class="sname">진위</div><div class="line"><span>등급</span><b>E급 서포터(연금술사)</b></div><div class="line"><span>능력</span><b>상태창</b></div>
+    open('me', `${ttl('상태창')}<div class="stat" style="position:static;width:auto;transform:none;max-height:none"><div class="sname">진위</div><div class="line"><span>소속</span><b>무소속</b></div><div class="line"><span>등급</span><b>E급 서포터(연금술사)</b></div><div class="line"><span>능력</span><b>상태창</b></div>
 <div class="line"><span>마력량</span><b class="num">${S.max}</b></div><div class="line"><span>전투력</span><b class="num">${S.cp}</b></div><div class="line"><span>기술력</span><b class="num">${S.sk}</b></div>${eff.length ? `<div class="line"><span>상태</span><b>${eff.join(', ')}</b></div>` : ''}</div>
 ${ids.length ? '<div class="sub">살펴본 사람</div>' + ids.map(id => `<button class="row" data-a="statof" data-x="${id}" style="width:100%;text-align:left"><span class="g">${S.met[id] !== undefined || S.max >= STATG[STAT[id][0]] ? nameOf(id) : '???'}</span></button>`).join('') : ''}`);
   },
