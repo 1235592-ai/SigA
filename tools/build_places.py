@@ -33,6 +33,12 @@ SHEETS = {
     'shop-g': [(0, 'shop-g', {})],
     'shop-h': [(0, 'stall-shut', {})],
     'shop-i': [(0, 'shop-vulcan', {'p': 6.93}), (1, 'shop-jewel', {'p': 6.93}), (2, 'shop-witch', {'p': 6.93}), (3, 'shop-farm', {'p': 6.93})],   # 가게는 크게 딴다(가로 4칸쯤). 사용자: 가게니까 크고 굵어도 된다   # 10구역 가게 넷: 벌컨 공방, 지도윤 세공점, 마녀 포션 가게, 곽상길 농자재상
+    # 물건을 파는 자리(2026-12-07 받음). 가게처럼 크게 딴다. 여러 장 가운데 물건마다 나은 쪽을 골랐다
+    'market-e': [(0, 'stall-grocer', {'p': 6.93}), (1, 'stall-rift', {'p': 6.93}), (2, 'stall-food', {'p': 6.93})],
+    'market-d': [(3, 'mat-goods', {'p': 8.3})],
+    'casino-b': [(3, 'bingo', {'p': 6.93})],
+    'casino-c': [(0, 'pawn-front', {'p': 6.93}), (1, 'chipper-a', {'p': 8.3})],
+    'casino-d': [(1, 'chipper-b', {'p': 8.3}), (2, 'prize', {'p': 8.3})],
     'casino-junk-a': [(0, 'slot', {}), (1, 'blackjack', {}), (2, 'cardtable', {}), (3, 'roulette', {}), (4, 'column', {}), (5, 'stool', {}),
                       (8, 'planks', {}), (9, 'firedrum', {}), (10, 'junk-a', {}), (11, 'junk-b', {}), (12, 'register', {'crop': (.49, 0, 1, 1)}),
                       (13, 'hanging', {}), (14, 'pots', {}), (15, 'rug', {}), (6, '_carpet', {}), (7, '_darkwall', {})],
@@ -103,6 +109,7 @@ got['stall-blue'] = hue(got['stall'], 215, k); got['stall-green'] = hue(got['sta
 got['slot-blue'] = hue(got['slot'], 215, sat=.5)
 got['neon-moon-off'] = tone(got['neon-moon'], .4, .2)
 got['shop-g-dim'] = tone(got['shop-g'], .62, .5)
+got['pawn-front-dim'] = tone(got['pawn-front'], .5, .3, (30, 34, 60), .25)   # 전당포 쉬는 날
 for n in ('vulcan', 'jewel', 'witch', 'farm'): got['shop-%s-dim' % n] = tone(got['shop-' + n], .55, .45, (40, 48, 80), .25)   # 쉬는 날: 불 꺼진 모습
 def strip_edge(im, frac=.8, passes=1, thr=62):
     """벽 조각의 둘레 외곽선을 지운다(위쪽 frac 만큼만). 벽에 박힌 것처럼 보이게."""

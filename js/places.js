@@ -1,6 +1,7 @@
 // 장소 장면. 내용만 여기 있고 그리기와 걷기는 main.js 의 place() 가 한다.
 // bg: [타일, x0, y0, x1, y1] 차례로 깐다. 타일은 assets/tiles 의 이름
 // objs: [그림, x, 바닥 y, 옵션]  그림은 assets/objects 아래 경로
+// acts: [[칸들], '이름']  벽에 붙은 물건처럼 칸을 따로 적어야 할 때. 그 칸 앞에서 A 를 누르면 ACTS[이름]
 //   옵션 act:'이름' 그 물건 앞에서 A 를 누르면 main.js 의 ACTS[이름] 을 한다. 쉬는 요일에는 '-dim' 그림으로 바뀐다
 //   옵션 w:1 벽에 붙음(막지 않음)  walk:1 밟고 지나감(늘 발밑에 그림)  d:2 두 줄 깊이로 막음  up:n 그림만 n칸 올려 그림(좌판 위 물건)
 // w: 가로 칸 수(없으면 12). 12보다 넓으면 화면이 주인공을 따라 가로로 움직인다
@@ -58,8 +59,9 @@ const PLACES = {
     bg: [['pl-asph', 0, 48, 320, 192], ['pl-cobble', 128, 48, 192, 112], ['#edge', 128, 48, 129, 112], ['#edge', 191, 48, 192, 112], ...TPATH('pl-cobble', 112, 144, 128, 192).slice(0, 2), ...TPATH('pl-cobble', 112, 144, 128, 192).slice(3),
       ['#edge', 0, 112, 128, 113], ['#edge', 192, 112, 320, 113], ['pl-brick', 0, 0, 320, 48], ['#shade', 0, 48, 320, 51]],
     objs: [[P('lantern'), 4, 30, { w: 1 }], [P('lantern'), 42, 30, { w: 1 }], [P('lantern'), 80, 30, { w: 1 }], [P('lantern'), 216, 30, { w: 1 }], [P('lantern'), 250, 30, { w: 1 }], [P('lantern'), 284, 30, { w: 1 }],
-      ['room/door', 141, 51, { w: 1 }], [P('raven-sign'), 183, 40, { w: 1 }], [P('stall'), 10, 100, { act: 'grocer' }], [P('stall-blue'), 64, 100], [P('boxes'), 216, 104], [P('stall-green'), 250, 100], [P('stall'), 282, 152],
-      [P('cart'), 14, 154], [P('table-plastic'), 92, 152], [P('table-plastic'), 196, 152], [P('lamp'), 196, 104], [P('drum'), 6, 190], [P('drum'), 24, 190]],
+      ['room/door', 141, 51, { w: 1 }], [P('raven-sign'), 183, 40, { w: 1 }],
+      [P('lamp'), 4, 108], [P('stall-grocer'), 28, 110, { act: 'grocer', d: 3 }], [P('stall-rift'), 222, 110, { act: 'rift', d: 3 }],
+      [P('cart'), 2, 186], [P('stall-food'), 36, 190, { act: 'eat', d: 3 }], [P('mat-goods'), 200, 176, { act: 'backdeal' }], [P('boxes'), 266, 172], [P('table-plastic'), 270, 152]],
     links: [[[[9, 2], [10, 2]], 'tavern', 7, 10, 3, '레이븐 바']], out: true, outx: [8, 11], enter: [9, 10, 3]
   },
   tavern: {
@@ -74,17 +76,18 @@ const PLACES = {
   strip: {
     name: '11구역 거리 · 얼리 골드 앞', at: 11, wall: 4, w: 20,
     bg: [['pl-asph-dark', 0, 80, 320, 192], ...TPATH('pl-cobble-dark', 80, 112, 128, 192), ['pl-brick-dark', 0, 0, 320, 80], ['#shade', 0, 80, 320, 83]],
-    objs: [[P('pawn'), 22, 80, { w: 1 }], [P('gate-gold'), 130, 80, { w: 1 }], [P('neon-moon'), 216, 40, { w: 1 }], [P('neon-bolt'), 252, 38, { w: 1 }], [P('neon-gem'), 220, 70, { w: 1 }], [P('neon-spiral'), 248, 72, { w: 1 }], [P('barred'), 282, 72, { w: 1 }],
+    objs: [[P('pawn-front'), 8, 80, { w: 1, act: 'pawn' }], [P('gate-gold'), 130, 80, { w: 1 }], [P('neon-moon'), 216, 40, { w: 1 }], [P('neon-bolt'), 252, 38, { w: 1 }], [P('neon-gem'), 220, 70, { w: 1 }], [P('neon-spiral'), 248, 72, { w: 1 }], [P('barred'), 282, 72, { w: 1 }],
       [P('lamp'), 96, 134], [P('lamp-round'), 212, 134], [P('trash-b'), 8, 128], [P('trash-a'), 272, 120], [P('burnbarrel'), 292, 174], [P('boxes'), 8, 188]],
     solid: ['0,4', '1,4', '2,4', '3,4', '4,4', '5,4', '6,4', '7,4', '8,4', '11,4', '12,4', '13,4', '14,4', '15,4', '16,4', '17,4', '18,4', '19,4'],
-    links: [[[[9, 4], [10, 4]], 'casino', 8, 10, 3, '얼리 골드']], out: true, outx: [8, 11], enter: [9, 10, 3]
+    links: [[[[9, 4], [10, 4]], 'casino', 8, 10, 3, '얼리 골드']], acts: [[[[1, 4], [2, 4], [3, 4], [4, 4]], 'pawn']], out: true, outx: [8, 11], enter: [9, 10, 3]
   },
   casino: {
     name: '얼리 골드', at: 11, wall: 3, w: 18,
     bg: [['pl-carpet', 0, 48, 288, 192], ['pl-darkwall', 0, 0, 288, 48], ['#gold', 0, 46, 288, 48], ['#shade', 0, 48, 288, 51], ['#mat', 128, 186, 160, 192]],
     objs: [[P('column'), 4, 54], [P('column'), 96, 54], [P('column'), 136, 54], [P('column'), 268, 54], [P('bottles-a'), 30, 40, { w: 1 }], [P('bottles-b'), 62, 40, { w: 1 }],
       [P('bar-a'), 24, 86], [P('bar-b'), 66, 86], [P('stool'), 30, 112], [P('stool'), 52, 112], [P('stool'), 74, 112],
-      [P('slot'), 158, 104], [P('slot-blue'), 192, 104], [P('slot'), 226, 104], [P('roulette'), 214, 166, { d: 2 }], [P('blackjack'), 100, 160, { d: 2 }], [P('cardtable'), 14, 174, { d: 2 }], [P('plant'), 264, 190]],
+      [P('slot'), 158, 104], [P('slot-blue'), 192, 104], [P('slot'), 226, 104], [P('roulette'), 232, 146, { d: 2 }], [P('blackjack'), 166, 146, { d: 2 }], [P('chipper-a'), 4, 190, { act: 'chip' }], [P('chipper-b'), 30, 190, { act: 'chip' }], [P('bingo'), 58, 172, { d: 2, act: 'bingo' }],
+      [P('prize'), 176, 190, { d: 2, act: 'prize' }], [P('plant'), 264, 190]],
     out: ['strip', 9, 5, 0], outx: [8, 9], enter: [8, 10, 3]
   },
   fog: {

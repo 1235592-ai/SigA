@@ -706,12 +706,20 @@ const ACTS = { grocer: ['식재료 좌판', () => W.grocer()], jewel: ['지도�
   vulcan: ['벌컨의 공방', () => say('벌컨의 공방이다. 시설은 아직 마켓의 강화에서 올린다.'), REST.vulcan, '공방은 토요일에 쉰다. 문이 잠겨 있다.'],
   witch: ['마녀의 포션 가게', () => say('마녀의 포션 가게다. 아직 준비 중이다.'), REST.witch, '포션 가게는 토요일에 쉰다. 문이 잠겨 있다.'],
   farm: ['곽상길의 농자재상', () => say('곽상길의 농자재상이다. 씨앗은 아직 마켓의 사기에서 산다.'), REST.gwak, '농자재상은 일요일에 쉰다. 문이 잠겨 있다.'] };
+Object.assign(ACTS, {
+  rift: ['부산물 좌판', () => say('균열에서 난 것들을 파는 좌판이다. 아직 준비 중이다.')], eat: ['먹거리 포장마차', () => say('한 끼 먹는 포장마차다. 아직 준비 중이다.')],
+  backdeal: ['돗자리 좌판', () => say('출처 모를 물건이 깔려 있다. 아직 준비 중이다.')],
+  pawn: ['전당포', () => say('반지의 전당포다. 칩은 아직 준비 중이다.'), REST.banji, '전당포는 화요일에 쉰다. 창구가 닫혀 있다.'],
+  chip: ['칩 교환 기계', () => say('골드를 칩으로 바꿔 주는 기계다. 아직 준비 중이다.')], prize: ['경품 진열대', () => say('칩으로 사는 물건이 놓여 있다. 아직 준비 중이다.')],
+  bingo: ['빙고 탁자', () => say('숫자 빙고 탁자다. 아직 준비 중이다.')]
+});
 const shut = n => ACTS[n] && ACTS[n][2] !== undefined && (S.day - 1) % 7 === ACTS[n][2];
 const actOf = a => a[2] !== undefined && (S.day - 1) % 7 === a[2] ? ['닫힌 가게', () => say(a[3])] : a;
 function place(d, key) {
   const npc = () => whoAt(key, S.day);   // 오늘 이 장면에 서는 사람
   const sol = new Set(d.solid || []), lk = {}, ac = {}; let built = false;
   (d.links || []).forEach(l => l[0].forEach(([x, y]) => { lk[x + ',' + y] = l; sol.add(x + ',' + y); }));
+  (d.acts || []).forEach(a => a[0].forEach(([x, y]) => { ac[x + ',' + y] = ACTS[a[1]]; sol.add(x + ',' + y); }));
   // 물건이 막는 칸: 바닥 줄에서 그림 폭만큼. d:2 는 한 줄 더
   const build = () => { built = true; d.objs.forEach(([n, x, b, o = {}]) => {
     const im = IMG['objects/' + n]; if (!im || o.w || o.walk) return;
