@@ -41,7 +41,7 @@ function load() {
   S = fresh(); newDay();
 }
 function newDay() {
-  S.dem = [1, 1, 1, 1, 1, 1];
+  S.dem = [1, 1, 1, 1, 1, 1]; S.hmax = S.max;   // 그날 뜨는 균열 색은 아침의 마력량으로 정한다(낮에 수련해도 안 바뀌게)
   const h = ri(6); let c = ri(6); if (c === h) c = (c + 3) % 6;
   S.dem[h] = 1.3; S.dem[c] = .7;
   S.req = [0, 1, 2].map(() => {
@@ -242,7 +242,7 @@ function beep(f, d, t, w, v) {
 }
 // 녹음된 소리(assets/snd, Kenney CC0). 처음 쓸 때 받아서 풀어 둔다. w 는 몇 초 뒤, v 는 크기
 const SFXN = ['tick', 'stop', 'lever', 'chip', 'card-fan', 'card-place', 'result', 'win-small', 'win', 'win-big1', 'win-big2', 'wheel-win', 'bg-win', 'bg-mark', 'bj-win', 'bj-21', 'bj-lose', 'wheel-lose', 'bg-lose',
-  'plop', 'plop2', 'boil', 'potion-ok', 'potion-bad', 'cook-ok', 'cook-bad', 'sow', 'water', 'harvest', 'buy', 'coin', 'coins', 'heart', 'door', 'locked', 'sleep', 'bottle', 'book', 'anvil'], sfxB = {};
+  'plop', 'plop2', 'boil', 'potion-ok', 'potion-bad', 'cook-ok', 'cook-bad', 'sow', 'water', 'harvest', 'buy', 'coin', 'coins', 'heart', 'door', 'locked', 'sleep', 'bottle', 'book', 'anvil', 'hunt-in', 'hunt-hit', 'hunt-win', 'hunt-lose'], sfxB = {};
 function sfxLoad(n) { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return Promise.reject(); }
   return sfxB[n] = sfxB[n] || fetch('assets/snd/' + n + '.mp3').then(r => r.arrayBuffer()).then(a => new Promise((ok, no) => AC.decodeAudioData(a, ok, no))); }
 function sfx(n, w, v) {
@@ -330,8 +330,9 @@ function gather(z) {
 function huntsToday() {
   const R = rng(S.day * 19 + 3), w = riftsToday(), z = Object.keys(WHITE).map(Number).filter(k => !w.includes(k)), n = 1 + (R() < .5 ? 1 : 0), out = {};
   for (let i = 0; i < n && z.length; i++) {
-    const zz = z.splice(Math.floor(R() * z.length), 1)[0]; let r = R(), col = HUNT.colors[0];
-    for (const c of HUNT.colors) { if (r < HUNT[c].w) { col = c; break; } r -= HUNT[c].w; }
+    const zz = z.splice(Math.floor(R() * z.length), 1)[0], m = Math.min(S.hmax || S.max, HUNT.자.mx), w = HUNT.colors.map(c => Math.max(HUNT.floor, Math.exp(-((Math.log(m / HUNT[c].mx) / HUNT.spread) ** 2))));   // 마력량에 가까운 색이 잘 뜬다
+    let r = R() * w.reduce((a, b) => a + b), col = HUNT.colors[0];
+    for (let j = 0; j < w.length; j++) { if (r < w[j]) { col = HUNT.colors[j]; break; } r -= w[j]; }
     const a = Math.floor(R() * SIT.rift.length); let b = Math.floor(R() * SIT.team.length);
     while (SIT.team[b][1] === SIT.rift[a][1]) b = (b + 1) % SIT.team.length;   // 두 사정의 답이 같지 않게
     out[zz] = { col, mob: MOBS[Math.floor(R() * MOBS.length)], sit: [SIT.rift[a], SIT.team[b]] };
@@ -364,10 +365,12 @@ function hunt() {
     if (Math.random() < .2 + .1 * h.tier) { const ks = Object.keys(ITEMS).filter(k => ITEMS[k].k === (h.tier >= 3 ? 'g' : 'd')); if (ks.length) { const k = ks[ri(ks.length)]; give(S.seed, k, 1); got.push([k, 1, sic(k, 30), ITEMS[k].n + ' 씨앗']); } }
     gc = h.up; S.cp = r1(S.cp + gc); S.rate = (S.rate || 0) + h.rate;
   }
-  sfx('door'); won ? sfx('win', .6) : sfx('bj-lose', .6); hud(); save(); huntS = null;
-  open('hunted', `${ttl(z + '구역 ' + o.col + '색급 균열')}<div class="box" style="text-align:center;padding:14px 0"><div style="font-size:20px;letter-spacing:4px;color:${won ? '#fff0c4' : '#8ba3c7'}">${won ? '토벌 성공' : '토벌 실패'}</div></div>
+  hud(); save(); huntS = null; sfx('hunt-in'); sfx('hunt-hit', 1.1); sfx('hunt-hit', 1.9); sfx(won ? 'hunt-win' : 'hunt-lose', 2.9);
+  open('hunting', `<div style="height:100%;display:flex;align-items:center;justify-content:center;background:#060a12"><div class="mobfx" style="filter:drop-shadow(0 0 5px ${RIFTC[o.col]})">${ic('mob/' + o.mob, '#0b0f18', 180)}</div></div>`, true);
+  [1100, 1900].forEach(t => setTimeout(() => fxOn('.mobfx', 'fx-shake'), t));
+  setTimeout(() => open('hunted', `${ttl(z + '구역 ' + o.col + '색급 균열')}<div class="box" style="text-align:center;padding:14px 0"><div style="font-size:20px;letter-spacing:4px;color:${won ? '#fff0c4' : '#8ba3c7'}">${won ? '토벌 성공' : '토벌 실패'}</div></div>
 ${won ? `<div class="sub">가져온 것</div>${got.map(g => `<div class="row">${g[2]}<span class="g">${g[3]}</span><b class="num">${g[1]}</b></div>`).join('')}
-<div class="box"><div class="line"><span>전투력</span><b class="num">+${gc}</b></div><div class="line"><span>레이트</span><b class="num">+${h.rate}</b></div></div>` : '<div class="sub" style="padding:8px 0">빈손으로 돌아왔다.</div>'}`);
+<div class="box"><div class="line"><span>전투력</span><b class="num">+${gc}</b></div><div class="line"><span>레이트</span><b class="num">+${h.rate}</b></div></div>` : '<div class="sub" style="padding:8px 0">빈손으로 돌아왔다.</div>'}`), 2900);
 }
 // ---------- 마주치기: 장면 없는 구역에 사람 표식이 뜬다. 가면 그날 어디에도 안 나온 메인·서브 하나를 만난다(마력 안 듦). 누가 어디에 뜨는지는 날짜로 정해진다
 function encToday() {
