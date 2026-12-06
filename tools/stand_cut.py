@@ -75,4 +75,11 @@ for n in BG:
     rgba=np.dstack([c,np.where(bg,0,255).astype(np.uint8)]); rgba[bg]=0
     ys,xs=np.where(~bg); rgba=rgba[ys.min():ys.max()+1, xs.min():xs.max()+1]
     if n in FLIP: rgba=rgba[:,::-1]
+    pf='assets/src/stand/patch/%s.png'%n                               # 사용자가 손으로 칠한 칸. 자홍은 지우라는 뜻
+    if os.path.exists(pf):
+        pt=np.array(Image.open(pf)); rgba=np.ascontiguousarray(rgba)
+        if pt.shape==rgba.shape:
+            on=pt[...,3]>0; er=on&(pt[...,0]==255)&(pt[...,1]==0)&(pt[...,2]==255)
+            rgba[on]=pt[on]; rgba[er]=0; print('   손으로 칠한 칸',int(on.sum()))
+        else: print('   !! 덧칠 그림 크기가 안 맞음',pt.shape,rgba.shape)
     Image.fromarray(rgba).save('%s/%s.png'%(out,n)); print('  ',rgba.shape[1],'x',rgba.shape[0])
