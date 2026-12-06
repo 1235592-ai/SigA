@@ -694,7 +694,7 @@ const SC = {
 };
 // ---------- 장소 장면 (내용은 js/places.js)
 function fillT(n, x0, y0, x1, y1) {
-  if (n[0] === '#') { cx.fillStyle = { '#shade': 'rgba(20,16,36,.35)', '#mat': '#5a6078', '#gold': '#e6b43c' }[n]; cx.fillRect(x0, y0, x1 - x0, y1 - y0); return; }
+  if (n[0] === '#') { cx.fillStyle = { '#shade': 'rgba(20,16,36,.35)', '#mat': '#5a6078', '#gold': '#e6b43c', '#edge': 'rgba(50,30,34,.45)' }[n]; cx.fillRect(x0, y0, x1 - x0, y1 - y0); return; }
   const t = IMG['tiles/' + n]; if (!t) return;
   cx.save(); cx.beginPath(); cx.rect(x0, y0, x1 - x0, y1 - y0); cx.clip();
   for (let y = y0; y < y1; y += t.height) for (let x = x0; x < x1; x += t.width) cx.drawImage(t, x, y);

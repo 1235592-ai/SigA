@@ -26,10 +26,10 @@ SHEETS = {
     'market-b': [(0, 'stall', {}), (1, 'cart', {}), (2, 'lantern', {}), (3, 'table-plastic', {}), (4, 'boxes', {}), (5, 'drum', {})],
     'tavern-a': [(0, 'bar-a', {}), (1, 'bottles-a', {}), (2, 'table-a', {}), (3, 'barrel-a', {}), (4, 'board-a', {}), (5, 'walllamp-a', {})],
     'tavern-b': [(0, 'bar-b', {}), (1, 'bottles-b', {}), (2, 'table-b', {}), (3, 'barrel-b', {}), (4, 'board-b', {}), (5, 'walllamp-b', {})],
-    'shop-a': [(1, 'toolshelf-a', {}), (2, 'seedstall', {}), (3, 'shop-a', {}), (4, 'shop-shut', {})],
-    'shop-d': [(0, 'toolshelf', {})],
-    'shop-e': [(0, 'forge', {}), (1, 'anvil', {})],
-    'shop-f': [(0, 'stall-empty', {}), (1, 'sack-bean', {'p': 24}), (2, 'sack-flower', {'p': 24}), (3, 'sack-leaf', {'p': 24}), (4, 'seedlings', {})],
+    'shop-a': [(1, 'toolshelf-a', {'p': 13.2}), (2, 'seedstall', {'p': 14.2}), (3, 'shop-a', {}), (4, 'shop-shut', {})],
+    'shop-d': [(0, 'toolshelf', {'p': 39})],   # 상점가 소품은 기능이 없어서 작게 딴다(사용자 지시)
+    'shop-e': [(0, 'forge', {'p': 35}), (1, 'anvil', {'p': 34})],
+    'shop-f': [(0, 'stall-empty', {'p': 30}), (1, 'sack-bean', {'p': 24}), (2, 'sack-flower', {'p': 24}), (3, 'sack-leaf', {'p': 24}), (4, 'seedlings', {'p': 26})],
     'shop-g': [(0, 'shop-g', {})],
     'shop-h': [(0, 'stall-shut', {})],
     'shop-i': [(0, 'shop-vulcan', {'p': 6.93}), (1, 'shop-jewel', {'p': 6.93}), (2, 'shop-witch', {'p': 6.93}), (3, 'shop-farm', {'p': 6.93})],   # 가게는 크게 딴다(가로 4칸쯤). 사용자: 가게니까 크고 굵어도 된다   # 10구역 가게 넷: 벌컨 공방, 지도윤 세공점, 마녀 포션 가게, 곽상길 농자재상
