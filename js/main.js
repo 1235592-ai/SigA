@@ -348,7 +348,7 @@ ${hexSVG(r.net)}</div>${potTabs('p')}
 <div class="box gold">${K}<div style="display:flex;gap:8px;align-items:center"><div style="flex:1"><div class="sub" style="color:#c9a65a">이대로 달이면</div>${pv}</div>
 ${r.c && !S.known[r.c] ? `<button class="btn" data-a="scanpv" data-x="${r.c}">분석<br><span class="num" style="font-size:10px">MP ${COST.scan}</span></button>` : ''}</div></div>
 <div style="display:grid;grid-template-columns:34px repeat(4,1fr) 52px;gap:6px;align-items:center;flex:none"><div class="sub">솥 안</div>${slots}${'<span></span>'.repeat(4 - Math.min(4, ns + 1))}<button class="btn" data-a="close" style="min-width:0;height:100%;padding:0;font-size:11px">나가기</button></div>
-<div class="ttl">가방</div><div class="grid">${bag || '<div style="grid-column:1/-1;font-size:12px;color:#8ba3c7">재료가 없다. 밭에서 거두거나 마켓에서 산다.</div>'}</div>
+<div class="ttl">가방</div><div class="grid">${bag || '<div style="grid-column:1/-1;font-size:12px;color:#8ba3c7">재료가 없다. 밭에서 거두거나 상점가 마녀의 가게에서 산다.</div>'}</div>
 ${sel && ITEMS[sel] ? `<div class="row" style="border-left:3px solid ${DIRS[ITEMS[sel].d].c}"><div class="g"><b>${ITEMS[sel].n}</b></div>${itags(sel)}</div>` : ''}
 <div style="flex:1"></div>
 <button class="box gold big stick" data-a="brew" ${C.s.length ? '' : 'disabled'}>${K}달이기<small class="num">MP ${COST.brew} · 효율 ${Math.round(eff * 100)}%</small></button>`, true);
@@ -396,6 +396,26 @@ ${sel && (FOODS[sel] || ITEMS[sel]) ? `<div class="row"><div class="g"><b>${fnam
       return `<div class="row">${aic(a, 30)}<span class="g">${o.n} <span style="color:#ff6fa0;font-size:12px">호감 +${o.aff}</span><small>${o.d} · 가진 것 ${S.art[a] || 0}</small></span>
 <button class="btn y" data-a="abuy" data-x="${a}" ${ok && S.gold >= o.g ? '' : 'disabled'}>${ok ? o.g : o.per === 'w' ? '이번 주 삼' : '오늘 삼'}</button></div>`; }).join('') + '<div class="sub">핀·펜던트·브로치는 하루 한 개씩, 반지는 주에 한 개 · 일요일은 쉰다</div>');
   },
+  vulcan() {
+    open('vulcan', `${ttl('벌컨의 공방')}<div class="sub">시설을 올린다 · 가진 골드 <span class="num" style="color:#ffd978">${S.gold}</span></div>` + UPS.map(u => S.up[u.k] ? `<div class="row" style="opacity:.5"><span class="g">${u.n}</span>완료</div>` : u.need && !S.up[u.need] ? '' : `<div class="row"><span class="g">${u.n}</span><span class="coin"></span><b class="num" style="color:#ffd978">${u.g}</b><button class="btn y" data-a="up" data-x="${u.k}" ${S.gold < u.g ? 'disabled' : ''}>산다</button></div>`).join('') + '<div class="sub">토요일은 쉰다</div>');
+  },
+  farmshop() {
+    open('farmshop', `${ttl('곽상길의 농자재상')}<div class="sub">씨앗 · 가진 골드 <span class="num" style="color:#ffd978">${S.gold}</span></div>` + Object.keys(ITEMS).filter(id => ITEMS[id].crop && seedG(id)).map(id => `<div class="row">${sic(id, 30)}<span class="g">${ITEMS[id].n} 씨앗<small>${days(id)}일 · 가진 것 ${S.seed[id] || 0}</small></span>${tag(ITEMS[id].d, ITEMS[id].v[ITEMS[id].d])}
+<button class="btn y" data-a="buy" data-x="s,${id},1" ${S.gold < seedG(id) ? 'disabled' : ''}>${seedG(id)}</button><button class="btn y" data-a="buy" data-x="s,${id},5" ${S.gold < seedG(id) * 5 ? 'disabled' : ''}>×5</button></div>`).join('') + '<div class="sub">일요일은 쉰다</div>');
+  },
+  witch(t) {
+    t = t || 'm'; let b;
+    if (t === 'm') b = Object.keys(ITEMS).filter(id => ITEMS[id].g && !ITEMS[id].rift && !ITEMS[id].crop).map(id => `<div class="row">${iic(id, 30)}<span class="g">${ITEMS[id].n}<small>가진 것 ${S.inv[id] || 0}</small></span>${itags(id)}
+<button class="btn y" data-a="buy" data-x="m,${id},1" ${S.gold < ITEMS[id].g ? 'disabled' : ''}>${ITEMS[id].g}</button><button class="btn y" data-a="buy" data-x="m,${id},5" ${S.gold < ITEMS[id].g * 5 ? 'disabled' : ''}>×5</button></div>`).join('');
+    else if (t === 'p') b = [1, 2, 3].map(tr => `<div class="sub" style="margin-top:4px">${TIER[tr]}</div>` + DIRS.map((d, m) => { const p = { m, t: tr, c: null, ct: 0 }, g = wprice(p); return `<div class="row">${pic(p, 30)}<span class="g">${pname(p)}<small>가진 것 ${S.pot[pk(p)] || 0}</small></span><button class="btn y" data-a="wbuy" data-x="${m},${tr}" ${S.gold < g ? 'disabled' : ''}>${g}</button></div>`; }).join('')).join('');
+    else b = '<div class="sub">그 자리에서 사 준다. 마켓에 올리는 것보다 싸다</div>' + (Object.keys(S.pot).map(k => { const p = pp(k); return `<div class="row">${pic(p, 30)}<span class="g">${pname(p)}${ctext(p)}<small>${S.pot[k]}병 · 마켓 기준 값 ${val(p)}</small></span><button class="btn y" data-a="wsell" data-x="${k}">${Math.round(val(p) * WITCH.buy)}에 팔기</button></div>`; }).join('') || '<div style="font-size:12px;color:#8ba3c7">팔 포션이 없다.</div>');
+    open('witch', `${ttl('마녀의 포션 가게')}<div class="sub">가진 골드 <span class="num" style="color:#ffd978">${S.gold}</span> · 토요일은 쉰다</div><div class="tabs">${[['m', '재료'], ['p', '포션 사기'], ['s', '포션 팔기']].map(([k, n]) => `<button class="${t === k ? 'on' : ''}" data-a="witch" data-x="${k}">${n}</button>`).join('')}</div>${b}`);
+  },
+  rift() {
+    const L = riftToday();
+    open('rift', `${ttl('야시장 · 부산물 좌판')}<div class="sub">균열에서 난 것들 · 날마다 한두 가지만 나온다 · 가진 골드 <span class="num" style="color:#ffd978">${S.gold}</span></div>` + L.map(id => `<div class="row">${iic(id, 30)}<span class="g">${ITEMS[id].n}<small>가진 것 ${S.inv[id] || 0}</small></span>${itags(id)}
+<button class="btn y" data-a="buy" data-x="m,${id},1" ${S.gold < ITEMS[id].g ? 'disabled' : ''}>${ITEMS[id].g}</button></div>`).join(''));
+  },
   grocer() {
     open('grocer', `${ttl('야시장 · 식재료 좌판')}<div class="sub">요리 솥에 넣는 것들 · 가진 골드 <span class="num" style="color:#ffd978">${S.gold}</span></div>` + Object.keys(FOODS).filter(id => !FOODS[id].chip).map(id => `<div class="row">${fic(id, 30)}<span class="g">${fname(id)}<small>가진 것 ${S.food[id] || 0}</small></span>
 <button class="btn y" data-a="fbuy" data-x="${id},1" ${S.gold < FOODG[id] ? 'disabled' : ''}>${FOODG[id]}</button><button class="btn y" data-a="fbuy" data-x="${id},5" ${S.gold < FOODG[id] * 5 ? 'disabled' : ''}>×5</button></div>`).join(''));
@@ -406,7 +426,7 @@ ${sel && (FOODS[sel] || ITEMS[sel]) ? `<div class="row"><div class="g"><b>${fnam
     let g, d = '';
     if (t === 'm') {
       g = ids.map(id => `<button class="cell" data-a="selm" data-x="${id}" aria-label="${ITEMS[id].n}">${id === sel ? K : ''}${iic(id, 40)}<b class="num">${S.inv[id]}</b></button>`).join('');
-      if (sel && ITEMS[sel]) d = `<div class="box"><b>${ITEMS[sel].n}</b> <span style="font-size:12px;color:#8ba3c7">${ITEMS[sel].crop ? '밭에서 난다' : '마켓에서만 구한다'}</span><div style="margin-top:6px">${itags(sel)}</div></div>`;
+      if (sel && ITEMS[sel]) d = `<div class="box"><b>${ITEMS[sel].n}</b> <span style="font-size:12px;color:#8ba3c7">${ITEMS[sel].crop ? '밭에서 난다' : ITEMS[sel].rift ? '균열에서 난다. 야시장 부산물 좌판에도 가끔 나온다' : '마녀의 가게에서 산다'}</span><div style="margin-top:6px">${itags(sel)}</div></div>`;
     } else if (t === 's') {
       g = Object.keys(S.seed).map(id => `<div class="cell" aria-label="${ITEMS[id].n} 씨앗">${sic(id, 40)}<b class="num">${S.seed[id]}</b></div>`).join('');
       d = '<div class="sub">밭의 빈 칸 앞에서 A를 누르면 심는다</div>';
@@ -438,7 +458,7 @@ ${o.m ? `<div class="ings">${sel.split('+').map(id => fic(id, 20) + `<span style
   },
   seed(i) {
     const ids = Object.keys(S.seed);
-    open('seed', `${ttl('심기')}${ids.length ? ids.map(id => `<button class="row" data-a="sow" data-x="${i},${id}" style="text-align:left;color:inherit">${sic(id, 30)}<span class="g">${ITEMS[id].n} 씨앗<small>${S.seed[id]}알</small></span>${tag(ITEMS[id].d, ITEMS[id].v[ITEMS[id].d])}</button>`).join('') : '<div class="box">씨앗이 없다. 마켓의 사기에서 구한다.</div>'}
+    open('seed', `${ttl('심기')}${ids.length ? ids.map(id => `<button class="row" data-a="sow" data-x="${i},${id}" style="text-align:left;color:inherit">${sic(id, 30)}<span class="g">${ITEMS[id].n} 씨앗<small>${S.seed[id]}알</small></span>${tag(ITEMS[id].d, ITEMS[id].v[ITEMS[id].d])}</button>`).join('') : '<div class="box">씨앗이 없다. 상점가 곽상길의 농자재상에서 산다.</div>'}
 ${S.up.multi ? '<div class="sub">빈 칸에 한꺼번에 심는다</div>' : ''}`);
   },
   plot(i) {
@@ -461,15 +481,8 @@ ${S.up.multi ? '<div class="sub">빈 칸에 한꺼번에 심는다</div>' : ''}`
         + (Object.keys(S.dish).length ? '<div class="sub" style="margin-top:4px">가진 요리</div>' + Object.keys(S.dish).map(k => `<div class="row">${dic(k, 30)}<span class="g">${DISH[k].n}<small>${S.dish[k]}개 · 기준 값 ${dval(k)}</small></span><button class="btn y" data-a="list" data-x="d:${k}" ${S.list.length >= 5 ? 'disabled' : ''}>올리기</button></div>`).join('') : '');
     } else if (t === 'r') {
       b = S.req.map((q, i) => { const k = reqKey(q); return `<div class="row"><span class="g"><b>${q.nick}</b><small>${DIRS[q.d].e} 포션 ${TIER[q.t]} 이상 한 병</small></span><span class="coin"></span><b class="num" style="color:#ffd978">${q.g}</b><button class="btn y" data-a="req" data-x="${i}" ${k ? '' : 'disabled'}>납품</button></div>`; }).join('') || '<div class="box">오늘 의뢰는 다 끝냈다.</div>';
-    } else if (t === 'b') {
-      b = '<div class="sub">씨앗</div>' + Object.keys(ITEMS).filter(id => ITEMS[id].crop && seedG(id)).map(id => `<div class="row">${sic(id, 30)}<span class="g">${ITEMS[id].n} 씨앗<small>${days(id)}일 · 가진 것 ${S.seed[id] || 0}</small></span>
-<button class="btn y" data-a="buy" data-x="s,${id},1">${seedG(id)}</button><button class="btn y" data-a="buy" data-x="s,${id},5">×5</button></div>`).join('')
-        + '<div class="sub" style="margin-top:4px">재료</div>' + Object.keys(ITEMS).filter(id => ITEMS[id].g && !ITEMS[id].rift).map(id => `<div class="row">${iic(id, 30)}<span class="g">${ITEMS[id].n}<small>가진 것 ${S.inv[id] || 0}</small></span>${tag(ITEMS[id].d, ITEMS[id].v[ITEMS[id].d])}
-<button class="btn" data-a="buy" data-x="m,${id},1">${ITEMS[id].g}</button><button class="btn" data-a="buy" data-x="m,${id},5">×5</button></div>`).join('');
-    } else {
-      b = UPS.map(u => S.up[u.k] ? `<div class="row" style="opacity:.5"><span class="g">${u.n}</span>완료</div>` : u.need && !S.up[u.need] ? '' : `<div class="row"><span class="g">${u.n}</span><span class="coin"></span><b class="num" style="color:#ffd978">${u.g}</b><button class="btn y" data-a="up" data-x="${u.k}" ${S.gold < u.g ? 'disabled' : ''}>산다</button></div>`).join('');
     }
-    const tb = [['s', '팔기'], ['r', '의뢰'], ['b', '사기'], ['u', '강화']].map(([k, n]) => `<button class="${t === k ? 'on' : ''}" data-a="market" data-x="${k}">${n}</button>`).join('');
+    const tb = [['s', '팔기'], ['r', '의뢰']].map(([k, n]) => `<button class="${t === k ? 'on' : ''}" data-a="market" data-x="${k}">${n}</button>`).join('');
     open('market', `${ttl('마켓')}<div class="box" style="font-size:12px">오늘 잘 나가는 것 <b style="color:${DIRS[hot].c}">${DIRS[hot].e}</b> · 안 나가는 것 <b style="color:${DIRS[cold].c}">${DIRS[cold].e}</b></div><div class="tabs">${tb}</div>${b}`);
   },
   codex(t) {
@@ -526,6 +539,12 @@ ${dry && !S.up.water ? `<div class="line" style="color:#ff8f80"><span>물 안 �
 <div style="font-size:11px;color:#8ba3c7;line-height:1.5">아이콘: Lorc, Delapouite 외 (game-icons.net, CC BY 3.0), Lucide (ISC) · 글꼴: Galmuri (quiple, OFL)</div>`);
   }
 };
+
+// ---------- 가게 셈
+const wprice = p => Math.round(BASE[p.t] * (p.m === 1 ? 1.4 : 1) * WITCH.sell);
+// 부산물 좌판에 오늘 나온 것: 날짜로 정해져서 다시 열어도 같다
+function riftToday() { const R = rng(S.day * 7 + 3), ids = Object.keys(ITEMS).filter(id => ITEMS[id].rift), a = ids.splice(Math.floor(R() * ids.length), 1); if (R() < .5) a.push(ids[Math.floor(R() * ids.length)]); return a; }
+const reshop = () => ({ farmshop: W.farmshop, rift: W.rift, vulcan: W.vulcan }[win] || (() => W.witch('m')))();
 
 // ---------- 마켓 셈
 const prob = o => Math.max(.03, Math.min(.97, .7 * Math.pow(lval(o.k) / o.g, 1.5) * ldem(o.k)));
@@ -584,8 +603,11 @@ const A = {
   unlist(i) { const o = S.list.splice(+i, 1)[0]; lgive(o.k, 1); save(); W.market('s'); },
   pr(x) { const [i, d] = x.split(',').map(Number), o = S.list[i]; o.g = Math.max(1, o.g + d * Math.max(1, Math.round(lval(o.k) * .1))); save(); W.market('s'); },
   req(i) { const q = S.req[+i], k = reqKey(q); if (!k) return; give(S.pot, k, -1); S.gold += q.g; S.req.splice(+i, 1); hud(); save(); W.market('r'); say(`${q.nick}에게 넘겼다. +${q.g}`); },
-  buy(x) { const [k, id, n] = x.split(','), g = (k === 's' ? seedG(id) : ITEMS[id].g) * n; if (S.gold < g) { SND.no(); return say('골드가 모자라다.'); } S.gold -= g; give(k === 's' ? S.seed : S.inv, id, +n); hud(); save(); W.market('b'); },
-  up(k) { const u = UPS.find(u => u.k === k); if (S.gold < u.g) return; S.gold -= u.g; S.up[k] = 1; hud(); save(); W.market('u'); say(u.n + ' — 됐다.'); },
+  buy(x) { const [k, id, n] = x.split(','), g = (k === 's' ? seedG(id) : ITEMS[id].g) * n; if (S.gold < g) { SND.no(); return say('골드가 모자라다.'); } S.gold -= g; give(k === 's' ? S.seed : S.inv, id, +n); hud(); save(); reshop(); },
+  up(k) { const u = UPS.find(u => u.k === k); if (S.gold < u.g) return; S.gold -= u.g; S.up[k] = 1; hud(); save(); W.vulcan(); say(u.n + ' — 됐다.'); },
+  witch: t => W.witch(t),
+  wbuy(x) { const [m, t] = x.split(',').map(Number), p = { m, t, c: null, ct: 0 }, g = wprice(p); if (S.gold < g) return SND.no(); S.gold -= g; give(S.pot, pk(p), 1); hud(); save(); W.witch('p'); },
+  wsell(k) { if (!S.pot[k]) return; S.gold += Math.round(val(pp(k)) * WITCH.buy); give(S.pot, k, -1); hud(); save(); W.witch('s'); },
   exp() { const t = $('#code'); t.value = btoa(unescape(encodeURIComponent(JSON.stringify(S)))); t.select(); say('코드를 만들었다. 복사해 둔다.'); },
   imp() { try { S = Object.assign(fresh(), JSON.parse(decodeURIComponent(escape(atob($('#code').value.trim()))))); fixPlots(); save(); close(); say('불러왔다.'); } catch (e) { say('코드가 맞지 않다.'); } },
   reset() { if (A.reset.ok) { S = fresh(); newDay(); C.s = []; save(); close(); say('처음부터 시작한다.'); A.reset.ok = 0; } else { A.reset.ok = 1; say('한 번 더 누르면 전부 지운다.'); } }
@@ -682,7 +704,7 @@ const SC = {
     act(x, y, k) {
       const i = plotAt(x, y);
       if (i < 0) return x < 3 && y > 8 ? ['우물', () => say('물이 맑다.')] : null;
-      if (i >= nplot()) return ['빈 땅', () => say('아직 일구지 않은 땅이다. 마켓의 강화에서 넓힌다.')];
+      if (i >= nplot()) return ['빈 땅', () => say('아직 일구지 않은 땅이다. 상점가 벌컨의 공방에서 넓힌다.')];
       const p = S.plots[i];
       if (k === 'b') return ['', () => W.plot(i)];
       if (!p.id) return ['심기', () => W.seed(i)];
@@ -703,11 +725,11 @@ function fillT(n, x0, y0, x1, y1) {
 // 장소의 물건에 붙는 일. places.js 의 물건 옵션 act 에 이름을 적는다
 // rest: 쉬는 요일(0 월 ~ 6 일). 그날은 닫혀 있다
 const ACTS = { grocer: ['식재료 좌판', () => W.grocer()], jewel: ['지도윤의 세공점', () => W.jewel(), REST.doyun, '세공점은 일요일에 쉰다. 문이 잠겨 있다.'],
-  vulcan: ['벌컨의 공방', () => say('벌컨의 공방이다. 시설은 아직 마켓의 강화에서 올린다.'), REST.vulcan, '공방은 토요일에 쉰다. 문이 잠겨 있다.'],
-  witch: ['마녀의 포션 가게', () => say('마녀의 포션 가게다. 아직 준비 중이다.'), REST.witch, '포션 가게는 토요일에 쉰다. 문이 잠겨 있다.'],
-  farm: ['곽상길의 농자재상', () => say('곽상길의 농자재상이다. 씨앗은 아직 마켓의 사기에서 산다.'), REST.gwak, '농자재상은 일요일에 쉰다. 문이 잠겨 있다.'] };
+  vulcan: ['벌컨의 공방', () => W.vulcan(), REST.vulcan, '공방은 토요일에 쉰다. 문이 잠겨 있다.'],
+  witch: ['마녀의 포션 가게', () => W.witch(), REST.witch, '포션 가게는 토요일에 쉰다. 문이 잠겨 있다.'],
+  farm: ['곽상길의 농자재상', () => W.farmshop(), REST.gwak, '농자재상은 일요일에 쉰다. 문이 잠겨 있다.'] };
 Object.assign(ACTS, {
-  rift: ['부산물 좌판', () => say('균열에서 난 것들을 파는 좌판이다. 아직 준비 중이다.')], eat: ['먹거리 포장마차', () => say('한 끼 먹는 포장마차다. 아직 준비 중이다.')],
+  rift: ['부산물 좌판', () => W.rift()], eat: ['먹거리 포장마차', () => say('한 끼 먹는 포장마차다. 아직 준비 중이다.')],
   backdeal: ['돗자리 좌판', () => say('출처 모를 물건이 깔려 있다. 아직 준비 중이다.')],
   pawn: ['전당포', () => say('반지의 전당포다. 칩은 아직 준비 중이다.'), REST.banji, '전당포는 화요일에 쉰다. 창구가 닫혀 있다.'],
   chipin: ['골드 → 칩 기계', () => say('골드를 넣으면 칩이 나오는 기계다. 아직 준비 중이다.')], chipout: ['칩 → 골드 기계', () => say('칩을 넣으면 골드가 나오는 기계다. 아직 준비 중이다.')], prize: ['경품 진열대', () => say('칩으로 사는 물건이 놓여 있다. 아직 준비 중이다.')],
@@ -718,18 +740,18 @@ const shut = n => ACTS[n] && ACTS[n][2] !== undefined && (S.day - 1) % 7 === ACT
 const actOf = a => a[2] !== undefined && (S.day - 1) % 7 === a[2] ? ['닫힌 가게', () => say(a[3])] : a;
 function place(d, key) {
   const npc = () => whoAt(key, S.day);   // 오늘 이 장면에 서는 사람
-  const sol = new Set(d.solid || []), lk = {}, ac = {}, ov = new Set(); let built = false;
+  const sol = new Set(d.solid || []), lk = {}, ac = {}, ov = new Map(); let built = false;
   (d.links || []).forEach(l => l[0].forEach(([x, y]) => { lk[x + ',' + y] = l; sol.add(x + ',' + y); }));
   (d.acts || []).forEach(a => a[0].forEach(([x, y]) => { ac[x + ',' + y] = ACTS[a[1]]; sol.add(x + ',' + y); }));
   // 물건이 막는 칸: 바닥 줄에서 그림 폭만큼. d:2 는 한 줄 더
   const build = () => { built = true; d.objs.forEach(([n, x, b, o = {}]) => {
     const im = IMG['objects/' + n]; if (!im || o.w || o.walk) return;
-    const r = (b - 1) >> 4; for (let k = 0; k < (o.d || 1); k++) for (let tx = (x + 3) >> 4; tx <= (x + im.width - 4) >> 4; tx++) { sol.add(tx + ',' + (r - k)); if (o.act) ac[tx + ',' + (r - k)] = ACTS[o.act]; if (o.over) ov.add(tx + ',' + (r - k)); }
+    const r = (b - 1) >> 4; for (let k = 0; k < (o.d || 1); k++) for (let tx = (x + 3) >> 4; tx <= (x + im.width - 4) >> 4; tx++) { sol.add(tx + ',' + (r - k)); if (o.act) ac[tx + ',' + (r - k)] = ACTS[o.act]; if (o.over) ov.set(tx + ',' + (r - k), o.over === 1 ? 3 : o.over); }
   }); };
   return {
     w: d.w || 12,
     bg() { d.bg.forEach(b => fillT(...b)); },
-    objs: () => d.objs.map(([n, x, b, o = {}]) => [IMG['objects/' + n + (o.act && shut(o.act) ? '-dim' : '')] || IMG['objects/' + n], x, b - (o.up || 0), 0, o.up ? b : o.walk ? -1 : o.w ? 0 : b]).concat(npc().map(p => { if (!built) build(); const up = ov.has(p.x + ',' + (p.y + 1)) ? 3 : 0; return [IMG['people/' + p.id], p.x * 16 - 4, p.y * 16 + 15 - up, 0, p.y * 16 + 15]; })),   // 카운터 뒤에 선 사람은 3픽셀 올려 그린다(머리만 보이지 않게)
+    objs: () => d.objs.map(([n, x, b, o = {}]) => [IMG['objects/' + n + (o.act && shut(o.act) ? '-dim' : '')] || IMG['objects/' + n], x, b - (o.up || 0), 0, o.up ? b : o.walk ? -1 : o.w ? 0 : b]).concat(npc().map(p => { if (!built) build(); const up = ov.get(p.x + ',' + (p.y + 1)) || 0; return [IMG['people/' + p.id], p.x * 16 - 4, p.y * 16 + 15 - up, 0, p.y * 16 + 15]; })),   // 카운터 뒤에 선 사람은 올려 그린다(머리만 보이지 않게). over 값이 올리는 픽셀 수, 1 이면 3
     solid(x, y) { if (!built) build(); return y < d.wall || sol.has(x + ',' + y) || npc().some(p => p.x === x && p.y === y); },
     auto(x, y) { const l = lk[x + ',' + y]; if (l) go(l[1], l[2], l[3], l[4]); },
     exit(x, y) {
@@ -864,7 +886,7 @@ const FILES = ['tiles/grass', 'tiles/path', 'tiles/wood', 'tiles/wall', 'tiles/s
   ...[...new Set(Object.values(ITEMS).filter(i => i.crop).flatMap(i => ['objects/crops/' + i.crop + '-1', 'objects/crops/' + i.crop + '-2', 'objects/crops/seed-' + i.sd, 'objects/crops/sprout-' + i.sp]))]];
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-a],[data-k]'); if (!b || b.disabled) return;
-  if (b.dataset.k) press(b.dataset.k); else { if (!/^(put|brew|buy|settle|cook|fput|fbuy|abuy)$/.test(b.dataset.a)) SND.tap(); A[b.dataset.a](b.dataset.x); }
+  if (b.dataset.k) press(b.dataset.k); else { if (!/^(put|brew|buy|settle|cook|fput|fbuy|abuy|wbuy|wsell)$/.test(b.dataset.a)) SND.tap(); A[b.dataset.a](b.dataset.x); }
 });
 const pad = $('.dpad');
 // 십자키: 한 번 누르면 손가락을 뗄 때까지 이어진다. 손가락이 단추 밖으로 나가도 멈추지 않고, 십자키 가운데에서 본 방향으로 바뀐다

@@ -115,3 +115,5 @@ const ARTS = {
 };
 // 가게가 쉬는 요일 (0 월 ~ 6 일)
 const REST = { vulcan: 5, witch: 5, doyun: 6, gwak: 6, banji: 1, humming: 2 };
+// 마녀의 포션 가게: 포션은 기준 값의 sell 배에 팔고, 내 포션은 buy 배에 그 자리에서 사 준다. 값은 임시
+const WITCH = { sell: 2.5, buy: .5 };
