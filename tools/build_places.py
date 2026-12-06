@@ -43,6 +43,9 @@ SHEETS = {
     'casino-e': [(0, 'c-shelf-a', {'half': 1, 'g': 5.15, 'avg': (3, 7)}), (1, 'c-shelf-b', {'half': 1, 'g': 5.15, 'avg': (3, 7)}), (2, 'c-emblem', {'half': 1, 'g': 5.15, 'avg': (3, 7)}),
                  (3, 'c-bar', {'half': 1, 'g': 5.15, 'avg': (3, 8)}), (4, 'c-stool', {'half': 1, 'g': 5.15, 'avg': (3, 7)})],
     'casino-f': [(0, 'c-banner', {'half': 1, 'g': 5.15, 'avg': (1, 2)}), (1, 'c-sconce', {'half': 1, 'g': 5.15, 'avg': (1, 2)}), (2, 'c-painting', {'half': 1, 'g': 5.15, 'avg': (1, 2)})],
+    # 만물상(2026-12-07 받음). 두 장에서 물건마다 고르고, 여럿 놓는 게 자연스러운 것은 둘 다 쓴다
+    'junk-b': [(0, 'j-counter', {'half': 1, 'g': 5.3, 'avg': (1, 2)}), (1, 'j-case', {'half': 1, 'g': 5.3, 'avg': (1, 2)}), (2, 'j-scale', {'half': 1, 'g': 5.3, 'avg': (1, 2)}), (3, 'j-shelf', {'half': 1, 'g': 5.3, 'avg': (1, 2)}), (4, 'j-hang-a', {'half': 1, 'g': 5.3, 'avg': (1, 2)}), (5, 'j-pile-a', {'half': 1, 'g': 5.3, 'avg': (1, 2)}), (6, 'j-chest-a', {'half': 1, 'g': 5.3, 'avg': (1, 2)}), (7, 'j-mask-a', {'half': 1, 'g': 5.3, 'avg': (1, 2)}), (8, 'j-mask-b', {'half': 1, 'g': 5.3, 'avg': (1, 2)})],
+    'junk-c': [(3, 'j-wallshelf', {'half': 1, 'g': 4.9, 'avg': (1, 2)}), (4, 'j-hang-b', {'half': 1, 'g': 4.9, 'avg': (1, 2)}), (5, 'j-pile-b', {'half': 1, 'g': 4.9, 'avg': (1, 2)}), (6, 'j-chest-b', {'half': 1, 'g': 4.9, 'avg': (1, 2)}), (7, 'j-mask-c', {'half': 1, 'g': 4.9, 'avg': (1, 2)}), (8, 'j-mask-d', {'half': 1, 'g': 4.9, 'avg': (1, 2)})],
     'casino-junk-a': [(0, 'slot', {}), (1, 'blackjack', {}), (2, 'cardtable', {}), (3, 'roulette', {}), (4, 'column', {}), (5, 'stool', {}),
                       (8, 'planks', {}), (9, 'firedrum', {}), (10, 'junk-a', {}), (11, 'junk-b', {}), (12, 'register', {'crop': (.49, 0, 1, 1)}),
                       (13, 'hanging', {}), (14, 'pots', {}), (15, 'rug', {}), (6, '_carpet', {}), (7, '_darkwall', {})],
