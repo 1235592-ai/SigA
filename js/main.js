@@ -313,7 +313,7 @@ ${sel && ITEMS[sel] ? `<div class="row" style="border-left:3px solid ${DIRS[ITEM
     else if (key === 'oil') pv = '<div style="font-size:15px;font-weight:700">탄 요리</div><div style="font-size:12px;color:#b9c6dc">기름만으로는 요리가 안 된다.</div>';
     else if (d && S.cook[key]) { pv = `<div style="font-size:17px;font-weight:700;color:#fff0c4">${d.n}</div><div style="font-size:12px;color:#b9c6dc;margin-top:2px">${d.d}</div>`; big = dic(key, 40); }
     else if (S.junk[key]) { pv = `<div style="font-size:15px;font-weight:700">잡탕</div><div style="font-size:12px;color:#b9c6dc">해 봤던 조합이다. 요리가 아니다.</div>`; big = dic('mix', 40); }
-    else { pv = '<div class="unk num" style="font-size:17px">? ? ?</div><div style="font-size:12px;color:#b9c6dc;margin-top:2px">처음 해 보는 조합이다.</div>'; big = '<b class="unk num">?</b>'; }
+    else { pv = '<div class="unk num" style="font-size:17px">???</div><div style="font-size:12px;color:#b9c6dc;margin-top:2px">처음 만드는 요리</div>'; big = '<b class="unk num">?</b>'; }
     let slots = '';
     for (let i = 0; i < COOK.slot; i++) slots += C.f[i] ? `<button class="cell" data-a="fout" data-x="${i}" style="border-color:#d5e6ff" aria-label="${fname(C.f[i])} 빼기">${fic(C.f[i], 40)}</button>` : '<div class="cell" style="border-style:dashed"></div>';
     const ids = Object.keys(FOODS).concat(FARMFOOD).filter(id => fhave(id));
@@ -414,9 +414,9 @@ ${S.up.multi ? '<div class="sub">빈 칸에 한꺼번에 심는다</div>' : ''}`
       DISHES.forEach(o => {
         const ok = S.cook[o.k], ing = o.k.split('+');
         if (o.m !== last) { last = o.m; h += `<div class="sub" style="margin-top:6px;color:#c9a65a">${o.mn}</div>`; }
-        h += `<div class="row"${ok ? ' style="border-color:#6f5a2a"' : ''}><span class="${ok ? '' : 'faded'}">${dic(o.k, 30)}</span><span class="g"><b>${o.n}</b><small>${o.d}</small></span><span class="ings">${ing.map(id => ok ? fic(id, 20) : '<i class="q">?</i>').join('')}</span></div>`;
+        h += `<div class="row"${ok ? ' style="border-color:#6f5a2a"' : ''}>${ok ? dic(o.k, 30) : ic('misc/padlock', '#56688a', 30)}<span class="g"><b${ok ? '' : ' style="color:#7f93b3"'}>${ok ? o.n : '???'}</b><small>${o.d}</small></span><span class="ings">${ing.map(id => ok ? fic(id, 20) : '<i class="q">?</i>').join('')}</span></div>`;
       });
-      return open('codex', `${ttl('책장 · 요리 도감')}${tb}<div class="sub">만들어 본 요리 <span class="num" style="color:#ffd978">${Object.keys(S.cook).length}</span> / ${DISHES.length} · 메인 재료의 가나다순 · 만들면 재료가 열린다</div>${h}`);
+      return open('codex', `${ttl('책장 · 요리 도감')}${tb}<div class="sub">만들어 본 요리 <span class="num" style="color:#ffd978">${Object.keys(S.cook).length}</span> / ${DISHES.length} · 메인 재료의 가나다순 · 만들면 이름과 재료가 열린다</div>${h}`);
     }
     open('codex', `${ttl('책장 · 조합 기록')}${tb}` + PAIRS.map(c => `<div class="row"><span style="color:${DIRS[+c[0]].c}">${DIRS[+c[0]].n}</span>+<span style="color:${DIRS[+c[1]].c}">${DIRS[+c[1]].n}</span><span class="g">${S.known[c] ? `<b>${COMBO[c][0]}</b><small>${COMBO[c][1]}</small>` : '<span class="unk num">? ? ?</span>'}</span></div>`).join(''));
   },
@@ -790,7 +790,7 @@ pad.addEventListener('contextmenu', e => e.preventDefault());
 const KD = { ArrowDown: 0, ArrowLeft: 1, ArrowRight: 2, ArrowUp: 3 };
 addEventListener('keydown', e => { if (e.target.tagName === 'TEXTAREA') return; if (e.key in KD) { held = KD[e.key]; e.preventDefault(); } else if (e.key === 'z' || e.key === 'Enter' || e.key === ' ') press('a'); else if (e.key === 'x' || e.key === 'Escape') press('b'); });
 addEventListener('keyup', e => { if (e.key in KD && held === KD[e.key]) held = null; });
-const ICONS = [...new Set(Object.values(ITEMS).map(i => i.ic).concat(BOTTLE.slice(1).map(b => 'potion/' + b), ['misc/plant-seed'], Object.values(FOODS).map(f => f.ic), DISHES.map(d => d.ic), Object.values(DISHX).map(d => d.ic)))];
+const ICONS = [...new Set(Object.values(ITEMS).map(i => i.ic).concat(BOTTLE.slice(1).map(b => 'potion/' + b), ['misc/plant-seed', 'misc/padlock'], Object.values(FOODS).map(f => f.ic), DISHES.map(d => d.ic), Object.values(DISHX).map(d => d.ic)))];
 const loadIcon = p => fetch('assets/icons/' + p + '.svg').then(r => r.text()).then(t => { SVG[p] = t.replace('<svg ', '<svg width="256" height="256" '); }).catch(() => { });
 load();
 Promise.all(ICONS.map(loadIcon).concat(FILES.concat(PLFILES, Object.keys(PEOPLE).map(k => 'people/' + k)).map(p => new Promise(r => { const i = new Image(); i.onload = () => { IMG[p.replace('objects/', 'objects/')] = i; r(); }; i.onerror = r; i.src = 'assets/' + p + '.png'; })))).then(() => {

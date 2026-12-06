@@ -5,10 +5,10 @@ LOCAL=sys.argv[1] if len(sys.argv)>1 else None
 WANT={'fire':['tree-branch','salt-shaker','small-fire'],'wind':['mushroom','swap-bag','feathered-wing','heart-plus'],
  'water':['flowers','powder','fish-scales','glowing-artifact'],'plant':['vine-leaf','cactus','bamboo','mushrooms-cluster','moss'],
  'earth':['beet','pumpkin','wheat','volcano','turtle-shell'],'poison':['paper-lantern','rose','butterfly','poison-gas','snake-bite'],
- 'misc':['sprout'],
+ 'misc':['sprout','padlock'],
  # 식재료와 요리 (tools/dishes.py 가 이 이름을 쓴다)
  'food':['meat','salmon','shrimp','big-egg','grain','potato','milk-carton','cubes','cube','noodle-ball','bread','jug','tomato','chocolate-bar','strawberry','lemon','cabbage','double-fish','mushrooms',
-  'noodles','sushis','bowl-of-rice','hot-meal','cooking-pot','steak','kebab-spit','doner-kebab','tacos','chicken-leg','french-fries','fried-fish','hamburger','sandwich','butter-toast','bread-slice','full-pizza',
+  'noodles','sushis','bowl-of-rice','cooking-pot','steak','kebab-spit','doner-kebab','tacos','chicken-leg','french-fries','fried-fish','hamburger','sandwich','butter-toast','bread-slice','full-pizza',
   'dumpling','dumpling-bao','cake-slice','cupcake','pie-slice','cookie','donut','pretzel','ice-cream-cone','ice-cream-scoop','jelly','spiral-lollipop','martini','coffee-cup','fish-cooked','berries-bowl',
   'fried-eggs','wok','meal','chili-pepper','bamboo','thrown-charcoal','bubbling-bowl','wrapped-sweet','stairs-cake']}
 AUTH=['delapouite','lorc','rihlsul','various-artists','skoll','sbed','caro-asercion','cathelineau','darkzaitzev','faithtoken','john-colburn','guard13007','quoting','rihlsul','pierre-leducq','andymeneely']

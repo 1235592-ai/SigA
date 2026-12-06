@@ -100,7 +100,6 @@ https://game-icons.net 의 아이콘이다. CC BY 3.0 (https://creativecommons.o
 | food | noodles | delapouite |
 | food | sushis | delapouite |
 | food | bowl-of-rice | caro-asercion |
-| food | hot-meal | delapouite |
 | food | cooking-pot | delapouite |
 | food | steak | delapouite |
 | food | kebab-spit | delapouite |
@@ -139,3 +138,6 @@ https://game-icons.net 의 아이콘이다. CC BY 3.0 (https://creativecommons.o
 | food | bubbling-bowl | lorc |
 | food | wrapped-sweet | lorc |
 | food | stairs-cake | delapouite |
+
+`food/soup` 하나는 game-icons.net 것이 아니라 Lucide(https://lucide.dev, ISC)의 soup 이다. game-icons 에 그릇에 담긴 국물 그림이 없어서 가져왔다.
+| misc | padlock | lorc |
