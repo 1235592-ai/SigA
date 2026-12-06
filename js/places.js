@@ -12,8 +12,8 @@ const P = n => 'pl/' + n;
 const PLACES = {
   shops: {
     name: '10구역 상점가 · 왼쪽 길은 집', at: 10, wall: 3, w: 20,
-    bg: [['pl-cobble', 0, 0, 320, 192], ['pl-conc', 0, 0, 320, 64]],
-    objs: [[P('shop-vulcan'), 19, 60, { act: 'vulcan' }], [P('shop-jewel'), 98, 60, { act: 'jewel' }], [P('lamp-round'), 160, 76], [P('shop-witch'), 179, 60, { act: 'witch' }], [P('shop-farm'), 257, 60, { act: 'farm' }],
+    bg: [['pl-cobble', 0, 0, 320, 192], ['pl-conc', 0, 0, 320, 80]],
+    objs: [[P('shop-vulcan'), 1, 76, { act: 'vulcan', d: 2 }], [P('shop-jewel'), 81, 76, { act: 'jewel', d: 2 }], [P('lamp-round'), 160, 92], [P('shop-witch'), 177, 76, { act: 'witch', d: 2 }], [P('shop-farm'), 255, 76, { act: 'farm', d: 2 }],
       [P('forge'), 8, 124], [P('anvil'), 46, 124], [P('toolshelf'), 232, 126], [P('toolshelf-a'), 278, 124],
       [P('stall-empty'), 8, 186], [P('seedlings'), 24, 187, { up: 13, walk: 1 }], [P('sack-bean'), 52, 188], [P('sack-flower'), 70, 188], [P('sack-leaf'), 226, 188], [P('seedstall'), 252, 186]],
     left: ['yard', 5, 10, 3], lefty: [4, 5, 6], out: true, outx: [6, 13], enter: [10, 10, 3]

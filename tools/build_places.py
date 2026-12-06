@@ -32,7 +32,7 @@ SHEETS = {
     'shop-f': [(0, 'stall-empty', {}), (1, 'sack-bean', {'p': 24}), (2, 'sack-flower', {'p': 24}), (3, 'sack-leaf', {'p': 24}), (4, 'seedlings', {})],
     'shop-g': [(0, 'shop-g', {})],
     'shop-h': [(0, 'stall-shut', {})],
-    'shop-i': [(0, 'shop-vulcan', {}), (1, 'shop-jewel', {}), (2, 'shop-witch', {}), (3, 'shop-farm', {})],   # 10구역 가게 넷: 벌컨 공방, 지도윤 세공점, 마녀 포션 가게, 곽상길 농자재상
+    'shop-i': [(0, 'shop-vulcan', {'p': 6.93}), (1, 'shop-jewel', {'p': 6.93}), (2, 'shop-witch', {'p': 6.93}), (3, 'shop-farm', {'p': 6.93})],   # 가게는 크게 딴다(가로 4칸쯤). 사용자: 가게니까 크고 굵어도 된다   # 10구역 가게 넷: 벌컨 공방, 지도윤 세공점, 마녀 포션 가게, 곽상길 농자재상
     'casino-junk-a': [(0, 'slot', {}), (1, 'blackjack', {}), (2, 'cardtable', {}), (3, 'roulette', {}), (4, 'column', {}), (5, 'stool', {}),
                       (8, 'planks', {}), (9, 'firedrum', {}), (10, 'junk-a', {}), (11, 'junk-b', {}), (12, 'register', {'crop': (.49, 0, 1, 1)}),
                       (13, 'hanging', {}), (14, 'pots', {}), (15, 'rug', {}), (6, '_carpet', {}), (7, '_darkwall', {})],
