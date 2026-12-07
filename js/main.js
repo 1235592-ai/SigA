@@ -198,7 +198,7 @@ const stSeen = id => S.stsee && S.stsee.d === S.day && S.stsee.id[id], stSaid = 
 const stHit = (ans, p) => ans.some(a => a[0] === 'm' ? !p.c && p.m === +a[1] : p.c === a);
 // {it} 자리에 물건 이름을 넣고 뒤의 조사를 받침에 맞춘다(나무딱지예요 / 열독침이에요)
 const itLine = (L, n) => L.replace(/\{it\}(이에요|이래요|이래|이야|이다)?/, (m, j) => `<b>${n}</b>` + (!j ? '' : (n.charCodeAt(n.length - 1) - 0xAC00) % 28 ? j : { 이에요: '예요', 이래요: '래요', 이래: '래', 이야: '야', 이다: '다' }[j]));
-// 상태창 칸: 메인·서브는 그 얘기를 들어야 열린다(S.open). 가게 주인과 엑스트라는 마력량이 등급 문턱을 넘으면 전부 열린다
+// 상태창 칸: 메인·서브는 그 얘기를 들어야 열린다(S.open). 가게 주인과 조연은 마력량이 등급 문턱을 넘으면 전부 열린다
 const openOf = id => { S.open = S.open || {}; return S.open[id] || (S.open[id] = {}); };
 const openUp = (id, cells) => (cells || '').split(' ').filter(Boolean).forEach(c => openOf(id)[c] = 1);
 const shown = id => PEOPLE[id] && !openOf(id).name ? '???' : nameOf(id);
@@ -219,9 +219,17 @@ function meetKeep(id) {
   const ab = Object.keys(T.about || {}).filter(k => hereWith(id).includes(k));
   talk(id, KEEP[id].n, [ab.length && Math.random() < .4 ? T.about[pickOf(ab)] : off ? pickOf(T.off) : Math.random() < .25 ? pickOf(T.rest) : pickOf(T.hi)]);
 }
+// 조연: 한 번에 한 줄. 가진 대사를 차례로 돌려 말하고, 옆에 아는 메인·서브가 와 있으면 가끔 그 사람 얘기를 한다
+function meetCast(id) {
+  const T = CTALK[id], ab = Object.keys(T.about || {}).filter(k => hereWith(id).includes(k)); if (!S.cn) S.cn = {};
+  const n = S.cn[id] || 0; let line;
+  if (ab.length && n && Math.random() < .4) line = T.about[pickOf(ab)]; else { line = T.hi[n % T.hi.length]; S.cn[id] = n + 1; }
+  S.met[id] = S.day; save(); talk(id, CAST[id].n, [line]);
+}
 // 말 걸기: 하루 첫 대화에 호감이 오르고 인사와 일상을 합쳐 두세 줄을 말한다. 그 뒤로는 종료 대사만 나온다
 function meet(id) {
   if (KEEP[id]) return meetKeep(id);
+  if (CAST[id]) return meetCast(id);
   const T = TALK[id], n = id, tf = tfOf(id), ever = S.met[id] !== undefined, first = S.met[id] !== S.day;
   if (id === 'daniel' && tf.zap && !tf.zapfix) { tf.zapfix = 1; S.mp = Math.max(S.mp, S.zmp || 0); delete S.zmp; hud(); save(); return talk(id, n, T.zap, 1); }
   const cur = stateNow(id), stl = cur && stSeen(id) && !stSaid(id), pm = Object.keys(T.st || {}).find(k => T.st[k].perm && tf['see:' + k] && !tf['said:' + k]);
@@ -1470,7 +1478,7 @@ addEventListener('keyup', e => { if (e.key in KD && held === KD[e.key]) held = n
 const ICONS = [...new Set(Object.values(ITEMS).map(i => i.ic).concat(BOTTLE.slice(1).map(b => 'potion/' + b), ['misc/plant-seed', 'misc/padlock'], MOBS.map(m => 'mob/' + m), Object.values(SLOT.sym).map(v => v[0]).filter(Boolean), Object.values(ARTS).map(a => a.ic), Object.values(FOODS).map(f => f.ic), DISHES.map(d => d.ic), Object.values(DISHX).map(d => d.ic)))];
 const loadIcon = p => fetch('assets/icons/' + p + '.svg').then(r => r.text()).then(t => { SVG[p] = t.replace('<svg ', '<svg width="256" height="256" '); }).catch(() => { });
 load();
-Promise.all(ICONS.map(loadIcon).concat(FILES.concat(PLFILES, Object.keys(PEOPLE).concat(Object.keys(KEEP)).map(k => 'people/' + k)).map(p => new Promise(r => { const i = new Image(); i.onload = () => { IMG[p.replace('objects/', 'objects/')] = i; r(); }; i.onerror = r; i.src = 'assets/' + p + '.png'; })))).then(() => {
+Promise.all(ICONS.map(loadIcon).concat(FILES.concat(PLFILES, Object.keys(PEOPLE).concat(Object.keys(KEEP), Object.keys(CAST)).map(k => 'people/' + k)).map(p => new Promise(r => { const i = new Image(); i.onload = () => { IMG[p.replace('objects/', 'objects/')] = i; r(); }; i.onerror = r; i.src = 'assets/' + p + '.png'; })))).then(() => {
   cx.imageSmoothingEnabled = false; hud();
   const q = new URLSearchParams(location.search).get('sc'); if (q && SC[q]) { const e = PLACES[q] ? PLACES[q].enter : [5, 8, 0]; S.scene = q; S.px = e[0]; S.py = e[1]; S.dir = e[2]; }   // 확인용: ?sc=장면
   if (!SC[S.scene]) { S.scene = 'room'; S.px = 5; S.py = 8; }
