@@ -185,16 +185,9 @@ textarea{width:100%;height:70px;background:#0e1626;border:2px solid #2b3a57;colo
 <div id="win"></div>
 <div id="toast" role="status"></div>
 </div>
-<script src="js/data.js"></script>
-<script src="js/dishes.js"></script>
-<script src="js/tastes.js"></script>
-<script src="js/mapdata.js"></script>
-<script src="js/people.js"></script>
-<script src="js/talk.js"></script>
-<script src="js/talk2.js"></script>
-<script src="js/pl-files.js"></script>
-<script src="js/places.js"></script>
-<script src="js/main.js"></script>
-<script src="js/mini.js"></script>
+<script>
+// 깃허브 페이지는 js 파일을 10분쯤 기억해 두라고 한다. 폰에서 새로고침해도 예전 파일이 뜨던 것을 막으려고 주소 끝에 그때그때 다른 값을 붙여 부른다
+['data', 'dishes', 'tastes', 'mapdata', 'people', 'talk', 'talk2', 'pl-files', 'places', 'main', 'mini'].forEach(function (n) { document.write('<script src="js/' + n + '.js?' + Date.now() + '"><\/script>'); });
+</script>
 </body>
 </html>
