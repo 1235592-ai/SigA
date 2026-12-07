@@ -137,7 +137,9 @@ def strip_edge(im, frac=.8, passes=1, thr=62):
 # 문·창문(2026-12-07). 따서 사용자에게 넘긴 것을 사용자가 손으로 다듬어 돌려준 10배 그림이다. 칸 400×400 에서 그대로 줄여 쓴다. 유리를 지운 창은 뒤가 비친다
 ds = np.array(Image.open(SRC + 'door-set.png').convert('RGBA'))[5::10, 5::10]
 for k, name in enumerate(['door-wood', 'door-steel', 'door-white', 'win-wood', 'win-bars', 'win-paper', 'junk-door', 'win-bars-b', 'win-grid', 'win-nine', 'crates']):
-    c = ds[k // 6 * 40:k // 6 * 40 + 40, k % 6 * 40:k % 6 * 40 + 40]; ys, xs = np.where(c[..., 3] > 0)
+    c = ds[k // 6 * 40:k // 6 * 40 + 40, k % 6 * 40:k % 6 * 40 + 40].copy()
+    if name == 'junk-door': c[(c[..., :3] > 250).all(2)] = 0   # 등불 꼭대기에 남은 흰 점 하나(사용자: 지워라)
+    ys, xs = np.where(c[..., 3] > 0)
     got[name] = Image.fromarray(c[ys.min():ys.max() + 1, xs.min():xs.max() + 1]); print('%-14s %-16s %3dx%-3d' % ('door-set', name, got[name].width, got[name].height))
 z = np.array(got['door-steel']); hole = ndimage.binary_fill_holes(z[..., 3] > 0) & (z[..., 3] == 0); z[hole] = (14, 13, 20, 255)   # 레이븐 바 문: 비워 둔 창은 일단 검게(사용자). 문은 3분의 4 로 키운다(점이 커져도 된다고 함)
 got['door-raven'] = snap.rescale(Image.fromarray(z), 4, 3)
