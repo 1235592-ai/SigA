@@ -314,7 +314,8 @@ ${S.chip ? `<span class="chipc" style="margin-left:4px"></span><span class="num"
 }
 let tt;
 function say(t) { if (performance.now() - sndT > 150) SND.note(); const e = $('#toast'); e.innerHTML = t; e.style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => e.style.display = 'none', 2600); }
-function open(name, html, solid) { win = name; $('#mm').classList.remove('on'); const e = $('#win'); e.className = solid ? 'solid' : ''; e.innerHTML = `<div class="wbody">${html}</div><button class="wclose" data-a="close">닫기</button>`; e.style.display = 'flex'; held = null;
+// 같은 창을 다시 그릴 때(사고팔기 등)는 내려 둔 자리를 지킨다
+function open(name, html, solid) { const e = $('#win'), ob = e.querySelector('.wbody'), keep = win === name && e.style.display !== 'none' && ob ? ob.scrollTop : 0; win = name; $('#mm').classList.remove('on'); e.className = solid ? 'solid' : ''; e.innerHTML = `<div class="wbody">${html}</div><button class="wclose" data-a="close">닫기</button>`; e.style.display = 'flex'; if (keep) e.querySelector('.wbody').scrollTop = keep; held = null;
   if (!(history.state && history.state.w)) history.pushState({ w: 1 }, ''); }
 function close() { if (win === 'codex' && C.back) { C.back = 0; return W.cook(); } if (!win) return;
   if (win === 'hunted' && S.fail === S.day) return settle();   // 토벌에 실패한 날은 여기서 끝난다
