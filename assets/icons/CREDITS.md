@@ -173,3 +173,9 @@ https://game-icons.net 의 아이콘이다. CC BY 3.0 (https://creativecommons.o
 | mob | jellyfish | lorc |
 | mob | worm-mouth | lorc |
 | mob | toad-teeth | lorc |
+| gear | bracers | skoll |
+| gear | bracer | delapouite |
+| gear | kevlar-vest | skoll |
+| gear | armor-vest | lorc |
+| gear | weight-scale | delapouite |
+| gear | chest-armor | delapouite |
