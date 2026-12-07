@@ -927,7 +927,7 @@ ${dry && !S.up.water ? `<div class="line" style="color:#ff8f80"><span>물 안 �
         b += `<div class="row"><span class="g"${lock ? ' style="color:#7f93b3"' : ''}>초대장<small>${iv ? `내일 집 앞: ${PEOPLE[iv.id].n}` : '고른 사람이 내일 집 앞에 온다' + (lock ? ' · ' + RANKS[INVITE.r] + '급부터' : '')}</small></span>${iv || S.invd === S.day ? '<span class="sub">오늘 삼</span>' : coin(INVITE.g) + `<button class="btn y" data-a="desk" data-x="i" ${lock || S.gold < INVITE.g ? 'disabled' : ''}>산다</button>`}</div>`; }
       if (!b) b = '<div class="sub" style="padding:8px 0">살 것이 없다.</div>';
     } else {   // 초대장: 사람 고르기(만난 사람만)
-      b = '<div class="sub">누구를</div>' + (Object.keys(PEOPLE).filter(id => S.met[id] !== undefined).map(id => `<button class="row" data-a="invite" data-x="${id}" style="width:100%;text-align:left"><span class="g">${shown(id)}</span></button>`).join('') || '<div class="sub" style="padding:8px 0">아는 사람이 없다.</div>');
+      b = '<div class="sub">누구를</div>' + (Object.keys(PEOPLE).filter(id => S.met[id] !== undefined && !PEOPLE[id].fix).map(id => `<button class="row" data-a="invite" data-x="${id}" style="width:100%;text-align:left"><span class="g">${shown(id)}</span></button>`).join('') || '<div class="sub" style="padding:8px 0">아는 사람이 없다.</div>');
     }
     const aid = t === 'p' && !S.flag.aid && S.gold <= AID.under ? `<div class="row"><span class="g">신입 서포터 지원금</span><span class="coin"></span><b class="num" style="color:#ffd978">${AID.g}</b><button class="btn y" data-a="aid">받는다</button></div>` : '';   // 골드가 바닥났을 때 한 번만 뜬다
     const tb = [['p', '심사'], ['s', '구매']].map(([k, n]) => `<button class="${(t === k || (k === 's' && t === 'i')) ? 'on' : ''}" data-a="desk" data-x="${k}">${n}</button>`).join('');
@@ -1210,7 +1210,7 @@ const A = {
   govbuy(k) { const o = GOV.find(x => x.k === k); if (!o || (S.gov && S.gov[k]) || (S.rank || 0) < o.r || S.gold < o.g) return SND.no(); S.gold -= o.g; (S.gov = S.gov || {})[k] = 1; (S.gear = S.gear || {})[k] = 1; sfx('buy'); lastGold = S.gold; hud(); save(); W.desk('s'); say(`${o.n}. 가방에 넣었다.`); },   // 산 것은 가방의 장비 칸으로
   gearuse(k) { const o = GOV.find(x => x.k === k); if (!o || !S.gear || !S.gear[k]) return SND.no(); delete S.gear[k]; S[o.st] = r1(S[o.st] + o.v); sel = null; sfx('potion-ok'); hud(); save(); W.bag('a'); say(`${GOVST[o.st]} +${o.v}`); },
   selg(k) { sel = k; W.bag('a'); },
-  invite(id) { if ((S.rank || 0) < INVITE.r || S.invd === S.day || S.gold < INVITE.g || !PEOPLE[id]) return SND.no(); S.gold -= INVITE.g; S.invd = S.day; S.invite = { d: S.day + 1, id }; sfx('buy'); lastGold = S.gold; hud(); save(); W.desk('s'); },
+  invite(id) { if ((S.rank || 0) < INVITE.r || S.invd === S.day || S.gold < INVITE.g || !PEOPLE[id] || PEOPLE[id].fix) return SND.no(); S.gold -= INVITE.g; S.invd = S.day; S.invite = { d: S.day + 1, id }; sfx('buy'); lastGold = S.gold; hud(); save(); W.desk('s'); },
   aid() { if (S.flag.aid || S.gold > AID.under) return SND.no(); S.flag.aid = 1; S.gold += AID.g; sfx('coins'); lastGold = S.gold; hud(); save(); W.desk(); },
   reset() { if (A.reset.ok) { S = fresh(); newDay(); C.s = []; save(); close(); say('처음부터 시작한다.'); A.reset.ok = 0; } else { A.reset.ok = 1; say('한 번 더 누르면 전부 지운다.'); } }
 };
