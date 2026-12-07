@@ -330,9 +330,14 @@ function say(t) { if (performance.now() - sndT > 150) SND.note(); const e = $('#
 // 같은 창을 다시 그릴 때(사고팔기 등)는 내려 둔 자리를 지킨다
 function open(name, html, solid) { const e = $('#win'), ob = e.querySelector('.wbody'), keep = win === name && e.style.display !== 'none' && ob ? ob.scrollTop : 0; win = name; $('#mm').classList.remove('on'); e.className = solid ? 'solid' : ''; e.innerHTML = `<div class="wbody">${html}</div><button class="wclose" data-a="close">닫기</button>`; e.style.display = 'flex'; if (keep) e.querySelector('.wbody').scrollTop = keep; held = null;
   if (!(history.state && history.state.w)) history.pushState({ w: 1 }, ''); }
+// 토벌에 실패한 날: 화면이 어두워지고 집 침대 옆으로 옮겨진 뒤 평소 잘 때처럼 정산이 뜬다
+const failHome = () => { S.scene = 'room'; S.px = 8; S.py = 6; S.dir = 2; anim = null; };
+function failOut() { const e = $('#win'); win = 'fading'; e.className = 'solid'; e.innerHTML = '<div style="flex:1;background:#000;opacity:0;transition:opacity .8s"></div>'; e.style.display = 'flex';
+  requestAnimationFrame(() => requestAnimationFrame(() => { const d = e.firstChild; if (d) d.style.opacity = 1; })); setTimeout(() => { failHome(); settle(); }, 1100); }
 let mapBack = null;   // 지도에서 탐색·토벌·마주침으로 들어갔으면, 끝나고 창을 닫을 때 그 구역 지도를 다시 연다
 function close() { if (win === 'codex' && C.back) { C.back = 0; return W.cook(); } if (!win) return;
-  if (win === 'hunted' && S.fail === S.day) { mapBack = null; return settle(); }   // 토벌에 실패한 날은 여기서 끝난다
+  if (win === 'fading') return;
+  if (win === 'hunted' && S.fail === S.day) { mapBack = null; return failOut(); }   // 토벌에 실패한 날은 여기서 끝난다
   if (mapBack !== null && win !== 'map' && win !== 'hunting') { const z = mapBack; mapBack = null; talkS = null; $('#mm').style.display = ''; W.map(z); return; }
     // 이미 닫혀 있으면 아무것도 안 한다(뒤로가기를 두 번 부르지 않게)
   win = null; sel = null; $('#mm').style.display = ''; $('#win').style.display = 'none'; hud(); save(); setTimeout(() => { if (!win && history.state && history.state.w) history.back(); }, 0); }
@@ -540,11 +545,12 @@ function hunt() {
     gc = h.up; S.cp = r1(S.cp + gc); S.rate = (S.rate || 0) + h.rate;
   } else { S.fail = S.day; S.failc = c || null; }   // 실패하면 그날이 끝난다(결과 창을 닫으면 정산)
   const pt = party(partyOf(c), 3); hud(); save(); huntS = null; sfx('hunt-in'); sfx('hunt-hit', 1.1); sfx('hunt-hit', 1.9); sfx(won ? 'hunt-win' : 'hunt-lose', 2.9);
-  open('hunting', `<div style="height:100%;display:flex;flex-direction:column;gap:26px;align-items:center;justify-content:center;background:#060a12"><div class="mobfx" style="filter:drop-shadow(0 0 5px ${RIFTC[o.col]})">${ic('mob/' + o.mob, '#0b0f18', 180)}</div>${pt}</div>`, true);
-  [1100, 1900].forEach(t => setTimeout(() => fxOn('.mobfx', 'fx-shake'), t));
+  open('hunting', `<div style="height:100%;display:flex;flex-direction:column;gap:26px;align-items:center;justify-content:center;background:#060a12"><div class="mobfx" style="filter:drop-shadow(0 0 5px ${RIFTC[o.col]})">${ic('mob/' + o.mob, '#0b0f18', 180)}</div><div class="partyfx">${pt}</div><div class="unk" style="font-size:13px;letter-spacing:4px;color:#8ba3c7">전투 중</div></div>`, true);
+  [1100, 1900].forEach(t => setTimeout(() => { fxOn('.mobfx', 'fx-shake'); fxOn('.partyfx', 'fx-bump'); }, t));
+  [600, 1500, 2400].forEach(t => setTimeout(() => fxOn('.partyfx', 'fx-bump'), t));
   setTimeout(() => open('hunted', `${ttl(zname(z) + ' ' + o.col + '색급 균열')}<div class="box" style="text-align:center;padding:14px 0"><div style="font-size:20px;letter-spacing:4px;color:${won ? '#fff0c4' : '#8ba3c7'}">${won ? '토벌 성공' : '토벌 실패'}</div></div>
 ${won ? `<div class="sub">가져온 것</div>${got.map(g => `<div class="row">${g[2]}<span class="g">${g[3]}</span><b class="num">${g[1]}</b></div>`).join('')}
-<div class="box"><div class="line"><span>전투력</span><b class="num">+${gc}</b></div><div class="line"><span>레이트</span><b class="num">+${h.rate}</b></div></div>` : '<div class="sub" style="padding:8px 0">빈손으로 돌아왔다.</div>'}${c && TALK[c][won ? 'won' : 'lost'] ? `<div class="box" style="font-size:13px;line-height:1.6"><b style="color:#fff0c4">${nameOf(c)}</b><br>${pickOf(TALK[c][won ? 'won' : 'lost'])}</div>` : ''}`), 2900);
+<div class="box"><div class="line"><span>전투력</span><b class="num">+${gc}</b></div><div class="line"><span>레이트</span><b class="num">+${h.rate}</b></div></div>` : `<div class="sub" style="padding:8px 0;line-height:1.8">탈출 스크롤로 빠져나왔다.<br>오늘은 더 움직일 수 없다.</div>`}${c && TALK[c][won ? 'won' : 'lost'] ? `<div class="box" style="font-size:13px;line-height:1.6"><b style="color:#fff0c4">${nameOf(c)}</b><br>${pickOf(TALK[c][won ? 'won' : 'lost'])}</div>` : ''}${won ? '' : `<button class="box gold big" data-a="close">${K}돌아간다</button>`}`), 2900);
 }
 // ---------- 마주치기: 장면 없는 구역에 사람 표식이 뜬다. 가면 그날 어디에도 안 나온 메인·서브 하나를 만난다(마력 안 듦). 누가 어디에 뜨는지는 날짜로 정해진다
 function encToday() {
@@ -1650,7 +1656,7 @@ Promise.all(ICONS.map(loadIcon).concat(FILES.concat(PLFILES, Object.keys(PEOPLE)
   if (PLACES[S.scene] && MAPN[PLACES[S.scene].at].gas && !resistOn()) { S.scene = 'shops'; [S.px, S.py, S.dir] = PLACES.shops.enter; }   // 내성 없이 13구역에서 끝난 저장
   requestAnimationFrame(frame);
   const st = new URLSearchParams(location.search).get('st'); if (st && STAND[st]) talk(st, STAND[st], ['(임시 대사) 대화 화면 시안이다. 누르면 다음으로 넘어간다.', '(임시 대사) 두 번째 줄.']);   // 확인용: ?st=사람
-  S.known.all = 1; ensureWeek(); if (S.fail === S.day) settle();   // 토벌에 실패하고 창을 안 닫은 채 나갔던 저장
+  S.known.all = 1; ensureWeek(); if (S.fail === S.day) { failHome(); settle(); }   // 토벌에 실패하고 창을 안 닫은 채 나갔던 저장
   if (S.day === 1 && !Object.keys(S.pot).length && !S.seen.wflower) say('공방이다. 솥 앞에서 A를 누르면 달인다. 침대에서 자면 하루가 넘어간다.');
 });
 SFXN.forEach(n => sfxLoad(n).catch(() => { }));   // 효과음은 처음에 한꺼번에 받아 둔다
