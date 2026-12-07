@@ -19,7 +19,11 @@ function fresh() {
 }
 const nplot = () => S.up.p40 ? 40 : S.up.p12 ? 30 : S.up.p8 ? 20 : 10;
 const nslot = () => S.up.s4 ? 4 : S.up.s3 ? 3 : 2;
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
+// 저장 슬롯 셋: 1번은 예전 열쇠 그대로, 2·3번은 뒤에 번호를 붙인다. 지금 슬롯은 siga-slot 에 적어 둔다
+let saveN = 1; try { saveN = Math.min(3, Math.max(1, +localStorage.getItem('siga-slot') || 1)); } catch (e) { }
+const keyOf = n => n === 1 ? KEY : KEY + '-' + n;
+const peek = n => { try { const t = localStorage.getItem(keyOf(n)); return t ? JSON.parse(t) : null; } catch (e) { return null; } };
+function save() { try { localStorage.setItem(keyOf(saveN), JSON.stringify(S)); } catch (e) { } }
 // 예전 저장은 밭이 12칸이다. 모자란 칸을 채운다
 function fixOpen() { if (S.open) return; S.open = {}; Object.keys(PEOPLE).forEach(id => { if (S.met[id] !== undefined) { S.open[id] = { name: 1 }; (TALK[id].fo || '').split(' ').filter(Boolean).forEach(c => S.open[id][c] = 1); } }); }   // 예전 저장: 이미 만난 사람은 이름과 첫 만남에 듣는 칸을 연다
 function fixPlots() {
@@ -38,7 +42,7 @@ const hungry = p => { const n = p.id && GROWNEED[ITEMS[p.id].k]; return n && p.l
 const yieldOf = p => { const k = ITEMS[p.id].k; return (k === 'g' ? 1 : k === 'd' ? 1 + (p.lv >> 1) : YIELD + KIND[k].y + p.lv) * (1 + p.mul); };
 const seedG = id => KIND[ITEMS[id].k].seed;
 function load() {
-  try { const t = localStorage.getItem(KEY); if (t) { S = Object.assign(fresh(), JSON.parse(t)); fixPlots(); fixOpen(); return; } } catch (e) { }
+  try { const t = localStorage.getItem(keyOf(saveN)); if (t) { S = Object.assign(fresh(), JSON.parse(t)); fixPlots(); fixOpen(); return; } } catch (e) { }
   S = fresh(); newDay();
 }
 function newDay() {
@@ -206,7 +210,7 @@ const talkSnd = r => { if (r.half) sfx('heart', .2, .3); };   // 말만 걸었�
 // 박다니엘: 처음 만나 경고를 들은 뒤 상태창을 열면 한 번, 마력이 전부 빠지고 창이 닫힌다. 다시 말을 걸면 돌려준다
 function zapCheck(id) {
   if (id !== 'daniel' || S.met.daniel === undefined || tfOf(id).zap) return false;
-  tfOf(id).zap = 1; S.zmp = S.mp; S.mp = 0; hud(); save(); SND.no(); fxOn('#app', 'fx-big'); return true;
+  tfOf(id).zap = 1; S.zmp = S.mp; S.mp = 0; hud(); save(); sfx('zap', 0, .8); fxOn('#app', 'fx-big'); return true;
 }
 function meetKeep(id) {
   const off = (S.day - 1) % 7 === REST[id], T = KTALK[id];
@@ -363,7 +367,7 @@ function beep(f, d, t, w, v) {
 }
 // 녹음된 소리(assets/snd, Kenney CC0). 처음 쓸 때 받아서 풀어 둔다. w 는 몇 초 뒤, v 는 크기
 const SFXN = ['tick', 'stop', 'lever', 'chip', 'card-fan', 'card-place', 'result', 'win-small', 'win', 'win-big1', 'win-big2', 'wheel-win', 'bg-win', 'bg-mark', 'bj-win', 'bj-21', 'bj-lose', 'wheel-lose', 'bg-lose',
-  'plop', 'plop2', 'boil', 'potion-ok', 'potion-bad', 'cook-ok', 'cook-bad', 'sow', 'water', 'harvest', 'buy', 'coin', 'coins', 'heart', 'door', 'locked', 'sleep', 'bottle', 'book', 'anvil', 'hunt-in', 'hunt-hit', 'hunt-win', 'hunt-lose'], sfxB = {};
+  'plop', 'plop2', 'boil', 'potion-ok', 'potion-bad', 'cook-ok', 'cook-bad', 'sow', 'water', 'harvest', 'buy', 'coin', 'coins', 'heart', 'door', 'locked', 'sleep', 'bottle', 'book', 'anvil', 'zap', 'hunt-in', 'hunt-hit', 'hunt-win', 'hunt-lose'], sfxB = {};
 function sfxLoad(n) { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return Promise.reject(); }
   return sfxB[n] = sfxB[n] || fetch('assets/snd/' + n + '.mp3').then(r => r.arrayBuffer()).then(a => new Promise((ok, no) => AC.decodeAudioData(a, ok, no))); }
 function sfx(n, w, v) {
@@ -878,7 +882,8 @@ ${dry && !S.up.water ? `<div class="line" style="color:#ff8f80"><span>물 안 �
     else { const pk0 = promoPick(P.need), full = pk0.every(Boolean);
       b = '<div class="sub">승급 심사 · 낸 것은 돌려받지 못한다</div>' + P.need.map((sl, i) => { const k = pk0[i], p = k && pp(k); return `<div class="row">${k ? pic(p, 30) : '<i class="q">?</i>'}<span class="g">${slotLabel(sl)}<small>${k ? pname(p) + ctext(p) : '가진 것 없음'}</small></span></div>`; }).join('')
         + `<div style="flex:1"></div><button class="box gold big stick" data-a="promo" ${full ? '' : 'disabled'}>${K}낸다</button>`; }
-    open('desk', `${ttl('관리청 민원 창구')}<div class="box"><div class="line"><span>등급</span><b>${RANKS[r]}급</b></div></div>${b}`);
+    const aid = !S.flag.aid && S.gold <= AID.under ? `<div class="row"><span class="g">신입 서포터 지원금</span><span class="coin"></span><b class="num" style="color:#ffd978">${AID.g}</b><button class="btn y" data-a="aid">받는다</button></div>` : '';   // 골드가 바닥났을 때 한 번만 뜬다
+    open('desk', `${ttl('관리청 민원 창구')}<div class="box"><div class="line"><span>등급</span><b>${RANKS[r]}급</b></div></div>${aid}${b}`);
   },
   hunt(z, pick) {
     const o = huntsToday()[z], h = HUNT[o.col]; if (!huntS || huntS.z !== z) huntS = { z, pot: [null, null], comp: null };
@@ -926,6 +931,7 @@ ${st < 0 ? '<div class="sub" style="padding:8px 0;text-align:center">지원할 �
   menu() {
     open('menu', `${ttl('설정')}<div class="box"><div class="line"><span>마력량</span><b class="num">${S.max}</b></div><div class="line"><span>전투력</span><b class="num">${S.cp}</b></div><div class="line"><span>기술력</span><b class="num">${S.sk}</b></div><div class="line"><span>솥 칸</span><b class="num">${nslot()}</b></div></div>
 <button class="btn" data-a="mute" style="height:40px">소리 ${S.mute ? '꺼짐' : '켜짐'}</button>
+<div class="sub">저장 슬롯</div>${[1, 2, 3].map(n => { const o = n === saveN ? S : peek(n); return `<button class="row" data-a="slotgo" data-x="${n}" style="width:100%;text-align:left${n === saveN ? ';border-color:#d9a83e' : ''}"><b class="num" style="color:${n === saveN ? '#ffe2a0' : '#8ba3c7'}">${n}</b><span class="g">${o ? `${o.day}일차 · ${RANKS[o.rank || 0]}급<small>골드 ${o.gold}</small>` : '<span style="color:#8ba3c7">비어 있음</span>'}</span></button>`; }).join('')}
 <div class="sub">저장 코드</div><textarea id="code" aria-label="저장 코드"></textarea>
 <div style="display:flex;gap:6px"><button class="btn" data-a="exp" style="flex:1">코드 만들기</button><button class="btn" data-a="imp" style="flex:1">코드로 불러오기</button></div>
 <button class="btn" data-a="reset" style="height:40px;color:#ff8f80;border-color:#a04a40">처음부터</button>
@@ -1146,6 +1152,9 @@ const A = {
   wsell(k) { if (!S.pot[k]) return; S.gold += Math.round(val(pp(k)) * WITCH.buy); give(S.pot, k, -1); hud(); save(); W.witch('s'); },
   exp() { const t = $('#code'); t.value = btoa(unescape(encodeURIComponent(JSON.stringify(S)))); t.select(); say('코드를 만들었다. 복사해 둔다.'); },
   imp() { try { S = Object.assign(fresh(), JSON.parse(decodeURIComponent(escape(atob($('#code').value.trim()))))); fixPlots(); fixOpen(); save(); close(); say('불러왔다.'); } catch (e) { say('코드가 맞지 않다.'); } },
+  slotgo(n) { n = +n; if (n === saveN) return; save(); saveN = n; try { localStorage.setItem('siga-slot', n); } catch (e) { } const had = !!peek(n); load(); if (!had) save();
+    C.s = []; C.f = []; sel = null; anim = null; talkS = null; gas = null; huntS = null; lastGold = S.gold; hud(); close(); say(had ? n + '번 저장을 불러왔다.' : n + '번에서 새로 시작한다.'); },
+  aid() { if (S.flag.aid || S.gold > AID.under) return SND.no(); S.flag.aid = 1; S.gold += AID.g; sfx('coins'); lastGold = S.gold; hud(); save(); W.desk(); },
   reset() { if (A.reset.ok) { S = fresh(); newDay(); C.s = []; save(); close(); say('처음부터 시작한다.'); A.reset.ok = 0; } else { A.reset.ok = 1; say('한 번 더 누르면 전부 지운다.'); } }
 };
 
