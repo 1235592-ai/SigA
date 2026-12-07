@@ -78,6 +78,18 @@ img.icn{display:block;flex:none}
 .bjdealer{position:relative;height:120px;flex:none;overflow:hidden;margin:0 -12px;background:#120a10;border-bottom:2px solid #3a557c}
 .bjdealer img{position:absolute;left:50%;top:6px;transform:translateX(-50%)}
 .acts4{display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:none}.acts4 .btn{height:46px;font-size:15px}
+.mgbox{flex:none;border:2px solid #6fa0e0;box-shadow:inset 0 0 0 2px #060a12;background:#0b1220}
+.mgbox canvas{display:block;width:100%;image-rendering:pixelated;touch-action:none}
+#mgui{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:10px}
+#mgui .big{height:96px;font-size:22px}
+.mgpad{display:grid;grid-template:"x u y" 76px "l x2 r" 76px "z d w" 76px/1fr 1fr 1fr;gap:6px;width:250px;margin:0 auto}
+.mgpad button,.mghold button{border:2px solid #6fa0e0;background:#13203a;color:#d5e6ff;font-size:24px;box-shadow:inset 0 -4px 0 #0a1322;touch-action:none}
+.mgpad button:active,.mghold button:active{filter:brightness(1.6);transform:translateY(2px)}
+.mghold{display:flex;gap:10px}.mghold button{flex:1;height:110px}
+.mgbar{height:8px;background:#17233a;flex:none}.mgbar i{display:block;height:100%;width:100%;background:#6fb0ff}
+.mgcards{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.mgcards button{aspect-ratio:3/4;border:2px solid #4a4f60;background:#2b2f3d;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 -4px 0 #1b1e28}
+.mgcards button.f{background:#0e1626;border-color:#6fa0e0;box-shadow:none}.mgcards button.m{border-color:#d9a83e;opacity:.55}
 .wheelbox{position:relative;width:260px;height:270px;margin:4px auto 0;flex:none}
 .wheelbox canvas{position:absolute;left:0;top:10px;width:260px;height:260px;image-rendering:pixelated}
 .wheelbox:after{content:"";position:absolute;left:50%;top:0;margin-left:-10px;border:10px solid transparent;border-top:18px solid #ffe08a;filter:drop-shadow(0 2px 0 #1a1216)}
@@ -181,5 +193,6 @@ textarea{width:100%;height:70px;background:#0e1626;border:2px solid #2b3a57;colo
 <script src="js/pl-files.js"></script>
 <script src="js/places.js"></script>
 <script src="js/main.js"></script>
+<script src="js/mini.js"></script>
 </body>
 </html>

@@ -445,11 +445,6 @@ function encounter(z) {
 const trainCost = () => Math.max(TRAIN.min, Math.round(S.max * TRAIN.rate));
 const lureNow = () => S.lure && S.lure.d === S.day ? S.lure.lv : 0;
 const zealNow = () => S.zeal && S.zeal.d === S.day ? S.zeal.lv : 0;
-function train(k) {
-  const T = TRAIN[k], e = spend(trainCost()), g = r1(T.gain * e * (1 + TRAIN.zeal[zealNow()]));
-  S[T.stat] = r1(S[T.stat] + g); k === 'body' ? [0, .18, .36].forEach(w => beep(110, .1, 'square', w, .16)) : [392, 523, 659].forEach((f, i) => beep(f, .3, 'sine', i * .16, .12));
-  hud(); save(); W.train(k); say(`${T.label} +${g}`);
-}
 function drink(k) {
   sfx('bottle');
   const p = pp(k);
@@ -741,10 +736,10 @@ ${S.up.multi ? '<div class="sub">빈 칸에 한꺼번에 심는다</div>' : ''}`
     const tb = [['s', '팔기'], ['r', '의뢰']].map(([k, n]) => `<button class="${t === k ? 'on' : ''}" data-a="market" data-x="${k}">${n}</button>`).join('');
     open('market', `${ttl('마켓')}<div class="box" style="font-size:12px">오늘 잘 나가는 것 <b style="color:${DIRS[hot].c}">${DIRS[hot].e}</b> · 안 나가는 것 <b style="color:${DIRS[cold].c}">${DIRS[cold].e}</b></div><div class="tabs">${tb}</div>${b}`);
   },
-  train(k) {
+  train(k, g) {
     const T = TRAIN[k], c = trainCost();
-    open('train', `${ttl(T.n)}<div class="box"><div class="line"><span>${T.label}</span><b class="num">${S[T.stat]}</b></div></div><div style="flex:1"></div>
-<button class="box gold big stick" data-a="train" data-x="${k}">${K}수련한다<small class="num">MP ${c} · 효율 ${Math.round(effNow(c) * 100)}%</small></button>`);
+    open('train', `${ttl(MINI[g].n)}<div class="box"><div class="line"><span>${T.label}</span><b class="num">${S[T.stat]}</b></div></div><div style="flex:1"></div>
+<button class="box gold big stick" data-a="train" data-x="${g}">${K}수련한다<small class="num">MP ${c} · 효율 ${Math.round(effNow(c) * 100)}%</small></button>`);
   },
   stat(id) {
     win = 'stat'; $('#mm').classList.remove('on'); $('#mm').style.display = 'none'; held = null; if (!(history.state && history.state.w)) history.pushState({ w: 1 }, '');
@@ -999,7 +994,7 @@ function settle() {
 
 // ---------- 단추
 const A = {
-  talknext() { talkNext(); }, promo, huntsee(z) { W.hunt(+z); }, huntpick(i) { W.hunt(huntS.z, i === 'c' ? 'c' : +i); }, huntpot(x) { const [i, k] = x.split('|'); huntS.pot[+i] = k || null; SND.put(); W.hunt(huntS.z); }, huntcomp(id) { huntS.comp = id || null; W.hunt(huntS.z); }, hunt() { hunt(); }, encounter(z) { encounter(z); }, gather(z) { gather(z); }, train(k) { train(k); }, me() { W.me(); }, statof(id) { W.stat(id); },
+  talknext() { talkNext(); }, promo, huntsee(z) { W.hunt(+z); }, huntpick(i) { W.hunt(huntS.z, i === 'c' ? 'c' : +i); }, huntpot(x) { const [i, k] = x.split('|'); huntS.pot[+i] = k || null; SND.put(); W.hunt(huntS.z); }, huntcomp(id) { huntS.comp = id || null; W.hunt(huntS.z); }, hunt() { hunt(); }, encounter(z) { encounter(z); }, gather(z) { gather(z); }, train(g) { mgStart(MINI[g].k, g); }, mga() { mgPress('a'); }, mgd(d) { if (MG && !MG.done) MGAME[MG.g].dir(+d, performance.now()); }, mgc(i) { if (MG && !MG.done) MGAME[MG.g].pick(+i, performance.now()); }, me() { W.me(); }, statof(id) { W.stat(id); },
   mm() { const e = $('#mm'), on = e.classList.toggle('on'); e.firstChild.setAttribute('aria-expanded', on); },
   mute() { S.mute = S.mute ? 0 : 1; save(); W.menu(); },
   travel(sc) {
@@ -1176,7 +1171,7 @@ Object.assign(ACTS, {
   pawn: ['전당포', () => W.pawn(), REST.banji, '창구가 닫혀 있다.'],
   chipin: ['교환 기계', () => W.chipx('in')], chipout: ['교환 기계', () => W.chipx('out')], slot: ['슬롯머신', () => { slotS.last = null; W.slot(); }], prize: ['경품 진열대', () => W.prize()],
   jcase: ['유리 진열장', () => say('금 간 유리 안에 값을 알 수 없는 것들이 놓여 있다.')], jtrade: ['물물교환 저울', () => say('물건으로만 바꿔 주는 저울이다. 아직 준비 중이다.')],
-  trainbody: ['수련 기구', () => W.train('body')], trainmana: ['명상 의자', () => W.train('mana')],
+  trainbag: [MINI.bag.n, () => W.train(MINI.bag.k, 'bag')], traindummy: [MINI.dummy.n, () => W.train(MINI.dummy.k, 'dummy')], traintarget: [MINI.target.n, () => W.train(MINI.target.k, 'target')], trainseq: [MINI.seq.n, () => W.train(MINI.seq.k, 'seq')], trainpair: [MINI.pair.n, () => W.train(MINI.pair.k, 'pair')], trainhold: [MINI.hold.n, () => W.train(MINI.hold.k, 'hold')],
   bingo: ['빙고 탁자', () => W.bingo()], bj: ['블랙잭 탁자', () => W.bj()], wheel: ['돌림판', () => { wheelS.last = null; W.wheel(); }]
 });
 const shut = n => ACTS[n] && ACTS[n][2] !== undefined && (S.day - 1) % 7 === ACTS[n][2];
@@ -1269,6 +1264,7 @@ function step(d) {
 function press(k) {
   if (win === 'talk') { SND.tap(); if (k === 'b') { talkS.stat = !talkS.stat; talkDraw(); } else talkNext(); return; }   // 대화 중 B 는 상태창 열고 닫기
   if (win === 'stat') { SND.tap(); close(); return; }
+  if (win === 'mg') { if (k === 'a') mgPress('a'); return; }   // 미니게임 중에는 B 로 안 닫힌다(닫기 단추로만)
   if (win) { if (k === 'b') { SND.tap(); close(); } return; }
   if (gas) return;
   if (k === 'b') { const id = SC[S.scene].who && SC[S.scene].who(S.px + DX[S.dir], S.py + DY[S.dir]); if (id) { SND.act(); W.stat(id); } else say('살필 대상이 없다.'); return; }
@@ -1345,7 +1341,7 @@ const FILES = ['tiles/grass', 'tiles/path', 'tiles/wood', 'tiles/wall', 'tiles/s
   ...[...new Set(Object.values(ITEMS).filter(i => i.crop).flatMap(i => ['objects/crops/' + i.crop + '-1', 'objects/crops/' + i.crop + '-2', 'objects/crops/seed-' + i.sd, 'objects/crops/sprout-' + i.sp]))]];
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-a],[data-k]'); if (!b || b.disabled) return;
-  if (b.dataset.k) press(b.dataset.k); else { if (!/^(put|brew|buy|settle|promo|cook|fput|fbuy|abuy|wbuy|wsell|slotpull|chipx|pzbuy|bja|wheelspin|bgdeal|bgpick|train|gather)$/.test(b.dataset.a)) SND.tap(); A[b.dataset.a](b.dataset.x); }
+  if (b.dataset.k) press(b.dataset.k); else { if (!/^(put|brew|buy|settle|promo|cook|fput|fbuy|abuy|wbuy|wsell|slotpull|chipx|pzbuy|bja|wheelspin|bgdeal|bgpick|train|gather|mga|mgd|mgc)$/.test(b.dataset.a)) SND.tap(); A[b.dataset.a](b.dataset.x); }
 });
 const pad = $('.dpad');
 // 십자키: 한 번 누르면 손가락을 뗄 때까지 이어진다. 손가락이 단추 밖으로 나가도 멈추지 않고, 십자키 가운데에서 본 방향으로 바뀐다
@@ -1356,7 +1352,7 @@ pad.addEventListener('pointermove', e => { if (e.pointerId === padId) held = pad
 ['pointerup', 'pointercancel'].forEach(n => pad.addEventListener(n, e => { if (e.pointerId === padId) { padId = null; held = null; } }));
 pad.addEventListener('contextmenu', e => e.preventDefault());
 const KD = { ArrowDown: 0, ArrowLeft: 1, ArrowRight: 2, ArrowUp: 3 };
-addEventListener('keydown', e => { if (e.target.tagName === 'TEXTAREA') return; if (e.target.tagName === 'INPUT') { if (e.key === 'Enter') e.target.blur(); return; } if (e.key in KD) { held = KD[e.key]; e.preventDefault(); } else if (e.key === 'z' || e.key === 'Enter' || e.key === ' ') press('a'); else if (e.key === 'x' || e.key === 'Escape') press('b'); });
+addEventListener('keydown', e => { if (e.target.tagName === 'TEXTAREA') return; if (e.target.tagName === 'INPUT') { if (e.key === 'Enter') e.target.blur(); return; } if (win === 'mg') mgKey(e); if (e.key in KD) { held = KD[e.key]; e.preventDefault(); } else if (e.key === 'z' || e.key === 'Enter' || e.key === ' ') press('a'); else if (e.key === 'x' || e.key === 'Escape') press('b'); });
 addEventListener('keyup', e => { if (e.key in KD && held === KD[e.key]) held = null; });
 const ICONS = [...new Set(Object.values(ITEMS).map(i => i.ic).concat(BOTTLE.slice(1).map(b => 'potion/' + b), ['misc/plant-seed', 'misc/padlock'], MOBS.map(m => 'mob/' + m), Object.values(SLOT.sym).map(v => v[0]).filter(Boolean), Object.values(ARTS).map(a => a.ic), Object.values(FOODS).map(f => f.ic), DISHES.map(d => d.ic), Object.values(DISHX).map(d => d.ic)))];
 const loadIcon = p => fetch('assets/icons/' + p + '.svg').then(r => r.text()).then(t => { SVG[p] = t.replace('<svg ', '<svg width="256" height="256" '); }).catch(() => { });
