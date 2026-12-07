@@ -595,7 +595,8 @@ ${sel && (FOODS[sel] || ITEMS[sel]) ? `<div class="row"><div class="g"><b>${fnam
   witch(t) {
     t = t || 'm'; let b;
     if (t === 'm') b = Object.keys(ITEMS).filter(id => ITEMS[id].g && !ITEMS[id].rift && !ITEMS[id].crop).map(id => `<div class="row">${iic(id, 30)}<span class="g">${ITEMS[id].n}<small>가진 것 ${S.inv[id] || 0}</small></span>${itags(id)}
-<button class="btn y" data-a="buy" data-x="m,${id},1" ${S.gold < ITEMS[id].g ? 'disabled' : ''}>${ITEMS[id].g}</button><button class="btn y" data-a="buy" data-x="m,${id},5" ${S.gold < ITEMS[id].g * 5 ? 'disabled' : ''}>×5</button></div>`).join('');
+<button class="btn y" data-a="buy" data-x="m,${id},1" ${S.gold < ITEMS[id].g ? 'disabled' : ''}>${ITEMS[id].g}</button><button class="btn y" data-a="buy" data-x="m,${id},5" ${S.gold < ITEMS[id].g * 5 ? 'disabled' : ''}>×5</button></div>`).join('') + WITCHFOOD.map(id => `<div class="row">${fic(id, 30)}<span class="g">${fname(id)}<small>가진 것 ${S.food[id] || 0}</small></span>
+<button class="btn y" data-a="fbuy" data-x="${id},1" ${S.gold < FOODG[id] ? 'disabled' : ''}>${FOODG[id]}</button><button class="btn y" data-a="fbuy" data-x="${id},5" ${S.gold < FOODG[id] * 5 ? 'disabled' : ''}>×5</button></div>`).join('');
     else if (t === 'p') b = [1, 2, 3].map(tr => `<div class="sub" style="margin-top:4px">${TIER[tr]}</div>` + DIRS.map((d, m) => { const p = { m, t: tr, c: null, ct: 0 }, g = wprice(p); return `<div class="row">${pic(p, 30)}<span class="g">${pname(p)}<small>가진 것 ${S.pot[pk(p)] || 0}</small></span><button class="btn y" data-a="wbuy" data-x="${m},${tr}" ${S.gold < g ? 'disabled' : ''}>${g}</button></div>`; }).join('')).join('');
     else b = (Object.keys(S.pot).map(k => { const p = pp(k); return `<div class="row">${pic(p, 30)}<span class="g">${pname(p)}${ctext(p)}<small>${S.pot[k]}병 · 마켓 기준 값 ${val(p)}</small></span><button class="btn y" data-a="wsell" data-x="${k}">${Math.round(val(p) * WITCH.buy)}에 팔기</button></div>`; }).join('') || '<div style="font-size:12px;color:#8ba3c7">팔 포션이 없다.</div>');
     open('witch', `${ttl('마녀의 포션 가게')}<div class="sub">가진 골드 <span class="num" style="color:#ffd978">${S.gold}</span></div><div class="tabs">${[['m', '재료'], ['p', '포션 사기'], ['s', '포션 팔기']].map(([k, n]) => `<button class="${t === k ? 'on' : ''}" data-a="witch" data-x="${k}">${n}</button>`).join('')}</div>${b}`);
@@ -662,8 +663,8 @@ ${betRow(spin)}<div style="flex:1"></div>
 <div class="felt"><div class="bgrid" style="margin:0">${cells}</div></div><div class="slotres">${res}</div>
 ${play ? '' : betRow() + `<div style="flex:1"></div><button class="box gold big stick" data-a="bgdeal" ${!betNow() || S.chip < betNow() ? 'disabled' : ''}>${K}판을 받는다<small class="num">칩 ${betNow()}</small></button>`}`, true);
   },
-  grocer() {
-    open('grocer', `${ttl('야시장 · 식재료 좌판')}<div class="sub">요리 솥에 넣는 것들 · 가진 골드 <span class="num" style="color:#ffd978">${S.gold}</span></div>` + Object.keys(FOODS).filter(id => !FOODS[id].chip && !FARMSELL.includes(id)).map(id => `<div class="row">${fic(id, 30)}<span class="g">${fname(id)}<small>가진 것 ${S.food[id] || 0}</small></span>
+  grocer(cart) {
+    open(cart ? 'foodcart' : 'grocer', `${ttl(cart ? '야시장 · 먹거리 포장마차' : '야시장 · 식재료 좌판')}<div class="sub">가진 골드 <span class="num" style="color:#ffd978">${S.gold}</span></div>` + (cart ? CARTSELL : Object.keys(FOODS).filter(id => !FOODS[id].chip && !FARMSELL.concat(CARTSELL, WITCHFOOD).includes(id))).map(id => `<div class="row">${fic(id, 30)}<span class="g">${fname(id)}<small>가진 것 ${S.food[id] || 0}</small></span>
 <button class="btn y" data-a="fbuy" data-x="${id},1" ${S.gold < FOODG[id] ? 'disabled' : ''}>${FOODG[id]}</button><button class="btn y" data-a="fbuy" data-x="${id},5" ${S.gold < FOODG[id] * 5 ? 'disabled' : ''}>×5</button></div>`).join(''));
   },
   bag(t) {
@@ -1017,7 +1018,7 @@ const A = {
   abuy(a) { const o = ARTS[a]; if (!artLeft(a) || S.gold < o.g) return SND.no(); S.gold -= o.g; give(S.art, a, 1); S.artbuy[a] = o.per === 'w' ? 'w' + Math.floor((S.day - 1) / 7) : S.day; hud(); save(); W.jewel(); },
   sela(a) { sel = a; W.bag('a'); },
   self(id) { sel = id; W.bag('f'); }, seld(k) { sel = k; W.bag('d'); },
-  fbuy(x) { const [id, n] = x.split(','), g = FOODG[id] * n; if (S.gold < g) { SND.no(); return say('골드가 모자라다.'); } S.gold -= g; give(S.food, id, +n); hud(); save(); win === 'farmshop' ? W.farmshop() : W.grocer(); },
+  fbuy(x) { const [id, n] = x.split(','), g = FOODG[id] * n; if (S.gold < g) { SND.no(); return say('골드가 모자라다.'); } S.gold -= g; give(S.food, id, +n); hud(); save(); win === 'farmshop' ? W.farmshop() : win === 'witch' ? W.witch('m') : W.grocer(win === 'foodcart'); },
   put(id) { sel = id; const dup = ITEMS[id].rf === 'o' && C.s.some(x => ITEMS[x].rf === 'o');   // 마주 보는 균열 재료는 셋을 통틀어 하나만
     if (!dup && C.s.length < nslot() && left(id) > 0) { C.s.push(id); SND.put(); } else SND.no(); W.pot(); if (dup) say('같이 넣을 수 없다.'); },
   out(i) { C.s.splice(+i, 1); W.pot(); },
@@ -1170,7 +1171,7 @@ const ACTS = { grocer: ['식재료 좌판', () => W.grocer()], jewel: ['지도�
   witch: ['마녀의 포션 가게', () => W.witch(), REST.witch, '문이 잠겨 있다.'],
   farm: ['곽상길의 농자재상', () => W.farmshop('s'), REST.gwak, '문이 잠겨 있다.'] };
 Object.assign(ACTS, {
-  desk: ['민원 창구', () => W.desk()], rift: ['부산물 좌판', () => W.rift()], eat: ['먹거리 포장마차', () => say('한 끼 먹는 포장마차다. 아직 준비 중이다.')],
+  desk: ['민원 창구', () => W.desk()], rift: ['부산물 좌판', () => W.rift()], eat: ['먹거리 포장마차', () => W.grocer(1)],
   backdeal: ['돗자리 좌판', () => say('출처 모를 물건이 깔려 있다. 아직 준비 중이다.')],
   pawn: ['전당포', () => W.pawn(), REST.banji, '창구가 닫혀 있다.'],
   chipin: ['교환 기계', () => W.chipx('in')], chipout: ['교환 기계', () => W.chipx('out')], slot: ['슬롯머신', () => { slotS.last = null; W.slot(); }], prize: ['경품 진열대', () => W.prize()],
