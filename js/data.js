@@ -207,6 +207,35 @@ const STAT = {
 };
 
 Object.assign(ITEMS, RIFTMAT);
+// ---------- 13구역 만물상과 구역 장비 (2026-12-08. 구성은 확정, 숫자·내는 값·이름은 임시)
+// 고유 재료: 방향 수치 대신 솥의 규칙을 건드린다(fx). erase 가장 낮은 방향을 지운다 / flip 가장 높은 방향을 맞은편으로 옮긴다 / haze 여섯 방향 전부 +1
+const JUNKMAT = {
+  erasedust: { n: '지우는 가루', d: 5, v: [0, 0, 0, 0, 0, 0], ic: 'junk/dust-cloud', col: '#c9d2e3', fx: 'erase', ds: '닿은 자리가 비어 버린다.' },
+  flipshard: { n: '뒤집는 조각', d: 5, v: [0, 0, 0, 0, 0, 0], ic: 'junk/mirror-mirror', col: '#9fe0e6', fx: 'flip', ds: '비추면 반대로 보인다.' },
+  hazegem: { n: '안개 결정', d: 5, v: [0, 0, 0, 0, 0, 0], ic: 'junk/crystal-growth', col: '#b9a8d6', fx: 'haze', ds: '13구역의 안개가 굳은 것.' }
+};
+Object.assign(ITEMS, JUNKMAT);
+// scale 저울을 하루에 쓰는 횟수, top 저울이 값 높은 재료 몇 개 가운데서 둘을 뽑는지, o 마주 보는 균열 재료를 올렸을 때 치는 값
+// box 상자에서 나오는 물건 값의 범위(넣은 값의 몇 배), rich·rare 이 값 이상을 넣으면 이 확률로 고유 재료, cheap 탄 요리·잡탕을 넣었을 때 나오는 식재료 값의 위쪽 한도
+// req 의뢰 갱신 수수료, note 조리법이 다 열린 뒤 쪽지에서 나오는 골드, shelf 마켓 진열 칸을 늘릴 때 내는 장신구(차례대로)
+const JUNK = { scale: 2, top: 6, o: 300, box: [.4, 1], rich: 60, rare: .08, cheap: 5, req: 10, note: 5, shelf: ['pin', 'pendant', 'brooch', 'ring'] };
+// 물물교환 창구(유리 진열장). need: w 백색급 재료 / m 섞인 작물 / p 중급 이상 한 방향 포션, n 개
+const JCASE = [
+  { k: 'erasedust', need: 'w', n: 2 }, { k: 'flipshard', need: 'm', n: 3 }, { k: 'hazegem', need: 'p', n: 1 }, { k: 'detox', need: 'p', n: 2 }
+];
+const JNEED = { w: '백색급 재료', m: '섞인 작물', p: '중급 포션' };
+const DETOX = { k: 'detox', n: '해독 환', fx: 'detox', ic: 'junk/pill', c: '#9be0b0', d: '몸에 밴 약기운을 씻어 낸다' };
+// 구역 장비: 조건을 채우면 야시장 돗자리 좌판에 깔린다(조건은 main.js 의 ZCOND, 화면에 안 적는다). 1단계 수련·칩 / 2단계 만물상·허밍버드 / 3단계 벌컨·호감(중반에서 살짝 후반)
+const ZGEAR = [
+  { k: 'orb', n: '수련용 마력 구슬', g: 3500, st: 'max', v: 12, ic: 'gear/crystal-ball', c: '#9cd0ff', d: '각원 수련실에서 쓰다 흘러나온 것' },
+  { k: 'dice', n: '황금 주사위', g: 3500, st: 'max', v: 12, ic: 'gear/perspective-dice-six', c: '#ffd978', d: '얼리 골드의 단골에게만 돈다는 물건' },
+  { k: 'relic', n: '이름 없는 성유물', g: 8000, st: 'sk', v: 4, ic: 'gear/gem-chain', c: '#d6a4ff', d: '13구역에서 건너온 것. 쓰임새는 아무도 모른다' },
+  { k: 'dagger', n: '출처 모를 단검', g: 8000, st: 'cp', v: 8, ic: 'gear/plain-dagger', c: '#b9c6dc', d: '레이븐 바에서 손을 탄 물건' },
+  { k: 'glove', n: '벌컨제 연금 장갑', g: 18000, st: 'sk', v: 6, ic: 'gear/gloves', c: '#7fe0c8', d: '벌컨이 단골에게 준다고 만든 것이 어째선지 여기 있다' },
+  { k: 'tubes', n: '검진실 눈금 시험관', g: 18000, st: 'sk', v: 6, ic: 'gear/test-tubes', c: '#bfe6ff', d: '관리청 검진실 비품. 폐기 딱지가 붙어 있다' }
+];
+const ZG = { train: 30, chip: 3000, junk: 20, hum: 4, aff: 30, who: ['ain', 'sosia', 'sion'] };   // 뜨는 조건의 숫자(임시)
+const GEAR = k => GOV.find(o => o.k === k) || ZGEAR.find(o => o.k === k) || (k === 'detox' ? DETOX : null);
 
 // ---------- 토벌 (2026-12-07. 숫자는 전부 임시)
 // 색마다: 전투력 문턱, 약의 요구 등급, 드는 마력, 그 색에 부를 수 있는 동행 등급, 오르는 전투력, 레이트
@@ -245,7 +274,7 @@ const GOV = [
 ];
 const GOVST = { max: '마력량', cp: '전투력', sk: '기술력' };
 const INVITE = { r: 3, g: 3000 };   // 초대장: B급부터, 하루 한 장. 고른 사람이 내일 집 앞에 온다. 값은 임시
-const SEA = { col: '자', days: [5, 6], n: [2, 3], rare: .15 };   // 묵린만 수면 균열: 토·일 이틀. 자색 고정. 보상은 자색에서만 나는 재료(rf 'o')뿐이고 n 개(임시). rare: 다른 자색급에서 그 재료가 하나 섞여 나올 확률(임시)
+const SEA = { col: '자', days: [5, 6], more: [2, 3], n: [2, 3], rare: .15 };   // 묵린만 수면 균열: 토·일 이틀. 자색 고정. 보상은 자색에서만 나는 재료(rf 'o')뿐이고 n 개(임시). rare: 다른 자색급에서 그 재료가 하나 섞여 나올 확률(임시)
 const RANKS = ['E', 'D', 'C', 'B', 'A', 'S'], ADJ = ['01', '12', '23', '34', '45', '05'], SKIP = ['02', '13', '24', '35', '04', '15'];
 const PROMO = [
   { rate: 100, need: [{ t: 1, g: 'm' }, { t: 1, g: 'm' }, { t: 1, g: 'm' }] },

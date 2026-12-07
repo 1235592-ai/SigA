@@ -108,7 +108,7 @@ const PLACES = {
     // 벽: 가면 둘(판자 창 양옆), 벽 선반. 계산대 뒤에 엔저가 서고 카운터 너머로 말을 건다
     objs: [[P('j-shelf'), 4, 64], [P('j-mask-a'), 72, 26, { w: 1 }], [P('planks'), 94, 42, { w: 1 }], [P('j-mask-b'), 134, 28, { w: 1 }], [P('j-wallshelf'), 178, 38, { w: 1 }],
       [P('j-hang-b'), 40, 62, { w: 1 }], [P('j-counter'), 24, 106, { over: 6 }], [P('j-hang-a'), 164, 70, { w: 1 }], [P('j-case'), 150, 106, { act: 'jcase' }], [P('j-scale'), 184, 106, { act: 'jtrade' }],
-      [P('rug'), 86, 160, { walk: 1 }], [P('pots'), 4, 150], [P('j-pile-b'), 4, 188], [P('j-pile-a'), 178, 152], [P('j-chest-a'), 150, 188]],
+      [P('rug'), 86, 160, { walk: 1 }], [P('pots'), 4, 150, { act: 'jnote' }], [P('j-pile-b'), 4, 188], [P('j-pile-a'), 178, 152], [P('j-chest-a'), 150, 188, { act: 'jbox' }]],
     out: ['fog', 9, 5, 0], outx: [6, 7], enter: [6, 10, 3]
   }
 };

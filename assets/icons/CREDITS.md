@@ -179,3 +179,15 @@ https://game-icons.net 의 아이콘이다. CC BY 3.0 (https://creativecommons.o
 | gear | armor-vest | lorc |
 | gear | weight-scale | delapouite |
 | gear | chest-armor | delapouite |
+| gear | crystal-ball | lorc |
+| gear | plain-dagger | lorc |
+| gear | gloves | delapouite |
+| gear | perspective-dice-six | delapouite |
+| gear | gem-chain | lorc |
+| junk | dust-cloud | lorc |
+| junk | mirror-mirror | lorc |
+| junk | crystal-growth | lorc |
+| junk | pill | lorc |
+| junk | chest | delapouite |
+| junk | scroll-unfurled | lorc |
+| gear | test-tubes | lorc |

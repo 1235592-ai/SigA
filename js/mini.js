@@ -16,7 +16,7 @@ function mgLoop() { if (win !== 'mg' || !MG || MG.done) return mgHum(0); MGAME[M
 // gr: 1 잘함 / .5 어중간 / 0 망침
 function mgEnd(gr) {
   if (!MG || MG.done) return; MG.done = 1; const { k, g } = MG, T = TRAIN[k];
-  const gain = r1(T.gain * MG.e * gr * (1 + TRAIN.zeal[zealNow()])); S[T.stat] = r1(S[T.stat] + gain); hud(); save();
+  const gain = r1(T.gain * MG.e * gr * (1 + TRAIN.zeal[zealNow()])); S[T.stat] = r1(S[T.stat] + gain); if (gr === 1) cnt('train', 1); hud(); save();
   mgHum(0); sfx(gr === 1 ? 'cook-ok' : gr ? 'result' : 'bg-lose', .2, gr === 1 ? .8 : .7);   // 마지막 타격음과 안 겹치게 조금 늦춘다
   setTimeout(() => { if (win !== 'mg') return; W.train(k, g); const e = $('#toast'); e.innerHTML = gain ? `${T.label} +${gain}` : '얻은 것이 없다.'; e.style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => e.style.display = 'none', 2600); }, 650);
 }
