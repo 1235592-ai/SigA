@@ -133,6 +133,12 @@ def strip_edge(im, frac=.8, passes=1, thr=62):
         op = np.pad(a[..., 3] > 0, 1); edge = ~(op[:-2, 1:-1] & op[2:, 1:-1] & op[1:-1, :-2] & op[1:-1, 2:])
         dark = (a[..., 3] > 0) & (a[..., :3].astype(int).sum(2) / 3 < thr); k = dark & edge; k[h:] = False; a[k] = 0
     return Image.fromarray(a)
+# 문·창문(2026-12-07). 따서 사용자에게 넘긴 것을 사용자가 손으로 다듬어 돌려준 10배 그림이다. 칸 400×400 에서 그대로 줄여 쓴다. 유리를 지운 창은 뒤가 비친다
+ds = np.array(Image.open(SRC + 'door-set.png').convert('RGBA'))[5::10, 5::10]
+for k, name in enumerate(['door-wood', 'door-steel', 'door-white', 'win-wood', 'win-bars', 'win-paper', 'junk-door', 'win-bars-b', 'win-grid', 'win-nine', 'crates']):
+    c = ds[k // 6 * 40:k // 6 * 40 + 40, k % 6 * 40:k % 6 * 40 + 40]; ys, xs = np.where(c[..., 3] > 0)
+    got[name] = Image.fromarray(c[ys.min():ys.max() + 1, xs.min():xs.max() + 1]); print('%-14s %-16s %3dx%-3d' % ('door-set', name, got[name].width, got[name].height))
+for n in ('junk-door', 'win-bars-b'): got[n] = tone(got[n], .95, .7, (120, 128, 122), .12)      # 13구역에 놓는 것
 got['junkdoor'] = strip_edge(got['junkdoor'])
 got['junkdoor'] = tone(got['junkdoor'], .95, .7, (120, 128, 122), .12)      # 13구역 안개 빛에 맞춘다. 창의 불빛은 남긴다
 
