@@ -189,6 +189,8 @@ function stateNow(id) {
 const stSees = (id, k) => { const s = TALK[id].st[k], g = STATG[STAT[id][0]]; return S.max >= (s.need !== undefined ? s.need : isFinite(g) ? g * STATE.half : 0); };
 const stSeen = id => S.stsee && S.stsee.d === S.day && S.stsee.id[id], stSaid = id => S.stsaid && S.stsaid.d === S.day && S.stsaid.id[id];
 const stHit = (ans, p) => ans.some(a => a[0] === 'm' ? !p.c && p.m === +a[1] : p.c === a);
+// {it} 자리에 물건 이름을 넣고 뒤의 조사를 받침에 맞춘다(나무딱지예요 / 열독침이에요)
+const itLine = (L, n) => L.replace(/\{it\}(이에요|이래요|이래|이야|이다)?/, (m, j) => `<b>${n}</b>` + (!j ? '' : (n.charCodeAt(n.length - 1) - 0xAC00) % 28 ? j : { 이에요: '예요', 이래요: '래요', 이래: '래', 이야: '야', 이다: '다' }[j]));
 const affSnd = got => got > 0 ? sfx('heart', .2) : beep(185, .22, 'triangle', .2, .12);   // 호감이 올랐는지는 소리로 안다(말과 따로 갈 수 있다)
 // 박다니엘: 처음 만나 경고를 들은 뒤 상태창을 열면 한 번, 마력이 전부 빠지고 창이 닫힌다. 다시 말을 걸면 돌려준다
 function zapCheck(id) {
@@ -224,7 +226,8 @@ function meet(id) {
 function giveTo(id, k) {
   if (S.gifted[id] === S.day) return;
   const T = TALK[id], tf = tfOf(id); let n, line, sk;
-  if (isD(k)) { const dk = k.slice(2), g = grade(id, dk); n = AFF.gift[g]; line = lineOf(id, T.gift[g]); (S.tried[id] = S.tried[id] || {})[dk] = g; if (g === '*') S.best[id] = 1; if (g === 'x') tf.hate = 1; sk = dk === 'burnt' || dk === 'mix' ? dk : 'd:' + DISH[dk].n; }
+  if (isD(k)) { const dk = k.slice(2), g = grade(id, dk); n = AFF.gift[g]; line = dk === 'burnt' ? txt(T.gift.x[0]) : lineOf(id, T.gift[g]);   // 탄 요리에는 싫어함의 첫 줄만 쓴다(둘째 줄부터는 그 사람이 싫어하는 맛 얘기라서)
+    (S.tried[id] = S.tried[id] || {})[dk] = g; if (g === '*') S.best[id] = 1; if (g === 'x') tf.hate = 1; sk = dk === 'burnt' || dk === 'mix' ? dk : 'd:' + DISH[dk].n; }
   else { const p = pp(k), cur = stateNow(id), st = cur && T.st[cur];
     if (st && st.ans && stHit(st.ans, p)) { n = STATE.aff; line = pickOf(st.ok); tf.cure = 1; }   // 상태에 맞는 포션: 하급이어도 크게 오른다
     else { n = AFF.potion[Math.max(p.t, p.ct || 0)]; line = lineOf(id, T.gift.p); sk = p.c ? 'c' + p.c : 'm' + p.m; }
@@ -496,7 +499,7 @@ function encounter(z) {
   const T = TALK[id], ever = S.met[id] !== undefined;
   if (S.met[id] !== S.day) { S.met[id] = S.day; affSnd(addAff(id, AFF.talk).got); }   // 호감은 대화와 똑같이 오른다
   const k = id === 'zen' && Math.random() < .2 ? 'venomquill' : WHITE[z]; give(S.inv, k, 1); save();   // 젠은 가끔 독깃을 준다
-  win = null; talk(id, PEOPLE[id].n, (ever ? [pickOf(T.enc)] : T.first.slice()).concat(pickOf(T.hand).replace('{it}', `<b>${ITEMS[k].n}</b>`)), 1);
+  win = null; talk(id, PEOPLE[id].n, (ever ? [pickOf(T.enc)] : T.first.slice()).concat(itLine(pickOf(T.hand), ITEMS[k].n)), 1);
   talkS.dark = 1; talkDraw();   // 지금 선 장면이 아니라 다른 구역이라 배경은 검게 민다
 }
 // ---------- 수련
