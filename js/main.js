@@ -159,12 +159,13 @@ const mark = g => g ? `<b class="mark" style="color:${MARK[g][1]}" aria-label="$
 const pickOf = a => a[ri(a.length)], txt = L => Array.isArray(L) ? L[0] : L, cnd = L => Array.isArray(L) ? L[1] : '';
 const tierOf = id => { const v = affOf(id); return PEOPLE[id].t === 'm' ? (v >= 120 ? 2 : v >= 60 ? 1 : 0) : v >= 60 ? 1 : 0; };   // 호감 단계: 메인 기본·60·120, 서브 기본·60
 const tfOf = id => { S.tf = S.tf || {}; return S.tf[id] || (S.tf[id] = {}); };   // 사람마다 있었던 일
-const flagOn = (id, f) => f === 'best' ? !!S.best[id] : !!tfOf(id)[f];
+const flagOn = (id, f) => f === 'best' ? !!S.best[id] : f === 'charm' ? !!S.flag.charm : !!tfOf(id)[f];
+const nowIs = f => f.slice(0, 4) === 'rank' ? (S.rank || 0) >= +f[4] : f === 'fail' ? S.fail === S.day - 1 : f === 'res' ? resistOn() : f === 'chip' ? S.chip >= 1000 : false;   // 지금 형편
 const hereWith = id => PLACES[S.scene] ? whoAt(S.scene, S.day).map(p => p.id).filter(k => k !== id) : [];
 // 조건: a1·a2 호감 단계 이상, b0·b1 이하, @장면, +같은 장면의 사람, #있었던 일. away 면 장면 밖(마주치기)이라 @·+ 줄은 안 쓴다
 function condOk(id, c, away) {
   if (!c) return true; const t = tierOf(id);
-  return c.split(' ').every(k => k[0] === '@' ? !away && S.scene === k.slice(1) : k[0] === '+' ? !away && hereWith(id).includes(k.slice(1)) : k[0] === '#' ? flagOn(id, k.slice(1)) : k[0] === 'a' ? t >= +k[1] : k[0] === 'b' ? t <= +k[1] : true);
+  return c.split(' ').every(k => k[0] === '@' ? !away && S.scene === k.slice(1) : k[0] === '+' ? !away && hereWith(id).includes(k.slice(1)) : k[0] === '#' ? flagOn(id, k.slice(1)) : k[0] === '$' ? nowIs(k.slice(1)) : k[0] === 'a' ? t >= +k[1] : k[0] === 'b' ? t <= +k[1] : true);
 }
 const lineOf = (id, L, away) => { const c = (L || []).filter(x => condOk(id, cnd(x), away)), top = c.filter(x => /a\d/.test(cnd(x))); return c.length ? txt(pickOf(top.length && Math.random() < .6 ? top : c)) : '…'; };
 // 일상 대사: 한 번 한 말은 다 돌 때까지 다시 안 한다. 지금 여기·옆 사람·있었던 일에 걸린 줄을 먼저 꺼낸다
@@ -172,7 +173,7 @@ function dayLines(id, n) {
   S.said = S.said || {}; const said = S.said[id] || (S.said[id] = []), all = TALK[id].day.map((L, i) => [i, L]).filter(x => condOk(id, cnd(x[1])));
   let c = all.filter(x => !said.includes(x[0])); if (c.length < n) { said.length = 0; c = all; }
   const out = [];
-  for (let k = 0; k < n && c.length; k++) { const sp = c.filter(x => /[@+#]|a\d/.test(cnd(x[1]))), j = pickOf(sp.length && Math.random() < .65 ? sp : c); out.push(txt(j[1])); said.push(j[0]); c = c.filter(x => x !== j); }
+  for (let k = 0; k < n && c.length; k++) { const sp = c.filter(x => /[@+#$]|a\d/.test(cnd(x[1]))), j = pickOf(sp.length && Math.random() < .65 ? sp : c); out.push(txt(j[1])); said.push(j[0]); c = c.filter(x => x !== j); }
   return out;
 }
 function pickAsk(id) {
@@ -222,14 +223,16 @@ function meet(id) {
 }
 function giveTo(id, k) {
   if (S.gifted[id] === S.day) return;
-  const T = TALK[id], tf = tfOf(id); let n, line;
-  if (isD(k)) { const dk = k.slice(2), g = grade(id, dk); n = AFF.gift[g]; line = lineOf(id, T.gift[g]); (S.tried[id] = S.tried[id] || {})[dk] = g; if (g === '*') S.best[id] = 1; if (g === 'x') tf.hate = 1; }
+  const T = TALK[id], tf = tfOf(id); let n, line, sk;
+  if (isD(k)) { const dk = k.slice(2), g = grade(id, dk); n = AFF.gift[g]; line = lineOf(id, T.gift[g]); (S.tried[id] = S.tried[id] || {})[dk] = g; if (g === '*') S.best[id] = 1; if (g === 'x') tf.hate = 1; sk = dk === 'burnt' || dk === 'mix' ? dk : 'd:' + DISH[dk].n; }
   else { const p = pp(k), cur = stateNow(id), st = cur && T.st[cur];
     if (st && st.ans && stHit(st.ans, p)) { n = STATE.aff; line = pickOf(st.ok); tf.cure = 1; }   // 상태에 맞는 포션: 하급이어도 크게 오른다
-    else { n = AFF.potion[Math.max(p.t, p.ct || 0)]; line = lineOf(id, T.gift.p); }
+    else { n = AFF.potion[Math.max(p.t, p.ct || 0)]; line = lineOf(id, T.gift.p); sk = p.c ? 'c' + p.c : 'm' + p.m; }
     if (id === 'jaun' && p.c === '15') S.flag.charm = 1; }
+  const sv = sk && T.gift.sp && T.gift.sp[sk]; let L = [line];   // 그 물건을 받았을 때만 하는 말
+  if (sv) { L = sv.first ? (tf['sp:' + sk] ? [pickOf(sv.again)] : sv.first.slice()) : [pickOf(sv)]; tf['sp:' + sk] = 1; }
   lgive(k, -1); S.gifted[id] = S.day; affSnd(addAff(id, n).got); save();
-  win = null; talk(id, PEOPLE[id].n, [line], 1);
+  win = null; talk(id, PEOPLE[id].n, L, 1);
 }
 function giveArt(id, a) {
   if (S.extra[id] === S.day || !S.art[a]) return;

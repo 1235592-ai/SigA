@@ -6,7 +6,7 @@ g.document = dummy(); g.window = g; g.localStorage = { getItem: () => null, setI
 g.fetch = () => new Promise(() => { }); g.addEventListener = () => { }; g.history = { state: { w: 1 }, pushState() { }, back() { } }; g.location = { search: '' }; g.navigator = {}; g.innerWidth = 412; g.innerHeight = 860; g.devicePixelRatio = 2; g.performance = g.performance || { now: () => 0 }; g.matchMedia = () => ({ matches: false }); g.setTimeout = () => 0; g.clearTimeout = () => { };
 const src = ['data', 'dishes', 'tastes', 'mapdata', 'people', 'talk', 'talk2', 'pl-files', 'places', 'main', 'mini'].map(n => f.readFileSync(R + '/js/' + n + '.js', 'utf8').replace(/^'use strict';/, '')).join('\n');
 const test = `
-;(() => { const errs = [], seenLines = new Set(); let asks = 0, sts = 0, cures = 0;
+;(() => { const errs = [], seenLines = new Set(); let asks = 0, sts = 0, cures = 0, sps = 0;
   S = fresh(); newDay();
   const ids = Object.keys(PEOPLE), run = tag => { let g = 0; while (win === 'talk' && g++ < 30) { const l = talkS.line; seenLines.add(l); if (!l || l === '…' || /undefined|임시|\\{it\\}/.test(l)) errs.push([tag, String(l)]); if (talkS.ask && !talkS.q.length) { asks++; A.pick(String(ri(talkS.ask.o.length))); } else talkNext(); } if (win) { win = null; talkS = null; } };
   for (let day = 1; day <= 90; day++) {
@@ -23,14 +23,14 @@ const test = `
   }
   S.day = 91; S.scene = 'park';
   for (const id of ids) { S.dish = { burnt: 1 }; S.gifted = {}; giveTo(id, 'd:burnt'); run('x ' + id); const T = tasteOf(id); for (const k of [T.best, T.like[0]]) { S.dish = { [k]: 1 }; S.gifted = {}; giveTo(id, 'd:' + k); run('dish ' + id); }
-    S.gifted = {}; S.pot = { '2.1..0': 1 }; giveTo(id, '2.1..0'); run('p ' + id); S.extra = {}; S.art = { ring: 1 }; giveArt(id, 'ring'); run('ring ' + id); S.extra = {}; S.art = { pin: 1 }; giveArt(id, 'pin'); run('art ' + id); }
+    S.gifted = {}; S.pot = { '2.1..0': 1 }; giveTo(id, '2.1..0'); run('p ' + id); Object.keys(TALK[id].gift.sp || {}).forEach(sk => { for (let r = 0; r < 2; r++) { S.gifted = {}; let k; if (sk !== 'mix' && sk !== 'burnt' && sk[0] === 'c') { k = sk[1] + '.1.' + sk.slice(1) + '.1'; S.pot = { [k]: 1 }; } else if (sk !== 'mix' && sk[0] === 'm') { k = sk[1] + '.1..0'; S.pot = { [k]: 1 }; } else { const dk = sk === 'burnt' || sk === 'mix' ? sk : (DISHES.find(d => d.n === sk.slice(2)) || {}).k; if (!dk) { errs.push(['없는 요리', id, sk]); return; } k = 'd:' + dk; S.dish = { [dk]: 1 }; } S.day = 200 + r; giveTo(id, k); const v = TALK[id].gift.sp[sk], want = v.first ? (r ? v.again : v.first) : v; if (!want.includes(talkS && talkS.line)) errs.push(['sp', id, sk, talkS && talkS.line]); else sps++; run('sp ' + id); } }); S.extra = {}; S.art = { ring: 1 }; giveArt(id, 'ring'); run('ring ' + id); S.extra = {}; S.art = { pin: 1 }; giveArt(id, 'pin'); run('art ' + id); }
   for (const id of Object.keys(KEEP)) for (let d = 91; d < 120; d++) { S.day = d; S.scene = KEEP[id].home[0]; meetKeep(id); run('keep ' + id); if (win) win = null; }
   // 조건 검사: 대사에 적힌 장면·사람이 실제로 있는지
   Object.keys(TALK).forEach(id => ['hi', 'end', 'day'].forEach(key => (TALK[id][key] || []).forEach(L => cnd(L).split(' ').filter(Boolean).forEach(k => {
     if (k[0] === '@' && !(PEOPLE[id].fix === k.slice(1) || (PEOPLE[id].at || []).some(a => a[0] === k.slice(1)))) errs.push(['장면 안 섬', id, k]);
     if (k[0] === '+' && !PEOPLE[k.slice(1)]) errs.push(['없는 사람', id, k]);
-    if (!/^(a[12]|b[01]|@\\w+|\\+\\w+|#(best|ring|hate|cure|hunt|req|zap))$/.test(k)) errs.push(['모르는 조건', id, k]); }))));
-  let total = 0; Object.keys(TALK).forEach(id => { const T = TALK[id]; total += ['first', 'hi', 'end', 'day', 'req', 'thx', 'call', 'won', 'lost', 'enc', 'hand'].reduce((a, k) => a + (T[k] || []).length, 0) + (T.ask || []).length + Object.values(T.gift).reduce((a, v) => a + v.length, 0); });
-  console.log(JSON.stringify({ n: errs.length, errs: errs.slice(0, 25), asks, sts, cures, said: seenLines.size, total }, null, 1));
+    if (!/^(a[12]|b[01]|@\\w+|\\+\\w+|#(best|ring|hate|cure|hunt|req|zap|charm)|\\$(rank[1-5]|fail|res|chip))$/.test(k)) errs.push(['모르는 조건', id, k]); }))));
+  let total = 0; Object.keys(TALK).forEach(id => { const T = TALK[id]; total += ['first', 'hi', 'end', 'day', 'req', 'thx', 'call', 'won', 'lost', 'enc', 'hand'].reduce((a, k) => a + (T[k] || []).length, 0) + (T.ask || []).length + Object.values(T.gift).reduce((a, v) => a + (Array.isArray(v) ? v.length : Object.values(v).reduce((b, w) => b + (w.first ? w.first.length + w.again.length : w.length), 0)), 0); });
+  console.log(JSON.stringify({ n: errs.length, errs: errs.slice(0, 25), asks, sts, cures, sps, said: seenLines.size, total }, null, 1));
 })();`;
 try { new Function(src + test)(); } catch (e) { console.log('EXC', e.stack.split('\n').slice(0, 6).join('\n')); }
