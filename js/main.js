@@ -1437,7 +1437,12 @@ const FILES = ['tiles/grass', 'tiles/path', 'tiles/wood', 'tiles/wall', 'tiles/s
   'objects/house/window', 'objects/room/door', 'objects/room/bookshelf', 'objects/room/potion-shelf', 'objects/room/drawer', 'objects/room/workbench', 'objects/room/cauldron', 'objects/room/bed',
   'objects/farm/tree', 'objects/farm/bush', 'objects/farm/crate', 'objects/farm/fence-gate', 'objects/farm/fence-h', 'objects/farm/well', 'objects/farm/scarecrow', 'objects/farm/watering-can',
   ...[...new Set(Object.values(ITEMS).filter(i => i.crop).flatMap(i => ['objects/crops/' + i.crop + '-1', 'objects/crops/' + i.crop + '-2', 'objects/crops/seed-' + i.sd, 'objects/crops/sprout-' + i.sp]))]];
+// 창이 뜨기 전부터 대고 있던 손가락을 뗄 때 생기는 누름은 버린다(아래 키를 누른 채 지도가 뜨면 손을 떼는 순간 그 자리의 단추가 눌리던 것)
+const downWin = {}; let swallowT = 0;
+document.addEventListener('pointerdown', e => { downWin[e.pointerId] = win; }, true);
+['pointerup', 'pointercancel'].forEach(n => document.addEventListener(n, e => { const w = downWin[e.pointerId]; delete downWin[e.pointerId]; if (w !== undefined && win && w !== win) swallowT = performance.now() + 400; }, true));
 document.addEventListener('click', e => {
+  if (performance.now() < swallowT) { swallowT = 0; e.preventDefault(); return; }
   const b = e.target.closest('[data-a],[data-k]'); if (!b || b.disabled) return;
   if (b.dataset.k) press(b.dataset.k); else { if (!/^(put|brew|buy|settle|promo|cook|fput|fbuy|abuy|wbuy|wsell|slotpull|chipx|pzbuy|bja|wheelspin|bgdeal|bgpick|train|gather|mga|mgd|mgc)$/.test(b.dataset.a)) SND.tap(); A[b.dataset.a](b.dataset.x); }
 });
