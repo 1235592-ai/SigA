@@ -926,7 +926,7 @@ ${dry && !S.up.water ? `<div class="line" style="color:#ff8f80"><span>물 안 �
     }
     const st = huntStage(h, huntCp()), word = st < 0 ? '미달' : HUNT.word[st], wc = ['#ff6a5a', '#ffb347', '#ffe14a', '#7dff9a'][st + 1];
     const slot = i => { const k = huntS.pot[i], p = k && pp(k); return `<div class="row"><div class="g">${o.sit[i][0]}<small>${k ? pname(p) + ctext(p) : '준비한 것 없음'}</small></div><button class="btn" data-a="huntpick" data-x="${i}">${k ? '바꾼다' : '포션'}</button></div>`; };
-    open('hunt', T + `<div class="box" style="text-align:center;background:#060a12">${K}<div style="display:flex;justify-content:center;padding:6px 0;filter:drop-shadow(0 0 5px ${col}) drop-shadow(0 0 1px ${col})">${ic('mob/' + o.mob, '#0b0f18', 132)}</div><div style="font-size:15px;letter-spacing:3px;color:${wc}">${word}</div></div>
+    open('hunt', T + `<div class="box" style="text-align:center;background:#060a12">${K}<div style="display:flex;justify-content:center;padding:6px 0;filter:drop-shadow(0 0 5px ${col}) drop-shadow(0 0 1px ${col})">${ic('mob/' + o.mob, '#0b0f18', 132)}</div><div style="font-size:15px;letter-spacing:3px;color:${wc}">${word}</div><div class="num" style="font-size:12px;color:${st < 0 ? '#ff6a5a' : '#8ba3c7'};padding-top:3px">전투력 ${r1(huntCp())} / ${h.cp}</div></div>
 <div class="mrows" style="margin-top:0">${slot(0)}${slot(1)}<div class="row"><div class="g">동행<small>${huntS.comp ? nameOf(huntS.comp) : '없음'}</small></div><button class="btn" data-a="huntpick" data-x="c">연락하기</button></div></div>
 ${st < 0 ? '<div class="sub" style="padding:8px 0;text-align:center">지원할 수 없다.</div>' : `<button class="box gold big" data-a="hunt">${K}들어간다<small class="num">MP ${h.mp} · ${Math.round(effNow(h.mp) * 100)}%</small></button>`}`, true);
   },
@@ -938,7 +938,7 @@ ${st < 0 ? '<div class="sub" style="padding:8px 0;text-align:center">지원할 �
     else if (n.t === 'r') { const c = trainCost();
       h = riftOpen(sel) ? `<div class="row"><div class="g">백색급 균열</div><button class="btn y" data-a="gather" data-x="${sel}">들어간다<br><span class="num" style="font-size:10px">MP ${c} · ${Math.round(effNow(c) * 100)}%</span></button></div>`
         : riftsToday().includes(+sel) ? '<div class="sub" style="padding:8px 0">균열이 닫혔다.</div>' : '';
-      if (huntOpen(sel)) { const hc = huntsToday()[sel].col; h += `<div class="row"><div class="g" style="color:${RIFTC[hc]}">${hc}색급 균열</div><button class="btn y" data-a="huntsee" data-x="${sel}">살핀다</button></div>`; }
+      if (huntOpen(sel)) { const hc = huntsToday()[sel].col; h += `<div class="row"><div class="g" style="color:${RIFTC[hc]}">${hc}색급 균열<small class="num" style="color:${S.cp < HUNT[hc].cp ? '#ff6a5a' : '#8ba3c7'}">전투력 ${r1(S.cp)} / ${HUNT[hc].cp}</small></div><button class="btn y" data-a="huntsee" data-x="${sel}">살핀다</button></div>`; }
       if (encOpen(sel)) h += '<div class="row"><div class="g">누군가 있다</div><button class="btn y" data-a="encounter" data-x="' + sel + '">가 본다</button></div>';
       if (!h) h = '<div class="sub" style="padding:8px 0">조용하다.</div>'; }
     else {
