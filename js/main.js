@@ -11,7 +11,7 @@ let S, IMG = {}, CR = {}, SVG = {}, IC = {}, win = null, held = null, anim = nul
 // ---------- 상태
 function fresh() {
   return {
-    v: 1, day: 1, gold: 60, mp: 30, max: 30, cp: 0, sk: 0, over: 0, inv: { wflower: 2, vine: 2 }, seed: { wflower: 3, vine: 3 }, mute: 0, pot: {},
+    v: 1, rs: 1 + Math.floor(Math.random() * 1e6), day: 1, gold: 60, mp: 30, max: 30, cp: 0, sk: 0, over: 0, inv: { wflower: 2, vine: 2 }, seed: { wflower: 3, vine: 3 }, mute: 0, pot: {},
     plots: Array.from({ length: 40 }, () => ({ id: null, st: 0, wet: false, lv: 0, mul: 0 })),
     food: {}, dish: {}, cook: {}, junk: {}, chip: 0, pzbuy: {}, bj: null, bg: null, aff: {}, met: {}, gifted: {}, extra: {}, tried: {}, best: {}, art: {}, artbuy: {}, flag: {}, up: {}, known: {}, seen: {}, tol: { max: 0, cp: 0, sk: 0 }, drank: {}, boost: 0, list: [], req: [], dem: [1, 1, 1, 1, 1, 1],
     scene: 'room', px: 5, py: 8, dir: 0
@@ -42,7 +42,7 @@ const hungry = p => { const n = p.id && GROWNEED[ITEMS[p.id].k]; return n && p.l
 const yieldOf = p => { const k = ITEMS[p.id].k; return (k === 'g' ? 1 : k === 'd' ? 1 + (p.lv >> 1) : YIELD + KIND[k].y + p.lv) * (1 + p.mul); };
 const seedG = id => KIND[ITEMS[id].k].seed;
 function load() {
-  try { const t = localStorage.getItem(keyOf(saveN)); if (t) { S = Object.assign(fresh(), JSON.parse(t)); fixPlots(); fixOpen(); return; } } catch (e) { }
+  try { const t = localStorage.getItem(keyOf(saveN)); if (t) { const o = JSON.parse(t); S = Object.assign(fresh(), o); if (o.rs === undefined) S.rs = 0; fixPlots(); fixOpen(); return; } } catch (e) { }
   S = fresh(); newDay();
 }
 function newDay() {
@@ -191,7 +191,7 @@ function pickAsk(id) {
 // 상태: 드물게 하루 하나가 뜬다(날짜로 정해진다). perm 은 늘 떠 있다. 보이는지는 마력량에 달렸다
 function stateNow(id) {
   const T = TALK[id]; if (!T || !T.st) return null; const ks = Object.keys(T.st).filter(k => !T.st[k].perm); if (!ks.length) return null;
-  const R = rng(S.day * 53 + Object.keys(TALK).indexOf(id) * 7 + 11); return R() < STATE.p ? ks[Math.floor(R() * ks.length)] : null;
+  const R = rng(sd() + S.day * 53 + Object.keys(TALK).indexOf(id) * 7 + 11); return R() < STATE.p ? ks[Math.floor(R() * ks.length)] : null;
 }
 const stSees = (id, k) => { const s = TALK[id].st[k], g = STATG[STAT[id][0]]; return S.max >= (s.need !== undefined ? s.need : isFinite(g) ? g * STATE.half : 0); };
 const stSeen = id => S.stsee && S.stsee.d === S.day && S.stsee.id[id], stSaid = id => S.stsaid && S.stsaid.d === S.day && S.stsaid.id[id];
@@ -447,7 +447,7 @@ function grow(key, label, ct) {
   return `${label} +${g}` + (S.tol[key] > 1 ? ' (몰아 마셔서 덜 올랐다)' : '');
 }
 // ---------- 백색급 채집: 구역 지도에서 고른다. 하루에 뜨는 구역은 날짜로 정해진다
-function riftsToday() { const R = rng(S.day * 13 + 5), z = Object.keys(WHITE).map(Number), n = 2 + (R() < .5 ? 1 : 0), out = []; for (let i = 0; i < n; i++) out.push(z.splice(Math.floor(R() * z.length), 1)[0]); return out; }
+function riftsToday() { const R = rng(sd() + S.day * 13 + 5), z = Object.keys(WHITE).map(Number), n = 2 + (R() < .5 ? 1 : 0), out = []; for (let i = 0; i < n; i++) out.push(z.splice(Math.floor(R() * z.length), 1)[0]); return out; }
 const riftOpen = z => riftsToday().includes(+z) && !(S.gone && S.gone.d === S.day && S.gone.z[z]);
 function gather(z) {
   if (!riftOpen(z)) return;
@@ -464,7 +464,7 @@ function gather(z) {
 }
 // ---------- 토벌: 색 균열. 들어가기 전에 사정 둘(균열 하나, 팀 하나)을 읽고 약과 동행을 고른다. 결과는 성공 아니면 실패
 function huntsToday() {
-  const R = rng(S.day * 19 + 3), wr = riftsToday(), z = Object.keys(WHITE).map(Number).filter(k => !wr.includes(k)), n = 1 + (R() < .5 ? 1 : 0), out = {};
+  const R = rng(sd() + S.day * 19 + 3), wr = riftsToday(), z = Object.keys(WHITE).map(Number).filter(k => !wr.includes(k)), n = 1 + (R() < .5 ? 1 : 0), out = {};
   const cp = S.hcp === undefined ? S.cp : S.hcp, under = c => cp < HUNT[c].cp, own = Math.max(0, HUNT.colors.map(c => cp >= HUNT[c].cp * HUNT.step[0]).lastIndexOf(true));   // 제 전투력에 맞는 색: 권장 단계가 되는 가장 높은 색
   for (let i = 0; i < n && z.length; i++) {
     const zz = z.splice(Math.floor(R() * z.length), 1)[0];
@@ -515,7 +515,7 @@ ${won ? `<div class="sub">가져온 것</div>${got.map(g => `<div class="row">${
 }
 // ---------- 마주치기: 장면 없는 구역에 사람 표식이 뜬다. 가면 그날 어디에도 안 나온 메인·서브 하나를 만난다(마력 안 듦). 누가 어디에 뜨는지는 날짜로 정해진다
 function encToday() {
-  const R = rng(S.day * 17 + 9), t = week(Math.floor((S.day - 1) / 7))[(S.day - 1) % 7], z = Object.keys(WHITE).map(Number), out = {};
+  const R = rng(sd() + S.day * 17 + 9), t = week(Math.floor((S.day - 1) / 7))[(S.day - 1) % 7], z = Object.keys(WHITE).map(Number), out = {};
   let free = Object.keys(PEOPLE).filter(id => !PEOPLE[id].fix && !t[id]);
   if (t.geiz) free = free.filter(id => id !== 'theo'); if (t.theo) free = free.filter(id => id !== 'geiz');   // 가이츠와 테오도르는 같은 날 나오지 않는다
   const n = 1 + (R() < .4 ? 1 : 0);
@@ -954,7 +954,7 @@ ${st < 0 ? '<div class="sub" style="padding:8px 0;text-align:center">지원할 �
 // 전당포: 사 주는 값, 그날 걸리는 물건(날짜로 정해진다)
 const pawnVal = (k, id) => k === 'art' ? Math.round(ARTS[id].g * PAWN.art) : k === 'food' ? Math.max(1, Math.round(FOODG[id] * PAWN.buy)) : ITEMS[id].g ? Math.round(ITEMS[id].g * PAWN.buy) : PAWN.rf[ITEMS[id].rf] || 0;
 function pawnToday() {
-  const R = rng(S.day * 19 + 2), I = Object.keys(ITEMS), pool = I.filter(id => ITEMS[id].k === 'd').map(id => ['seed', id, PAWN.seed])
+  const R = rng(sd() + S.day * 19 + 2), I = Object.keys(ITEMS), pool = I.filter(id => ITEMS[id].k === 'd').map(id => ['seed', id, PAWN.seed])
     .concat(I.filter(id => ITEMS[id].rift).map(id => ['inv', id, Math.round(ITEMS[id].g * PAWN.sale)]), I.filter(id => ITEMS[id].rf === 'w').map(id => ['inv', id, PAWN.w]), I.filter(id => ITEMS[id].rf === 't').map(id => ['inv', id, PAWN.t]),
       ['pin', 'pendant', 'brooch'].map(a => ['art', a, Math.round(ARTS[a].g * PAWN.sale)]));
   const out = []; for (let i = 0; i < PAWN.n; i++) out.push(pool.splice(Math.floor(R() * pool.length), 1)[0]); return out;
@@ -1074,7 +1074,7 @@ function promo() {
 // ---------- 가게 셈
 const wprice = p => Math.round(BASE[p.t] * (p.m === 1 ? 1.4 : 1) * WITCH.sell);
 // 부산물 좌판에 오늘 나온 것: 날짜로 정해져서 다시 열어도 같다
-function riftToday() { const R = rng(S.day * 7 + 3), ids = Object.keys(ITEMS).filter(id => ITEMS[id].rift), a = ids.splice(Math.floor(R() * ids.length), 1); if (R() < .5) a.push(ids[Math.floor(R() * ids.length)]); return a; }
+function riftToday() { const R = rng(sd() + S.day * 7 + 3), ids = Object.keys(ITEMS).filter(id => ITEMS[id].rift), a = ids.splice(Math.floor(R() * ids.length), 1); if (R() < .5) a.push(ids[Math.floor(R() * ids.length)]); return a; }
 const reshop = () => ({ farmshop: W.farmshop, rift: W.rift, vulcan: W.vulcan }[win] || (() => W.witch('m')))();
 
 // ---------- 마켓 셈
@@ -1162,7 +1162,7 @@ const A = {
   wbuy(x) { const [m, t] = x.split(',').map(Number), p = { m, t, c: null, ct: 0 }, g = wprice(p); if (S.gold < g) return SND.no(); S.gold -= g; give(S.pot, pk(p), 1); hud(); save(); W.witch('p'); },
   wsell(k) { if (!S.pot[k]) return; S.gold += Math.round(val(pp(k)) * WITCH.buy); give(S.pot, k, -1); hud(); save(); W.witch('s'); },
   exp() { const t = $('#code'); t.value = btoa(unescape(encodeURIComponent(JSON.stringify(S)))); t.select(); say('코드를 만들었다. 복사해 둔다.'); },
-  imp() { try { S = Object.assign(fresh(), JSON.parse(decodeURIComponent(escape(atob($('#code').value.trim()))))); fixPlots(); fixOpen(); save(); close(); say('불러왔다.'); } catch (e) { say('코드가 맞지 않다.'); } },
+  imp() { try { const o = JSON.parse(decodeURIComponent(escape(atob($('#code').value.trim())))); S = Object.assign(fresh(), o); if (o.rs === undefined) S.rs = 0; fixPlots(); fixOpen(); save(); close(); say('불러왔다.'); } catch (e) { say('코드가 맞지 않다.'); } },
   slotgo(n) { n = +n; if (n === saveN) return; save(); saveN = n; try { localStorage.setItem('siga-slot', n); } catch (e) { } const had = !!peek(n); load(); if (!had) save();
     C.s = []; C.f = []; sel = null; anim = null; talkS = null; gas = null; huntS = null; lastGold = S.gold; hud(); close(); say(had ? n + '번 저장을 불러왔다.' : n + '번에서 새로 시작한다.'); },
   aid() { if (S.flag.aid || S.gold > AID.under) return SND.no(); S.flag.aid = 1; S.gold += AID.g; sfx('coins'); lastGold = S.gold; hud(); save(); W.desk(); },

@@ -27,11 +27,13 @@ const SPOTS = {
 };
 // 주 번호로 씨앗을 정해 뽑는다. 같은 주는 몇 번을 불러도 같은 결과
 function rng(seed) { let a = (seed * 2654435761 + 97) >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+// 판마다 다른 씨앗(S.rs, 새 판을 시작할 때 뽑아 저장한다). 날짜로 뽑는 것 전부에 섞는다. 이것이 생기기 전에 하던 판은 0
+const sd = () => (typeof S !== 'undefined' && S && S.rs) || 0;
 const WEEK = {};
 // 뽑는 차례: 지정 칸 → 가이츠 → 테오도르(가이츠가 없는 날에서) → 이틀짜리 칸 → 나머지. 한 장면에 하루 세 명까지(엔저 빼고)
 function week(w) {
-  if (WEEK[w]) return WEEK[w];
-  const R = rng(w + 1), day = Array.from({ length: 7 }, () => ({})), cnt = (d, sc) => Object.values(day[d]).filter(s => s === sc).length;
+  const wk = sd() + ':' + w; if (WEEK[wk]) return WEEK[wk];
+  const R = rng(w + 1 + sd()), day = Array.from({ length: 7 }, () => ({})), cnt = (d, sc) => Object.values(day[d]).filter(s => s === sc).length;
   Object.keys(PEOPLE).forEach(id => (PEOPLE[id].at || []).forEach(([sc, fx]) => fx.forEach(d => day[d][id] = sc)));
   const draw = (id, sc, ban) => {
     let c = [0, 1, 2, 3, 4, 5, 6].filter(d => !day[d][id] && !(ban && day[d][ban])), ok = c.filter(d => cnt(d, sc) < 3);
@@ -43,7 +45,7 @@ function week(w) {
   run('geiz'); run('theo', 'geiz');
   const rest = Object.keys(PEOPLE).filter(id => PEOPLE[id].at && id !== 'geiz' && id !== 'theo');
   rest.forEach(id => run(id, null, true)); rest.forEach(id => run(id, null, false));
-  return WEEK[w] = day;
+  return WEEK[wk] = day;
 }
 // 가게 주인(조연): 주 6일 자기 가게 앞에 서고, 쉬는 날(REST, data.js)에는 그날 자리가 남는 다른 장면에 가 있다. 호감은 없다
 const KEEP = {
@@ -53,11 +55,11 @@ const KEEP = {
 const KROAM = ['plaza', 'lobby', 'park', 'gym', 'market', 'tavern', 'strip', 'casino', 'shops'], KDAY = {};
 // 쉬는 날 가 있는 장면: 날짜로 정해져서 다시 불러도 같다. 그날 손님이 셋 찬 장면과 자기 가게가 있는 장면은 뺀다
 function keepRest(dayN) {
-  if (KDAY[dayN]) return KDAY[dayN];
-  const d = (dayN - 1) % 7, t = week(Math.floor((dayN - 1) / 7))[d], R = rng(dayN * 31 + 7), out = {};
+  const dk = sd() + ':' + dayN; if (KDAY[dk]) return KDAY[dk];
+  const d = (dayN - 1) % 7, t = week(Math.floor((dayN - 1) / 7))[d], R = rng(dayN * 31 + 7 + sd()), out = {};
   let free = KROAM.filter(sc => Object.values(t).filter(v => v === sc).length < 3);
   Object.keys(KEEP).filter(id => REST[id] === d).forEach(id => { const c = free.filter(sc => sc !== KEEP[id].home[0]); if (!c.length) return; out[id] = c[Math.floor(R() * c.length)]; free = free.filter(sc => sc !== out[id]); });
-  return KDAY[dayN] = out;
+  return KDAY[dk] = out;
 }
 // 조연: 호감이 없다. 역할이 있는 사람(d 없음)은 매일 그 자리에 서고, 나머지는 일주일에 하루(d: 0 월 ~ 6 일)만 나온다. 같이 다니는 사람(w: 짝)은 같은 날 옆 칸에 선다. 짝이 아니면 세 칸 이상 떨어져 선다.
 // 누가 어디에 무슨 요일에 서는지는 전부 임시다(Claude가 정했다). 자리는 메인·서브 자리(SPOTS)와 겹치지 않게 따로 잡았다. 앞에 그려지는 물건에 안 가리는 칸으로 골랐다(탁자 뒤에 앉은 킹피셔만 발끝이 가린다)
