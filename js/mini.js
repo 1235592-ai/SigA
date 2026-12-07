@@ -6,19 +6,27 @@ let MG = null, mgRaf = 0;
 const mgNow = () => performance.now();
 const mgBtn = t => `<button class="box gold big" data-a="mga">${K}${t}</button>`;
 function mgStart(k, g) {
-  const e = spend(trainCost()); hud(); save(); $('#toast').style.display = 'none';
+  const e = spend(trainCost()); hud(); save(); $('#toast').style.display = 'none'; MGSND.forEach(n => sfxLoad(n).catch(() => { }));
   MG = { k, g, e, t0: mgNow(), done: 0 }; Object.assign(MG, MGAME[g].init());
   open('mg', `${ttl(MINI[g].n)}<div class="mgbox"${MGAME[g].nocv ? ' style="display:none"' : ''}><canvas id="mgc" width="192" height="128"></canvas></div><div id="mgui">${MGAME[g].ui ? MGAME[g].ui() : ''}</div>`, true);
-  if (MGAME[g].bind) MGAME[g].bind();
+  if (MGAME[g].bind) MGAME[g].bind(); if (MGAME[g].start) MGAME[g].start();
   cancelAnimationFrame(mgRaf); mgLoop();
 }
-function mgLoop() { if (win !== 'mg' || !MG || MG.done) return; MGAME[MG.g].tick(mgNow()); if (!MG.done) mgRaf = requestAnimationFrame(mgLoop); }
+function mgLoop() { if (win !== 'mg' || !MG || MG.done) return mgHum(0); MGAME[MG.g].tick(mgNow()); if (!MG.done) mgRaf = requestAnimationFrame(mgLoop); }
 // gr: 1 잘함 / .5 어중간 / 0 망침
 function mgEnd(gr) {
   if (!MG || MG.done) return; MG.done = 1; const { k, g } = MG, T = TRAIN[k];
   const gain = r1(T.gain * MG.e * gr * (1 + TRAIN.zeal[zealNow()])); S[T.stat] = r1(S[T.stat] + gain); hud(); save();
-  if (gr === 1) { beep(660, .08, 'square', 0, .14); beep(990, .14, 'square', .09, .14); } else if (gr) beep(520, .14, 'triangle', 0, .2); else SND.no();
+  mgHum(0); sfx(gr === 1 ? 'cook-ok' : gr ? 'result' : 'bg-lose', .2, gr === 1 ? .8 : .7);   // 마지막 타격음과 안 겹치게 조금 늦춘다
   setTimeout(() => { if (win !== 'mg') return; W.train(k, g); const e = $('#toast'); e.innerHTML = gain ? `${T.label} +${gain}` : '얻은 것이 없다.'; e.style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => e.style.display = 'none', 2600); }, 650);
+}
+// 소리: 받아 온 CC0 효과음(assets/snd/mg-*.mp3). 수정구의 웅웅거림만 이어 돌린다
+const MGSND = ['mg-punch', 'mg-wood', 'mg-thunk', 'mg-miss', 'mg-bell0', 'mg-bell1', 'mg-bell2', 'mg-bell3', 'mg-bell4', 'mg-hum', 'card-place', 'bg-mark', 'cook-ok', 'result', 'bg-lose'];
+let mgHumN = null;
+function mgHum(on) {
+  if (!on) { if (mgHumN) { try { mgHumN.stop(); } catch (e) { } mgHumN = null; } return; }
+  if (S.mute || mgHumN) return; const my = MG;
+  sfxLoad('mg-hum').then(b => { if (MG !== my || MG.done || win !== 'mg' || mgHumN) return; const o = AC.createBufferSource(), g = AC.createGain(); o.buffer = b; o.loop = true; g.gain.value = .3; o.connect(g); g.connect(AC.destination); o.start(); mgHumN = o; }).catch(() => { });
 }
 const mgGrade = (v, m) => v >= m.good ? 1 : v >= m.ok ? .5 : 0;
 function mgPress(k) { if (MG && !MG.done && k === 'a' && MGAME[MG.g].a) MGAME[MG.g].a(mgNow()); }
@@ -49,7 +57,7 @@ const MGAME = {
       if (MG.hold) return; const m = MINI.bag, p = this.pos(now), d = Math.abs(p);
       MG.px = p; MG.r.push(d <= m.hit ? 1 : d <= m.near ? .5 : 0); this.next(now, d <= m.near);
     },
-    next(now, ok) { MG.hold = now + 320; ok ? beep(110, .1, 'square', 0, .18) : beep(200, .06, 'sawtooth', 0, .05); if (ok) fxOn('.mgbox', 'fx-bump'); },
+    next(now, ok) { MG.hold = now + 320; ok ? sfx('mg-punch') : sfx('mg-miss', 0, .6); if (ok) fxOn('.mgbox', 'fx-bump'); },
     tick(now) {
       const m = MINI.bag;
       if (MG.hold && now >= MG.hold) { MG.hold = 0; if (MG.r.length >= m.cnt) return mgEnd(mgGrade(MG.r.reduce((a, b) => a + b, 0), m)); MG.per *= m.fast; MG.ts = now; }
@@ -65,7 +73,7 @@ const MGAME = {
   dummy: {
     init: () => ({ q: Array.from({ length: MINI.dummy.cnt }, () => ri(4)), i: 0, hit: 0, r: [], ts: mgNow() + 400, fl: null }),
     ui: () => `<div class="mgpad"><button data-a="mgd" data-x="3" style="grid-area:u" aria-label="위">▲</button><button data-a="mgd" data-x="1" style="grid-area:l" aria-label="왼쪽">◀</button><button data-a="mgd" data-x="2" style="grid-area:r" aria-label="오른쪽">▶</button><button data-a="mgd" data-x="0" style="grid-area:d" aria-label="아래">▼</button></div>`,
-    judge(ok, now) { MG.r.push(ok ? 1 : 0); if (ok) { MG.hit++; beep(110, .08, 'square', 0, .16); fxOn('.mgbox', 'fx-bump'); } else beep(200, .06, 'sawtooth', 0, .05); MG.fl = [ok, MG.q[MG.i]]; MG.i++; MG.ts = now + MINI.dummy.gap; },
+    judge(ok, now) { MG.r.push(ok ? 1 : 0); if (ok) { MG.hit++; sfx('mg-wood'); fxOn('.mgbox', 'fx-bump'); } else sfx('mg-miss', 0, .6); MG.fl = [ok, MG.q[MG.i]]; MG.i++; MG.ts = now + MINI.dummy.gap; },
     dir(d, now) { if (now < MG.ts || MG.i >= MG.q.length) return; this.judge(d === MG.q[MG.i], now); },
     tick(now) {
       const m = MINI.dummy;
@@ -85,7 +93,7 @@ const MGAME = {
     pos(now) { if (MG.hold) return MG.at; const t = (now - MG.ts) * MG.sp, m = MINI.target; return [72 * Math.sin((t + MG.ph) / m.px * 2 * Math.PI), 40 * Math.sin((t + MG.ph) / m.py * 2 * Math.PI)]; },
     shot(now, miss) {
       const m = MINI.target, p = this.pos(now), d = Math.hypot(p[0], p[1]), v = miss ? 0 : d <= m.hit ? 1 : d <= m.near ? .5 : 0;
-      MG.at = p; MG.r.push(v); MG.hold = now + 380; v ? beep(v === 1 ? 880 : 620, .08, 'triangle', 0, .25) : beep(200, .06, 'sawtooth', 0, .05);
+      MG.at = p; MG.r.push(v); MG.hold = now + 380; v ? sfx('mg-thunk', 0, v === 1 ? 1 : .55) : sfx('mg-miss', 0, .6);
     },
     a(now) { if (!MG.hold) this.shot(now); },
     tick(now) {
@@ -101,14 +109,14 @@ const MGAME = {
   },
   // 수정 받침: 수정이 켜지는 차례를 보고 그대로 누른다. 틀리면 거기서 끝난다
   seq: {
-    col: ['#6fb0ff', '#86ead6', '#eaa4f0', '#ffd978', '#ff8f80'], tone: [392, 440, 523, 587, 659],
+    col: ['#6fb0ff', '#86ead6', '#eaa4f0', '#ffd978', '#ff8f80'],
     at: i => { const a = (-90 + 72 * i) * Math.PI / 180; return [96 + 64 * Math.cos(a), 66 + 30 * Math.sin(a)]; },
     init() { const m = MINI.seq, L = m.len + m.grow.filter(v => S.max >= v).length, q = []; while (q.length < L) { const v = ri(5); if (v !== q[q.length - 1]) q.push(v); } return { q, i: 0, ts: mgNow() + 500, lit: [-1, 0], t1: 0 }; },
     bind() { $('#mgc').addEventListener('pointerdown', e => { const r = e.currentTarget.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * 192, py = (e.clientY - r.top) / r.height * 128; let b = -1, bd = 24; for (let i = 0; i < 5; i++) { const [ax, ay] = this.at(i), d = Math.hypot(px - ax, py - (ay - 10)); if (d < bd) { bd = d; b = i; } } if (b >= 0) this.pick(b, mgNow()); e.preventDefault(); }); },
     pick(j, now) {
       if (j > 4 || !MG.t1 || MG.done) return; MG.lit = [j, now + 200];
-      if (j === MG.q[MG.i]) { beep(this.tone[j], .12, 'sine', 0, .16); if (++MG.i >= MG.q.length) { this.draw(now); mgEnd(1); } }
-      else { this.draw(now); mgEnd(mgGrade(MG.i / MG.q.length, MINI.seq)); }
+      if (j === MG.q[MG.i]) { sfx('mg-bell' + j, 0, .8); if (++MG.i >= MG.q.length) { this.draw(now); mgEnd(1); } }
+      else { sfx('mg-miss', 0, .6); this.draw(now); mgEnd(mgGrade(MG.i / MG.q.length, MINI.seq)); }
     },
     draw(now, show) {
       const x = mgX(); if (!x) return; x.fillStyle = '#0b1220'; x.fillRect(0, 0, 192, 128);
@@ -128,7 +136,7 @@ const MGAME = {
         if (t < 0) return this.draw(now);
         const k = Math.floor(t / (m.on + m.off));
         if (k >= n) { MG.t1 = now; return this.draw(now); }
-        const on = t - k * (m.on + m.off) < m.on; if (on && MG.beep !== k) { MG.beep = k; beep(this.tone[MG.q[k]], .14, 'sine', 0, .14); }
+        const on = t - k * (m.on + m.off) < m.on; if (on && MG.beep !== k) { MG.beep = k; sfx('mg-bell' + MG.q[k], 0, .8); }
         return this.draw(now, on ? MG.q[k] : -1);
       }
       if (now - MG.t1 > this.lim()) return mgEnd(mgGrade(MG.i / n, m));
@@ -143,10 +151,10 @@ const MGAME = {
     cards(all) { return MG.c.map((d, i) => { const f = all || MG.ok[i] || MG.up.includes(i); return `<button data-a="mgc" data-x="${i}" class="${f ? 'f' : ''}${MG.ok[i] ? ' m' : ''}">${f ? dvec(d, 30) : ''}</button>`; }).join(''); },
     redraw() { const e = $('#mgcards'); if (e) e.innerHTML = this.cards(false); },
     pick(i, now) {
-      if (!MG.t1 || MG.lock || MG.ok[i] || MG.up.includes(i) || i >= MG.c.length) return; MG.up.push(i); beep(520, .05, 'triangle', 0, .15);
+      if (!MG.t1 || MG.lock || MG.ok[i] || MG.up.includes(i) || i >= MG.c.length) return; MG.up.push(i); sfx('card-place', 0, .6);
       if (MG.up.length === 2) {
         const [a, b] = MG.up;
-        if (MG.c[a] === MG.c[b]) { MG.ok[a] = MG.ok[b] = 1; MG.up = []; beep(784, .1, 'sine', .05, .16); if (Object.keys(MG.ok).length === MG.c.length) { this.redraw(); const m = MINI.pair; return mgEnd(MG.miss <= m.good ? 1 : MG.miss <= m.ok ? .5 : 0); } }
+        if (MG.c[a] === MG.c[b]) { MG.ok[a] = MG.ok[b] = 1; MG.up = []; sfx('bg-mark', .08); if (Object.keys(MG.ok).length === MG.c.length) { this.redraw(); const m = MINI.pair; return mgEnd(MG.miss <= m.good ? 1 : MG.miss <= m.ok ? .5 : 0); } }
         else { MG.miss++; MG.lock = now + 380; }
       }
       this.redraw();
@@ -162,6 +170,7 @@ const MGAME = {
   // 수정구: 저절로 밀리는 마력을 가운데에 붙들어 둔다
   hold: {
     init: () => ({ x: 0, v: 0, f: 0, fn: 0, in: 0, n: 0, last: mgNow(), d: 0 }),
+    start() { mgHum(1); },
     ui: () => `<div class="mghold"><button id="mgl" aria-label="왼쪽">◀</button><button id="mgr" aria-label="오른쪽">▶</button></div>`,
     bind() { [['#mgl', 1], ['#mgr', 2]].forEach(([s, d]) => { const b = $(s); b.addEventListener('pointerdown', e => { MG.d = d; try { b.setPointerCapture(e.pointerId); } catch (_) { } e.preventDefault(); }); ['pointerup', 'pointercancel'].forEach(n => b.addEventListener(n, () => { if (MG && MG.d === d) MG.d = 0; })); b.addEventListener('contextmenu', e => e.preventDefault()); }); },
     tick(now) {
