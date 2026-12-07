@@ -21,6 +21,7 @@ const nplot = () => S.up.p40 ? 40 : S.up.p12 ? 30 : S.up.p8 ? 20 : 10;
 const nslot = () => S.up.s4 ? 4 : S.up.s3 ? 3 : 2;
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } }
 // 예전 저장은 밭이 12칸이다. 모자란 칸을 채운다
+function fixOpen() { if (S.open) return; S.open = {}; Object.keys(PEOPLE).forEach(id => { if (S.met[id] !== undefined) { S.open[id] = { name: 1 }; (TALK[id].fo || '').split(' ').filter(Boolean).forEach(c => S.open[id][c] = 1); } }); }   // 예전 저장: 이미 만난 사람은 이름과 첫 만남에 듣는 칸을 연다
 function fixPlots() {
   while (S.plots.length < 40) S.plots.push({ id: null, st: 0, wet: false, lv: 0, mul: 0 });
   // 예전 이름을 새 이름으로. 없어진 재료는 버린다
@@ -37,7 +38,7 @@ const hungry = p => { const n = p.id && GROWNEED[ITEMS[p.id].k]; return n && p.l
 const yieldOf = p => { const k = ITEMS[p.id].k; return (k === 'g' ? 1 : k === 'd' ? 1 + (p.lv >> 1) : YIELD + KIND[k].y + p.lv) * (1 + p.mul); };
 const seedG = id => KIND[ITEMS[id].k].seed;
 function load() {
-  try { const t = localStorage.getItem(KEY); if (t) { S = Object.assign(fresh(), JSON.parse(t)); fixPlots(); return; } } catch (e) { }
+  try { const t = localStorage.getItem(KEY); if (t) { S = Object.assign(fresh(), JSON.parse(t)); fixPlots(); fixOpen(); return; } } catch (e) { }
   S = fresh(); newDay();
 }
 function newDay() {
@@ -167,15 +168,15 @@ const hereWith = id => PLACES[S.scene] ? whoAt(S.scene, S.day).map(p => p.id).fi
 // 조건: a1·a2 호감 단계 이상, b0·b1 이하, @장면, +같은 장면의 사람, #있었던 일. away 면 장면 밖(마주치기)이라 @·+ 줄은 안 쓴다
 function condOk(id, c, away) {
   if (!c) return true; const t = tierOf(id);
-  return c.split(' ').every(k => k[0] === '@' ? !away && S.scene === k.slice(1) : k[0] === '+' ? !away && hereWith(id).includes(k.slice(1)) : k[0] === '#' ? flagOn(id, k.slice(1)) : k[0] === '$' ? nowIs(k.slice(1)) : k[0] === 'a' ? t >= +k[1] : k[0] === 'b' ? t <= +k[1] : true);
+  return c.split(' ').every(k => k[0] === '@' ? !away && S.scene === k.slice(1) : k[0] === '+' ? !away && hereWith(id).includes(k.slice(1)) : k[0] === '#' ? flagOn(id, k.slice(1)) : k[0] === '$' ? nowIs(k.slice(1)) && !(k === '$fail' && S.failc === id) : k[0] === 'a' ? t >= +k[1] : k[0] === 'b' ? t <= +k[1] : true);
 }
 const lineOf = (id, L, away) => { const c = (L || []).filter(x => condOk(id, cnd(x), away)), top = c.filter(x => /a\d/.test(cnd(x))); return c.length ? txt(pickOf(top.length && Math.random() < .6 ? top : c)) : '…'; };
 // 일상 대사: 한 번 한 말은 다 돌 때까지 다시 안 한다. 지금 여기·옆 사람·있었던 일에 걸린 줄을 먼저 꺼낸다
 function dayLines(id, n) {
-  S.said = S.said || {}; const said = S.said[id] || (S.said[id] = []), all = TALK[id].day.map((L, i) => [i, L]).filter(x => condOk(id, cnd(x[1])));
+  S.said = S.said || {}; S.once = S.once || {}; const said = S.said[id] || (S.said[id] = []), once = S.once[id] || (S.once[id] = []), all = TALK[id].day.map((L, i) => [i, L]).filter(x => condOk(id, cnd(x[1])) && !once.includes(x[0]));   // 승급 소식($rank)은 한 번만 말한다
   let c = all.filter(x => !said.includes(x[0])); if (c.length < n) { said.length = 0; c = all; }
   const out = [];
-  for (let k = 0; k < n && c.length; k++) { const sp = c.filter(x => /[@+#$]|a\d/.test(cnd(x[1]))), j = pickOf(sp.length && Math.random() < .65 ? sp : c); out.push(txt(j[1])); said.push(j[0]); c = c.filter(x => x !== j); }
+  for (let k = 0; k < n && c.length; k++) { const sp = c.filter(x => /[@+#$]|a\d/.test(cnd(x[1]))), j = pickOf(sp.length && Math.random() < .65 ? sp : c); out.push(txt(j[1])); said.push(j[0]); if (/\$rank/.test(cnd(j[1]))) once.push(j[0]); c = c.filter(x => x !== j); }
   return out;
 }
 function pickAsk(id) {
@@ -193,6 +194,13 @@ const stSeen = id => S.stsee && S.stsee.d === S.day && S.stsee.id[id], stSaid = 
 const stHit = (ans, p) => ans.some(a => a[0] === 'm' ? !p.c && p.m === +a[1] : p.c === a);
 // {it} 자리에 물건 이름을 넣고 뒤의 조사를 받침에 맞춘다(나무딱지예요 / 열독침이에요)
 const itLine = (L, n) => L.replace(/\{it\}(이에요|이래요|이래|이야|이다)?/, (m, j) => `<b>${n}</b>` + (!j ? '' : (n.charCodeAt(n.length - 1) - 0xAC00) % 28 ? j : { 이에요: '예요', 이래요: '래요', 이래: '래', 이야: '야', 이다: '다' }[j]));
+// 상태창 칸: 메인·서브는 그 얘기를 들어야 열린다(S.open). 가게 주인과 엑스트라는 마력량이 등급 문턱을 넘으면 전부 열린다
+const openOf = id => { S.open = S.open || {}; return S.open[id] || (S.open[id] = {}); };
+const openUp = (id, cells) => (cells || '').split(' ').filter(Boolean).forEach(c => openOf(id)[c] = 1);
+const shown = id => PEOPLE[id] && !openOf(id).name ? '???' : nameOf(id);
+const cellNeed = (id, c) => c === 'rank' ? STATG[STAT[id][0]] : c === 'abil' ? STATG[STAT[id][0]] * 1.5 : 0;
+// 오늘 꺼낼 수 있는 한 번짜리 말: 아직 안 열린 칸이 있고, 조건과 마력량이 맞는 것
+const infoNow = id => (TALK[id].info || []).filter(L => L[1].split(' ').some(c => !openOf(id)[c]) && condOk(id, L[2]) && L[1].split(' ').every(c => S.max >= cellNeed(id, c)));
 const affSnd = got => got > 0 ? sfx('heart', .2) : beep(185, .22, 'triangle', .2, .12);   // 호감이 올랐는지는 소리로 안다(말과 따로 갈 수 있다)
 // 박다니엘: 처음 만나 경고를 들은 뒤 상태창을 열면 한 번, 마력이 전부 빠지고 창이 닫힌다. 다시 말을 걸면 돌려준다
 function zapCheck(id) {
@@ -209,18 +217,20 @@ function meetKeep(id) {
 // 말 걸기: 하루 첫 대화에 호감이 오르고 인사와 일상을 합쳐 두세 줄을 말한다. 그 뒤로는 종료 대사만 나온다
 function meet(id) {
   if (KEEP[id]) return meetKeep(id);
-  const T = TALK[id], n = PEOPLE[id].n, tf = tfOf(id), ever = S.met[id] !== undefined, first = S.met[id] !== S.day;
+  const T = TALK[id], n = id, tf = tfOf(id), ever = S.met[id] !== undefined, first = S.met[id] !== S.day;
   if (id === 'daniel' && tf.zap && !tf.zapfix) { tf.zapfix = 1; S.mp = Math.max(S.mp, S.zmp || 0); delete S.zmp; hud(); save(); return talk(id, n, T.zap, 1); }
   const cur = stateNow(id), stl = cur && stSeen(id) && !stSaid(id), pm = Object.keys(T.st || {}).find(k => T.st[k].perm && tf['see:' + k] && !tf['said:' + k]);
   const stLine = () => { if (pm) { tf['said:' + pm] = 1; return pickOf(T.st[pm].say); } if (!S.stsaid || S.stsaid.d !== S.day) S.stsaid = { d: S.day, id: {} }; S.stsaid.id[id] = 1; return pickOf(T.st[cur].say); };
   let L = [], ask = null;
   if (first) {
     S.met[id] = S.day; affSnd(addAff(id, AFF.talk).got);
-    if (!ever) L = T.first.slice();
+    if (!ever) { L = T.first.slice(); openUp(id, T.fo); }
     else {
       L.push(tf.thx ? pickOf(T.thx) : lineOf(id, T.hi)); delete tf.thx;
       if (pm || stl) L.push(stLine());   // 뜬 상태를 보고 말을 걸었을 때만 그 얘기가 나온다
-      else { const k = 1 + (Math.random() < .5 ? 1 : 0); if (Math.random() < STATE.ask) ask = pickAsk(id); L = L.concat(dayLines(id, ask ? k - 1 : k), ask ? ask.q : []); }
+      else { let k = 1 + (Math.random() < .5 ? 1 : 0); const inf = infoNow(id);
+        if (inf.length) { const I = pickOf(inf); L.push(I[0]); openUp(id, I[1]); k--; }   // 하루에 하나, 들으면 상태창 칸이 열린다
+        if (Math.random() < STATE.ask) ask = pickAsk(id); L = L.concat(dayLines(id, Math.max(0, ask ? k - 1 : k)), ask ? ask.q : []); }
     }
   } else L = [pm || stl ? stLine() : lineOf(id, T.end)];
   save(); talk(id, n, L, 1, ask);
@@ -299,7 +309,7 @@ function close() { if (win === 'codex' && C.back) { C.back = 0; return W.cook();
 const STAND = { daniel: '박다니엘', geiz: '가이츠', theo: '테오도르', jaun: '허자운', sosia: '소시아',
   juhwan: '방주환', akasha: '헌터 아카샤', noah: '노아', enjeo: '엔저', sion: '시온', ain: '아인', juho: '박주호', bore: '연보레', zen: '젠', humming: '허밍버드' };
 let talkS = null;
-function talk(who, name, lines, menu, ask) { talkS = { who, name, q: lines.slice(), menu: menu && PEOPLE[who], ask: ask || null }; win = 'talk'; $('#mm').classList.remove('on'); $('#mm').style.display = 'none'; held = null; if (!(history.state && history.state.w)) history.pushState({ w: 1 }, ''); talkNext(); }
+function talk(who, name, lines, menu, ask) { if (PEOPLE[who]) name = null; talkS = { who, name, q: lines.slice(), menu: menu && PEOPLE[who], ask: ask || null }; win = 'talk'; $('#mm').classList.remove('on'); $('#mm').style.display = 'none'; held = null; if (!(history.state && history.state.w)) history.pushState({ w: 1 }, ''); talkNext(); }
 function talkNext() {
   if (talkS && talkS.ask && talkS.line !== undefined && !talkS.q.length) return;   // 선택지가 떠 있으면 골라야 넘어간다
   if (!talkS || !talkS.q.length) { talkS = null; return close(); }
@@ -311,7 +321,7 @@ function talkDraw() {
   if (talkS.ask && last) acts = `<div class="tacts col">${talkS.ask.o.map((o, i) => `<button class="btn" data-a="pick" data-x="${i}">${o[0]}</button>`).join('')}</div>`;
   else if (talkS.menu && last) acts = `<div class="tacts"><button class="btn y" data-a="gift" data-x="${id}">선물${S.gifted[id] === S.day && S.extra[id] === S.day ? ' (오늘 줌)' : ''}</button><button class="btn" data-a="talknext">그만</button></div>`;
   // B 단추는 대화 상자에 가려서 안 눌리니 상자 모서리에 같은 일을 하는 단추를 둔다
-  e.innerHTML = `<div class="tstage"${talkS.dark ? ' style="background:#05080f"' : ''}>${STAND[id] ? `<img class="px" src="assets/stand/${id}.png" alt="">` : ''}${talkS.stat ? statHtml(id) : ''}</div><div class="tbox"><b class="tname">${talkS.name}</b><button class="tb" data-k="b" aria-label="상태창">B</button><button class="ttext" data-a="talknext"><span>${line}</span>${acts ? '' : '<i class="tnext">▼</i>'}</button>${acts}</div>`;
+  e.innerHTML = `<div class="tstage"${talkS.dark ? ' style="background:#05080f"' : ''}>${STAND[id] ? `<img class="px" src="assets/stand/${id}.png" alt="">` : ''}${talkS.stat ? statHtml(id) : ''}</div><div class="tbox"><b class="tname">${talkS.name || shown(id)}</b><button class="tb" data-k="b" aria-label="상태창">B</button><button class="ttext" data-a="talknext"><span>${line}</span>${acts ? '' : '<i class="tnext">▼</i>'}</button>${acts}</div>`;
   e.style.display = 'flex';
 }
 // ---------- 상태창. 여는 데 마력은 안 든다. 보이는 칸은 마력량에 달렸고, 못 여는 칸은 ??? 로만 뜬다(얼마나 필요한지는 안 알려 준다)
@@ -319,7 +329,8 @@ function statHtml(id) {
   const st = id === 'theo' && affOf('geiz') >= AFF.main ? STAT.geiz : STAT[id] || ['-', '', ''], need = id === 'theo' && st === STAT.geiz ? 0 : STATG[st[0]],   // 테오도르는 가이츠 호감을 끝까지 채우면 열린다(스토리가 생기면 120 스토리를 본 뒤로 바꾼다)
   q = '<b class="q">???</b>', P = PEOPLE[id];
   if (!S.read) S.read = {}; if (!S.read[id]) { S.read[id] = 1; save(); }
-  const seen = S.met[id] !== undefined || S.max >= need; let name = seen ? nameOf(id) : '???';
+  const O = P ? openOf(id) : null, all = !P && S.max >= need, tg = id === 'theo' && st === STAT.geiz, seen = P ? !!O.name : all; let name = seen ? nameOf(id) : '???';
+  const cell = c => P ? !!O[c] || (tg && (c === 'rank' || c === 'abil')) : all, age = STATAGE[id];
   if (id === 'daniel' && seen && S.max >= STATE.alias) { name = '???(박다니엘)'; if (!tfOf(id).alias) { tfOf(id).alias = 1; save(); } }   // 본명이 따로 있다는 것만 보인다. 이것을 봐야 60을 넘는다   // 등급이 높으면 이름도 안 보인다. 말을 걸어 이름을 들으면 뜬다
   let hearts = '', food = '';
   if (P) { const cap = affCap(id) / 10, v = Math.floor(affOf(id) / 5); for (let i = 0; i < cap; i++) hearts += `<i class="ht ${v >= i * 2 + 2 ? 'f' : v >= i * 2 + 1 ? 'h' : ''}"></i>`;
@@ -331,7 +342,7 @@ function statHtml(id) {
     vis.forEach(k => { if (T[k].perm) tfOf(id)['see:' + k] = 1; else { if (!S.stsee || S.stsee.d !== S.day) S.stsee = { d: S.day, id: {} }; S.stsee.id[id] = 1; } }); if (vis.length) save();
     stl = `<div class="line"><span>상태</span>${vis.length ? `<b>${vis.map(k => T[k].n).join(' ')}</b>` : can ? '<b>–</b>' : q}</div>`; }
   return `<div class="stat"><div class="sname">${name}</div>${hearts}
-<div class="line"><span>소속</span>${seen ? `<b>${STATORG[id] || '무소속'}</b>` : q}</div><div class="line"><span>등급</span>${S.max >= need ? `<b>${st[1]}</b>` : q}</div><div class="line"><span>능력</span>${st[2] && S.max >= need * 1.5 ? `<b>${st[2]}</b>` : q}</div>${stl}
+${P || age ? `<div class="line"><span>나이</span>${age && cell('age') ? `<b class="num">${age}</b>` : q}</div>` : ''}<div class="line"><span>소속</span>${cell('org') ? `<b>${STATORG[id] || '무소속'}</b>` : q}</div><div class="line"><span>등급</span>${cell('rank') ? `<b>${st[1]}</b>` : q}</div><div class="line"><span>능력</span>${st[2] && cell('abil') ? `<b>${st[2]}</b>` : q}</div>${stl}
 ${P ? `<div class="line top"><span>선호하는 음식</span>${food.startsWith('<b') ? food : ''}</div>${food.startsWith('<b') ? '' : food}` : ''}</div>`;
 }
 // 휴대폰 뒤로가기로 창 닫기
@@ -478,7 +489,7 @@ function hunt() {
     if (o.col === '자' || (o.col === '적' && Math.random() < .25)) add(any('o'), 1);
     if (Math.random() < .2 + .1 * h.tier) { const ks = Object.keys(ITEMS).filter(k => ITEMS[k].k === (h.tier >= 3 ? 'g' : 'd')); if (ks.length) { const k = ks[ri(ks.length)]; give(S.seed, k, 1); got.push([k, 1, sic(k, 30), ITEMS[k].n + ' 씨앗']); } }
     gc = h.up; S.cp = r1(S.cp + gc); S.rate = (S.rate || 0) + h.rate;
-  } else S.fail = S.day;   // 실패하면 그날이 끝난다(결과 창을 닫으면 정산)
+  } else { S.fail = S.day; S.failc = c || null; }   // 실패하면 그날이 끝난다(결과 창을 닫으면 정산)
   hud(); save(); huntS = null; sfx('hunt-in'); sfx('hunt-hit', 1.1); sfx('hunt-hit', 1.9); sfx(won ? 'hunt-win' : 'hunt-lose', 2.9);
   open('hunting', `<div style="height:100%;display:flex;align-items:center;justify-content:center;background:#060a12"><div class="mobfx" style="filter:drop-shadow(0 0 5px ${RIFTC[o.col]})">${ic('mob/' + o.mob, '#0b0f18', 180)}</div></div>`, true);
   [1100, 1900].forEach(t => setTimeout(() => fxOn('.mobfx', 'fx-shake'), t));
@@ -499,7 +510,7 @@ const encOpen = z => encToday()[z] && !(S.enc && S.enc.d === S.day && S.enc.z[z]
 function encounter(z) {
   if (!encOpen(z)) return; const id = encToday()[z];
   if (!S.enc || S.enc.d !== S.day) S.enc = { d: S.day, z: {} }; S.enc.z[z] = 1;
-  const T = TALK[id], ever = S.met[id] !== undefined;
+  const T = TALK[id], ever = S.met[id] !== undefined; if (!ever) openUp(id, T.fo);
   if (S.met[id] !== S.day) { S.met[id] = S.day; affSnd(addAff(id, AFF.talk).got); }   // 호감은 대화와 똑같이 오른다
   const k = id === 'zen' && Math.random() < .2 ? 'venomquill' : WHITE[z]; give(S.inv, k, 1); save();   // 젠은 가끔 독깃을 준다
   win = null; talk(id, PEOPLE[id].n, (ever ? [pickOf(T.enc)] : T.first.slice()).concat(itLine(pickOf(T.hand), ITEMS[k].n)), 1);
@@ -826,7 +837,7 @@ ${S.up.multi ? '<div class="sub">빈 칸에 한꺼번에 심는다</div>' : ''}`
     const ids = Object.keys(S.read || {}).filter(id => STAT[id]);
     open('me', `${ttl('상태창')}<div class="stat" style="position:static;width:auto;transform:none;max-height:none"><div class="sname">진위</div><div class="line"><span>소속</span><b>무소속</b></div><div class="line"><span>등급</span><b>${RANKS[S.rank || 0]}급 서포터(연금술사)</b></div><div class="line"><span>능력</span><b>상태창</b></div>
 <div class="line"><span>마력량</span><b class="num">${S.max}</b></div><div class="line"><span>전투력</span><b class="num">${S.cp}</b></div><div class="line"><span>기술력</span><b class="num">${S.sk}</b></div><div class="line"><span>레이트</span><b class="num">${S.rate || 0}</b></div>${eff.length ? `<div class="line"><span>상태</span><b>${eff.join(', ')}</b></div>` : ''}</div>
-${ids.length ? '<div class="sub">살펴본 사람</div>' + ids.map(id => `<button class="row" data-a="statof" data-x="${id}" style="width:100%;text-align:left"><span class="g">${S.met[id] !== undefined || S.max >= STATG[STAT[id][0]] ? nameOf(id) : '???'}</span></button>`).join('') : ''}`);
+${ids.length ? '<div class="sub">살펴본 사람</div>' + ids.map(id => `<button class="row" data-a="statof" data-x="${id}" style="width:100%;text-align:left"><span class="g">${PEOPLE[id] ? shown(id) : S.max >= STATG[STAT[id][0]] ? nameOf(id) : '???'}</span></button>`).join('') : ''}`);
   },
   codex(t) {
     if (win !== 'codex') sfx('book');
@@ -1133,7 +1144,7 @@ const A = {
   wbuy(x) { const [m, t] = x.split(',').map(Number), p = { m, t, c: null, ct: 0 }, g = wprice(p); if (S.gold < g) return SND.no(); S.gold -= g; give(S.pot, pk(p), 1); hud(); save(); W.witch('p'); },
   wsell(k) { if (!S.pot[k]) return; S.gold += Math.round(val(pp(k)) * WITCH.buy); give(S.pot, k, -1); hud(); save(); W.witch('s'); },
   exp() { const t = $('#code'); t.value = btoa(unescape(encodeURIComponent(JSON.stringify(S)))); t.select(); say('코드를 만들었다. 복사해 둔다.'); },
-  imp() { try { S = Object.assign(fresh(), JSON.parse(decodeURIComponent(escape(atob($('#code').value.trim()))))); fixPlots(); save(); close(); say('불러왔다.'); } catch (e) { say('코드가 맞지 않다.'); } },
+  imp() { try { S = Object.assign(fresh(), JSON.parse(decodeURIComponent(escape(atob($('#code').value.trim()))))); fixPlots(); fixOpen(); save(); close(); say('불러왔다.'); } catch (e) { say('코드가 맞지 않다.'); } },
   reset() { if (A.reset.ok) { S = fresh(); newDay(); C.s = []; save(); close(); say('처음부터 시작한다.'); A.reset.ok = 0; } else { A.reset.ok = 1; say('한 번 더 누르면 전부 지운다.'); } }
 };
 
@@ -1286,7 +1297,7 @@ function place(d, key) {
     who(x, y) { if (!built) build(); const p = npc().find(p => p.x === x && (p.y === y || (p.y === y - 1 && ov.has(x + ',' + y)))); return p && p.id; },
     act(x, y) {
       if (!built) build();
-      const p = npc().find(p => p.x === x && (p.y === y || (p.y === y - 1 && ov.has(x + ',' + y)))); if (p) return [nameOf(p.id), () => meet(p.id)];   // 카운터 너머의 사람에게도 말을 건다
+      const p = npc().find(p => p.x === x && (p.y === y || (p.y === y - 1 && ov.has(x + ',' + y)))); if (p) return [shown(p.id), () => meet(p.id)];   // 카운터 너머의 사람에게도 말을 건다
       const l = lk[x + ',' + y]; if (l) return [l[5], () => go(l[1], l[2], l[3], l[4])];
       if (!built) build(); if (ac[x + ',' + y]) return actOf(ac[x + ',' + y]);
     }

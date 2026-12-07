@@ -184,6 +184,8 @@ const BINGO = { pay: 1.5 };
 // 소속(「인물」 문서 그대로. 프리랜서와 빌런은 무소속). 이름이 보이면 같이 보인다
 const STATORG = { daniel: '각연', juhwan: '각연', juho: '각연', sosia: '관리청', sion: '관리청', ain: '관리청', jaun: '구월', noah: 'LR', bore: '새천', akasha: '아카샤',
   geiz: '무소속', theo: '무소속', zen: '무소속', enjeo: '무소속', vulcan: '대연', doyun: '대연', gwak: '대연', witch: '무소속', banji: '묵린상회', humming: '무소속' };
+// 나이(「인물」 문서 그대로. 엔저는 끝까지 안 열린다. 없는 사람은 칸을 안 띄운다)
+const STATAGE = { daniel: 51, geiz: 23, sosia: 21, jaun: 31, juhwan: 48, akasha: 36, noah: 26, sion: 30, ain: 31, juho: 27, theo: 23, bore: 24, zen: 28, vulcan: 22, doyun: 28, gwak: 36, humming: 31 };
 const STATG = { '-': 0, F: 0, E: 0, D: 0, C: 40, B: 60, A: 90, S: 150, N: 300, X: Infinity };
 const STAT = {
   daniel: ['N', 'N급', '공간 지배'], geiz: ['A', 'A급', '금강불괴'], sosia: ['D', 'D급 서포터(특수 서포터)', '외관 모방'], jaun: ['B', 'B급 서포터(특수 서포터)', '호감 증폭'],

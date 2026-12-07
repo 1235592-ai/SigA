@@ -10,7 +10,7 @@ const test = `
   S = fresh(); newDay();
   const ids = Object.keys(PEOPLE), run = tag => { let g = 0; while (win === 'talk' && g++ < 30) { const l = talkS.line; seenLines.add(l); if (!l || l === '…' || /undefined|임시|\\{it\\}/.test(l)) errs.push([tag, String(l)]); if (talkS.ask && !talkS.q.length) { asks++; A.pick(String(ri(talkS.ask.o.length))); } else talkNext(); } if (win) { win = null; talkS = null; } };
   for (let day = 1; day <= 90; day++) {
-    S.day = day; S.max = day < 20 ? 30 : day < 40 ? 100 : 400; S.mp = S.max;
+    S.day = day; S.max = day < 20 ? 30 : day < 40 ? 100 : 500; S.mp = S.max;
     if (day > 30) ids.forEach(id => S.aff[id] = Math.min(affCap(id), (S.aff[id] || 0) + (day > 45 ? 40 : 8)));
     if (day === 35) ids.forEach(id => { S.best[id] = 1; tfOf(id).ring = 1; tfOf(id).hunt = 1; });
     for (const sc of Object.keys(PLACES)) { S.scene = sc;
@@ -30,6 +30,12 @@ const test = `
     if (k[0] === '@' && !(PEOPLE[id].fix === k.slice(1) || (PEOPLE[id].at || []).some(a => a[0] === k.slice(1)))) errs.push(['장면 안 섬', id, k]);
     if (k[0] === '+' && !PEOPLE[k.slice(1)]) errs.push(['없는 사람', id, k]);
     if (!/^(a[12]|b[01]|@\\w+|\\+\\w+|#(best|ring|hate|cure|hunt|req|zap|charm)|\\$(rank[1-5]|fail|res|chip))$/.test(k)) errs.push(['모르는 조건', id, k]); }))));
+  // 한 번짜리 말: 칸 이름, 조건, 그리고 마력량과 호감이 다 찼을 때 엔저의 나이만 빼고 전부 열리는지
+  Object.keys(TALK).forEach(id => { (TALK[id].info || []).forEach(L => { L[1].split(' ').forEach(c => { if (!['name', 'age', 'org', 'rank', 'abil'].includes(c)) errs.push(['모르는 칸', id, c]); }); });
+    const all = new Set((TALK[id].fo || '').split(' ').filter(Boolean)); (TALK[id].info || []).forEach(L => L[1].split(' ').forEach(c => all.add(c)));
+    const want = id === 'enjeo' ? ['name', 'org', 'rank', 'abil'] : id === 'theo' ? ['name', 'org', 'age'] : ['name', 'age', 'org', 'rank', 'abil']; want.forEach(c => { if (!all.has(c)) errs.push(['안 열리는 칸', id, c]); });
+    const o = S.open[id] || {}; want.forEach(c => { if (!o[c]) errs.push(['90일 뒤에도 닫힌 칸', id, c]); }); if (!/나이|소속/.test(statHtml(id))) errs.push(['상태창', id]); });
+  Object.keys(KEEP).forEach(id => { if (/undefined/.test(statHtml(id))) errs.push(['가게 주인 상태창', id]); });
   let total = 0; Object.keys(TALK).forEach(id => { const T = TALK[id]; total += ['first', 'hi', 'end', 'day', 'req', 'thx', 'call', 'won', 'lost', 'enc', 'hand'].reduce((a, k) => a + (T[k] || []).length, 0) + (T.ask || []).length + Object.values(T.gift).reduce((a, v) => a + (Array.isArray(v) ? v.length : Object.values(v).reduce((b, w) => b + (w.first ? w.first.length + w.again.length : w.length), 0)), 0); });
   console.log(JSON.stringify({ n: errs.length, errs: errs.slice(0, 25), asks, sts, cures, sps, said: seenLines.size, total }, null, 1));
 })();`;
