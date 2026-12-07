@@ -18,12 +18,12 @@ const PEOPLE = {
   zen:    { n: '젠',       t: 's', at: [['fog', [], 1], ['tavern', [5], 0]] },
   enjeo:  { n: '엔저',     t: 's', fix: 'junk' }   // 만물상 안에 매일 있고 움직이지 않는다
 };
-// 장면마다 사람이 서는 칸. 한 장면에 하루 최대 세 명이라 셋씩(만물상은 엔저 자리가 맨 앞)
+// 장면마다 사람이 서는 칸. 한 장면에 하루 최대 세 명이라 셋씩(만물상은 엔저 자리가 맨 앞). 세트가 아닌 사람끼리는 세 칸 이상 떨어뜨린다(가게 주인·조연 자리와도)
 const SPOTS = {
-  shops: [[4, 4], [9, 4], [15, 4]], plaza: [[2, 3], [12, 3], [16, 3]], lobby: [[3, 3], [12, 3], [5, 3]],
+  shops: [[4, 8], [7, 8], [11, 8]], plaza: [[2, 3], [12, 3], [16, 3]], lobby: [[3, 3], [12, 3], [5, 3]],
   park: [[10, 3], [15, 3], [5, 2]], gym: [[6, 3], [12, 3], [15, 3]], market: [[7, 5], [12, 5], [19, 6]],
-  tavern: [[7, 3], [10, 3], [12, 3]], strip: [[4, 5], [12, 5], [17, 5]], casino: [[3, 4], [17, 5], [6, 8]],
-  fog: [[4, 5], [14, 5], [17, 5]], junk: [[3, 5], [8, 4], [12, 8], [4, 8]]
+  tavern: [[6, 3], [9, 3], [12, 3]], strip: [[1, 5], [12, 5], [17, 5]], casino: [[3, 4], [17, 5], [6, 8]],
+  fog: [[4, 5], [14, 5], [17, 5]], junk: [[3, 5], [8, 4], [4, 8]]
 };
 // 주 번호로 씨앗을 정해 뽑는다. 같은 주는 몇 번을 불러도 같은 결과
 function rng(seed) { let a = (seed * 2654435761 + 97) >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -59,21 +59,21 @@ function keepRest(dayN) {
   Object.keys(KEEP).filter(id => REST[id] === d).forEach(id => { const c = free.filter(sc => sc !== KEEP[id].home[0]); if (!c.length) return; out[id] = c[Math.floor(R() * c.length)]; free = free.filter(sc => sc !== out[id]); });
   return KDAY[dayN] = out;
 }
-// 조연: 호감이 없다. 역할이 있는 사람(d 없음)은 매일 그 자리에 서고, 나머지는 일주일에 하루(d: 0 월 ~ 6 일)만 나온다. 같이 다니는 사람은 같은 날 옆 칸에 선다.
+// 조연: 호감이 없다. 역할이 있는 사람(d 없음)은 매일 그 자리에 서고, 나머지는 일주일에 하루(d: 0 월 ~ 6 일)만 나온다. 같이 다니는 사람(w: 짝)은 같은 날 옆 칸에 선다. 짝이 아니면 세 칸 이상 떨어져 선다.
 // 누가 어디에 무슨 요일에 서는지는 전부 임시다(Claude가 정했다). 자리는 메인·서브 자리(SPOTS)와 겹치지 않게 따로 잡았다. 앞에 그려지는 물건에 안 가리는 칸으로 골랐다(탁자 뒤에 앉은 킹피셔만 발끝이 가린다)
 const CAST = {
-  unha: { n: '서운하', at: ['lobby', 14, 6] }, munhyuk: { n: '주문혁', at: ['gym', 13, 4] }, bernard: { n: '베르나르', at: ['casino', 10, 6] },
-  magpie: { n: '매그파이', at: ['tavern', 12, 7] }, kingfisher: { n: '킹피셔', at: ['tavern', 13, 7] },
-  satya: { n: '사티야', at: ['plaza', 6, 5], d: 0 }, hornet: { n: '호넷', at: ['plaza', 6, 5], d: 2 }, papili: { n: '파필리', at: ['plaza', 7, 5], d: 2 },
-  jinha: { n: '진하', at: ['plaza', 6, 5], d: 4 }, pungwol: { n: '추풍월', at: ['plaza', 7, 5], d: 4 },
+  unha: { n: '서운하', at: ['lobby', 14, 6] }, munhyuk: { n: '주문혁', at: ['gym', 9, 5] }, bernard: { n: '베르나르', at: ['casino', 10, 6] },
+  magpie: { n: '매그파이', at: ['tavern', 12, 7], w: 'kingfisher' }, kingfisher: { n: '킹피셔', at: ['tavern', 13, 7] },
+  satya: { n: '사티야', at: ['plaza', 6, 5], d: 0 }, hornet: { n: '호넷', at: ['plaza', 6, 5], d: 2, w: 'papili' }, papili: { n: '파필리', at: ['plaza', 7, 5], d: 2 },
+  jinha: { n: '진하', at: ['plaza', 6, 5], d: 4, w: 'pungwol' }, pungwol: { n: '추풍월', at: ['plaza', 7, 5], d: 4 },
   siyeol: { n: '천시열', at: ['lobby', 5, 8], d: 4 }, seol: { n: '서문 설', at: ['lobby', 5, 8], d: 5 },
-  wicheon: { n: '위천', at: ['park', 7, 7], d: 1 }, gakyul: { n: '각율', at: ['park', 8, 7], d: 1 }, kan: { n: '칸', at: ['park', 7, 7], d: 3 }, hakyung: { n: '길하경', at: ['park', 7, 7], d: 5 },
-  sihan: { n: '안시한', at: ['gym', 6, 8], d: 0 }, hwan: { n: '남궁 환', at: ['gym', 6, 8], d: 1 }, lvlong: { n: '뤼롱', at: ['gym', 7, 8], d: 1 },
-  horan: { n: '유호란', at: ['gym', 6, 8], d: 2 }, garam: { n: '연가람', at: ['gym', 10, 8], d: 2 }, haris: { n: '하리스 하이른', at: ['gym', 6, 8], d: 3 }, maro: { n: '마로', at: ['gym', 7, 8], d: 3 },
-  capri: { n: '카프리치오', at: ['gym', 6, 8], d: 4 }, yeonho: { n: '최연호', at: ['gym', 6, 8], d: 5 }, sol: { n: '독고 솔', at: ['gym', 7, 8], d: 5 }, junhyung: { n: '표준형', at: ['gym', 6, 8], d: 6 },
-  eagle: { n: '이글', at: ['tavern', 9, 6], d: 0 }, gyeolok: { n: '강결옥', at: ['tavern', 9, 6], d: 5 }, kenji: { n: '켄지', at: ['tavern', 10, 6], d: 5 },
-  baekju: { n: '백주', at: ['market', 5, 8], d: 6 }, heukya: { n: '흑야', at: ['market', 6, 8], d: 6 },
-  mitra: { n: '미트라', at: ['shops', 14, 7], d: 2 }, hoeju: { n: '상회주', at: ['casino', 12, 9], d: 4 }, narada: { n: '나라다', at: ['fog', 7, 6], d: 3 }
+  wicheon: { n: '위천', at: ['park', 7, 7], d: 1, w: 'gakyul' }, gakyul: { n: '각율', at: ['park', 8, 7], d: 1 }, kan: { n: '칸', at: ['park', 7, 7], d: 3 }, hakyung: { n: '길하경', at: ['park', 7, 7], d: 5 },
+  sihan: { n: '안시한', at: ['gym', 6, 8], d: 0 }, hwan: { n: '남궁 환', at: ['gym', 6, 8], d: 1, w: 'lvlong' }, lvlong: { n: '뤼롱', at: ['gym', 7, 8], d: 1 },
+  horan: { n: '유호란', at: ['gym', 6, 8], d: 2 }, garam: { n: '연가람', at: ['gym', 10, 8], d: 2 }, haris: { n: '하리스 하이른', at: ['gym', 6, 8], d: 3, w: 'maro' }, maro: { n: '마로', at: ['gym', 7, 8], d: 3 },
+  capri: { n: '카프리치오', at: ['gym', 6, 8], d: 4 }, yeonho: { n: '최연호', at: ['gym', 6, 8], d: 5 }, sol: { n: '독고 솔', at: ['gym', 10, 8], d: 5 }, junhyung: { n: '표준형', at: ['gym', 6, 8], d: 6 },
+  eagle: { n: '이글', at: ['tavern', 9, 6], d: 0 }, gyeolok: { n: '강결옥', at: ['tavern', 8, 6], d: 5, w: 'kenji' }, kenji: { n: '켄지', at: ['tavern', 9, 6], d: 5 },
+  baekju: { n: '백주', at: ['market', 5, 8], d: 6, w: 'heukya' }, heukya: { n: '흑야', at: ['market', 6, 8], d: 6 },
+  mitra: { n: '미트라', at: ['shops', 19, 7], d: 2 }, hoeju: { n: '상회주', at: ['casino', 12, 9], d: 4 }, narada: { n: '나라다', at: ['fog', 7, 6], d: 3 }
 };
 const nameOf = id => (PEOPLE[id] || KEEP[id] || CAST[id]).n;
 // 그날 그 장면에 서는 사람과 칸

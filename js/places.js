@@ -20,8 +20,8 @@ const PLACES = {
     objs: [[P('shop-vulcan'), 1, 76, { act: 'vulcan', d: 2 }], [P('shop-jewel'), 81, 76, { act: 'jewel', d: 2 }], [P('lamp-round'), 160, 92], [P('shop-witch'), 177, 76, { act: 'witch', d: 2 }], [P('shop-farm'), 255, 76, { act: 'farm', d: 2 }],
       [P('forge'), 6, 158], [P('anvil'), 40, 158], [P('stall-empty'), 4, 190], [P('seedlings'), 10, 191, { up: 10, walk: 1 }], [P('sack-bean'), 44, 190], [P('sack-flower'), 66, 190], [P('sack-leaf'), 98, 190],
       [P('toolshelf'), 204, 160], [P('toolshelf-a'), 244, 158], [P('sack-leaf'), 290, 158], [P('seedstall'), 200, 190], [P('sack-bean'), 244, 190]],
-    // 걷는 길: 집(왼쪽) – 가게 앞 – 가운데 아래(지도). 길이 아닌 아래쪽 양옆은 소품으로 채웠다
-    left: ['yard', 5, 10, 3], lefty: [5, 6], out: true, outx: [8, 11], enter: [10, 10, 3]
+    // 걷는 길: 집 앞(왼쪽, 집 앞에서는 오른쪽으로 나오면 여기) – 가게 앞 – 가운데 아래(지도). 길이 아닌 아래쪽 양옆은 소품으로 채웠다
+    left: ['yard', 11, 8, 1], lefty: [5, 6], out: true, outx: [8, 11], enter: [10, 10, 3]
   },
   plaza: {
     name: '2구역 광장 · 관리청 앞', at: 2, wall: 3, w: 20,

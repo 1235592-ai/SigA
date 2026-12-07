@@ -1211,7 +1211,7 @@ const farmSolid = set(['0,1', '1,1', '0,9', '1,9', '2,9', '0,10', '1,10', '2,10'
 const SC = {
   yard: {
     bg() {
-      tiles('grass', 0, 0, 192, 192); tiles('path', 80, 64, 112, 192); tiles('path', 0, 128, 80, 160);
+      tiles('grass', 0, 0, 192, 192); tiles('path', 80, 64, 112, 192); tiles('path', 0, 128, 192, 160);
       tiles('wood', 16, 0, 176, 16); cx.fillStyle = 'rgba(40,18,10,.5)'; cx.fillRect(16, 0, 160, 16); box(16, 0, 160, 16);
       tiles('wall', 32, 16, 160, 64); box(32, 16, 128, 48);
       cx.drawImage(IMG['objects/house/window'], 42, 30); cx.drawImage(IMG['objects/house/window'], 127, 30);
@@ -1222,9 +1222,9 @@ const SC = {
       return L;
     },
     solid: (x, y) => y < 4 || y > 10 || yardSolid(x, y),
-    auto(x, y) { if (y === 3 && (x === 5 || x === 6)) go('room', x, 10, 3); if (y === 11 && (x === 5 || x === 6)) go('shops', 0, 5, 2); },
-    exit(x, y) { if (x < 0 && (y === 8 || y === 9)) return ['farm', 19, y, 1]; },
-    act(x, y) { if (y === 11 && (x === 5 || x === 6)) return ['대문', () => go('shops', 0, 5, 2)]; if (y === 3 && (x === 5 || x === 6)) return ['들어가기', () => go('room', x, 10, 3)]; }
+    auto(x, y) { if (y === 3 && (x === 5 || x === 6)) go('room', x, 10, 3); if (y === 11 && (x === 5 || x === 6)) W.map(); },   // 대문으로 나가면 지도
+    exit(x, y) { if (x < 0 && (y === 8 || y === 9)) return ['farm', 19, y, 1]; if (x > 11 && (y === 8 || y === 9)) return ['shops', 0, y - 3, 2]; },   // 왼쪽은 밭, 오른쪽은 상점가
+    act(x, y) { if (y === 11 && (x === 5 || x === 6)) return ['대문', () => W.map()]; if (y === 3 && (x === 5 || x === 6)) return ['들어가기', () => go('room', x, 10, 3)]; }
   },
   room: {
     bg() {
