@@ -755,7 +755,7 @@ ${betRow(spin)}<div style="flex:1"></div>
   },
   bingo() {
     SFXN.forEach(n => sfxLoad(n).catch(() => { }));
-    const g = S.bg, play = g && g.st === 'play';
+    const g = S.bg, play = g && g.st === 'play'; bgWait();
     const cells = g ? g.n.map((n, i) => `<button class="${g.m[i] ? 'on' : ''}" data-a="bgpick" data-x="${i}" ${play && g.step === 1 && !g.m[i] ? '' : 'disabled'}>${n}</button>`).join('') : [1, 2, 3, 4, 5, 6, 7, 8, 9].map(() => '<button disabled></button>').join('');
     const res = !g ? '' : play ? (g.call ? `<span style="color:#cfe2ff">딜러: <b class="num">${g.call}</b></span>` : '') : g.pay ? `<b style="color:#ffd978">빙고</b>&nbsp;${gain(g.pay)}` : '<span style="color:#8ba3c7">꽝</span>';
     open('bingo', `<div class="bjdealer"><img class="px" src="assets/stand/bernard.png" alt=""></div><div class="ttl" style="margin-top:6px">숫자 빙고<span style="order:2;display:flex;gap:5px;align-items:center">${chipTag()}</span></div>
@@ -1042,10 +1042,13 @@ function bgCheck() {
   else if (g.step >= 3) { g.st = 'done'; g.pay = 0; sfx('bg-lose', .3); }
   save(); hud(); if (win === 'bingo') W.bingo();
 }
+// 딜러의 첫 숫자는 판을 보여 준 뒤에 따로 칠한다(처음 칠해진 칸과 한꺼번에 뜨지 않게). 그 사이에 창을 닫았다 열어도 이어진다
+let bgT = 0;
+function bgWait() { const g = S.bg; if (!g || g.st !== 'play' || g.step !== 0 || bgT) return; bgT = setTimeout(() => { bgT = 0; if (S.bg === g && g.st === 'play' && g.step === 0) bgCall(); }, 800); }
 const BGA = {
   deal() { const bet = betNow(); if (!bet || S.chip < bet || (S.bg && S.bg.st === 'play')) return SND.no(); S.chip -= bet;
     const n = [1, 2, 3, 4, 5, 6, 7, 8, 9]; for (let i = 8; i > 0; i--) { const j = ri(i + 1); [n[i], n[j]] = [n[j], n[i]]; }
-    S.bg = { bet, n, m: n.map(() => 0), step: 0, st: 'play' }; S.bg.m[ri(9)] = 1; hud(); sfx('chip'); bgCall(); },
+    S.bg = { bet, n, m: n.map(() => 0), step: 0, st: 'play' }; S.bg.m[ri(9)] = 1; hud(); sfx('chip'); save(); if (win === 'bingo') W.bingo(); },   // 판에는 한 칸만 칠해져 나온다. 딜러 차례는 W.bingo 가 조금 뒤에 부른다
   pick(i) { const g = S.bg; if (!g || g.st !== 'play' || g.step !== 1 || g.m[+i]) return SND.no(); g.m[+i] = 3; g.step = 2; g.call = null; sfx('bg-mark', 0, .45); bgCheck(); if (g.st === 'play') { save(); setTimeout(() => { if (S.bg === g && g.st === 'play') bgCall(); }, 500); } }
 };
 
