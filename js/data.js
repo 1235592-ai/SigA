@@ -138,6 +138,8 @@ const PLOTS = [];
 const NICKS = ['새벽반D급', '포션없인못살아', '균열퇴근러', '10구역주민', '연합구함', '서포터지망', '물약수집가', '야시장단골'];
 // ---------- 요리 (목록은 js/dishes.js, tools/dishes.py 가 만든다). 값은 전부 임시
 // 9구역 야시장 좌판 값. 참치와 송로는 칩으로만 사서 좌판에 없다(여기 값은 요리 값 셈에만 쓴다)
+// 곽상길 농자재상에서 파는 식재료(2026-12-07, 사용자: 식물성 원재료는 야시장 말고 여기서). 나머지는 야시장 식재료 좌판
+const FARMSELL = ['rice', 'potato', 'tomato', 'strawberry', 'lemon', 'greens'];
 const FOODG = { meat: 14, fish: 10, seafood: 14, egg: 4, rice: 4, potato: 4, milk: 5, sugar: 4, tofu: 5, noodle: 5, bread: 5, oil: 4, tomato: 6, choco: 10, strawberry: 10, lemon: 8, greens: 5, tuna: 60, truffle: 60 };
 const COOK = { slot: 3, fail: .25, skcut: .02, floor: .2, markup: 1.15, plus: 2, burnt: 1, mix: 5 };  // 재료 하나에 실패 25%. 기술력 1마다 2%씩 덜고, 원래의 5분의 1 밑으로는 안 내려간다
 // ---------- 호감과 선물 (기획 「호감이 오르는 양」). 취향표는 js/tastes.js

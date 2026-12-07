@@ -584,8 +584,12 @@ ${sel && (FOODS[sel] || ITEMS[sel]) ? `<div class="row"><div class="g"><b>${fnam
   vulcan() {
     open('vulcan', `${ttl('벌컨의 공방')}<div class="sub">시설을 올린다 · 가진 골드 <span class="num" style="color:#ffd978">${S.gold}</span></div>` + UPS.map(u => S.up[u.k] ? `<div class="row" style="opacity:.5"><span class="g">${u.n}</span>완료</div>` : u.need && !S.up[u.need] ? '' : `<div class="row"><span class="g">${u.n}</span><span class="coin"></span><b class="num" style="color:#ffd978">${u.g}</b><button class="btn y" data-a="up" data-x="${u.k}" ${S.gold < u.g ? 'disabled' : ''}>산다</button></div>`).join(''));
   },
-  farmshop() {
-    open('farmshop', `${ttl('곽상길의 농자재상')}<div class="sub">씨앗 · 가진 골드 <span class="num" style="color:#ffd978">${S.gold}</span></div>` + Object.keys(ITEMS).filter(id => ITEMS[id].crop && seedG(id) && ITEMS[id].k !== 'd').map(id => `<div class="row">${sic(id, 30)}<span class="g">${ITEMS[id].n} 씨앗<small>${days(id)}일 · 가진 것 ${S.seed[id] || 0}</small></span>${tag(ITEMS[id].d, ITEMS[id].v[ITEMS[id].d])}
+  farmshop(t) {
+    t = farmT = t || farmT;
+    const tb = `<div class="sub">가진 골드 <span class="num" style="color:#ffd978">${S.gold}</span></div><div class="tabs">${[['s', '씨앗'], ['f', '농작물']].map(([k, n]) => `<button class="${t === k ? 'on' : ''}" data-a="farmshop" data-x="${k}">${n}</button>`).join('')}</div>`;
+    if (t === 'f') return open('farmshop', ttl('곽상길의 농자재상') + tb + FARMSELL.map(id => `<div class="row">${fic(id, 30)}<span class="g">${fname(id)}<small>가진 것 ${S.food[id] || 0}</small></span>
+<button class="btn y" data-a="fbuy" data-x="${id},1" ${S.gold < FOODG[id] ? 'disabled' : ''}>${FOODG[id]}</button><button class="btn y" data-a="fbuy" data-x="${id},5" ${S.gold < FOODG[id] * 5 ? 'disabled' : ''}>×5</button></div>`).join(''));
+    open('farmshop', `${ttl('곽상길의 농자재상')}${tb}` + Object.keys(ITEMS).filter(id => ITEMS[id].crop && seedG(id) && ITEMS[id].k !== 'd').map(id => `<div class="row">${sic(id, 30)}<span class="g">${ITEMS[id].n} 씨앗<small>${days(id)}일 · 가진 것 ${S.seed[id] || 0}</small></span>${tag(ITEMS[id].d, ITEMS[id].v[ITEMS[id].d])}
 <button class="btn y" data-a="buy" data-x="s,${id},1" ${S.gold < seedG(id) ? 'disabled' : ''}>${seedG(id)}</button><button class="btn y" data-a="buy" data-x="s,${id},5" ${S.gold < seedG(id) * 5 ? 'disabled' : ''}>×5</button></div>`).join(''));
   },
   witch(t) {
@@ -659,7 +663,7 @@ ${betRow(spin)}<div style="flex:1"></div>
 ${play ? '' : betRow() + `<div style="flex:1"></div><button class="box gold big stick" data-a="bgdeal" ${!betNow() || S.chip < betNow() ? 'disabled' : ''}>${K}판을 받는다<small class="num">칩 ${betNow()}</small></button>`}`, true);
   },
   grocer() {
-    open('grocer', `${ttl('야시장 · 식재료 좌판')}<div class="sub">요리 솥에 넣는 것들 · 가진 골드 <span class="num" style="color:#ffd978">${S.gold}</span></div>` + Object.keys(FOODS).filter(id => !FOODS[id].chip).map(id => `<div class="row">${fic(id, 30)}<span class="g">${fname(id)}<small>가진 것 ${S.food[id] || 0}</small></span>
+    open('grocer', `${ttl('야시장 · 식재료 좌판')}<div class="sub">요리 솥에 넣는 것들 · 가진 골드 <span class="num" style="color:#ffd978">${S.gold}</span></div>` + Object.keys(FOODS).filter(id => !FOODS[id].chip && !FARMSELL.includes(id)).map(id => `<div class="row">${fic(id, 30)}<span class="g">${fname(id)}<small>가진 것 ${S.food[id] || 0}</small></span>
 <button class="btn y" data-a="fbuy" data-x="${id},1" ${S.gold < FOODG[id] ? 'disabled' : ''}>${FOODG[id]}</button><button class="btn y" data-a="fbuy" data-x="${id},5" ${S.gold < FOODG[id] * 5 ? 'disabled' : ''}>×5</button></div>`).join(''));
   },
   bag(t) {
@@ -847,7 +851,7 @@ ${st < 0 ? '<div class="sub" style="padding:8px 0;text-align:center">지원할 �
 
 // ---------- 칩과 도박
 const chipTag = () => `<span class="chipc"></span><span class="num" style="color:#ffb0a8">${S.chip}</span>`;
-let slotS = { last: null, busy: 0 };
+let slotS = { last: null, busy: 0 }, farmT = 's';   // farmT: 농자재상에서 마지막으로 본 칸
 // 슬롯 한 판: 결과를 먼저 정하고 칩을 주고받은 뒤 저장한다. 그다음에 릴을 돌려 보여 준다(되돌려 다시 뽑기 막기)
 function slotRoll() {
   let r = Math.random(), hit = null;
@@ -1013,7 +1017,7 @@ const A = {
   abuy(a) { const o = ARTS[a]; if (!artLeft(a) || S.gold < o.g) return SND.no(); S.gold -= o.g; give(S.art, a, 1); S.artbuy[a] = o.per === 'w' ? 'w' + Math.floor((S.day - 1) / 7) : S.day; hud(); save(); W.jewel(); },
   sela(a) { sel = a; W.bag('a'); },
   self(id) { sel = id; W.bag('f'); }, seld(k) { sel = k; W.bag('d'); },
-  fbuy(x) { const [id, n] = x.split(','), g = FOODG[id] * n; if (S.gold < g) { SND.no(); return say('골드가 모자라다.'); } S.gold -= g; give(S.food, id, +n); hud(); save(); W.grocer(); },
+  fbuy(x) { const [id, n] = x.split(','), g = FOODG[id] * n; if (S.gold < g) { SND.no(); return say('골드가 모자라다.'); } S.gold -= g; give(S.food, id, +n); hud(); save(); win === 'farmshop' ? W.farmshop() : W.grocer(); },
   put(id) { sel = id; const dup = ITEMS[id].rf === 'o' && C.s.some(x => ITEMS[x].rf === 'o');   // 마주 보는 균열 재료는 셋을 통틀어 하나만
     if (!dup && C.s.length < nslot() && left(id) > 0) { C.s.push(id); SND.put(); } else SND.no(); W.pot(); if (dup) say('같이 넣을 수 없다.'); },
   out(i) { C.s.splice(+i, 1); W.pot(); },
@@ -1037,7 +1041,7 @@ const A = {
   humgive: humGive,
   buy(x) { const [k, id, n] = x.split(','), g = (k === 's' ? seedG(id) : ITEMS[id].g) * n; if (S.gold < g) { SND.no(); return say('골드가 모자라다.'); } S.gold -= g; give(k === 's' ? S.seed : S.inv, id, +n); hud(); save(); reshop(); },
   up(k) { const u = UPS.find(u => u.k === k); if (S.gold < u.g) return; S.gold -= u.g; S.up[k] = 1; sfx('anvil', .3); hud(); save(); W.vulcan(); say(u.n + ' — 됐다.'); },
-  witch: t => W.witch(t),
+  witch: t => W.witch(t), farmshop: t => W.farmshop(t),
   chipx(x) { const [m, n] = x.split(','), v = +n; if (m === 'in') { if (S.gold < v) return SND.no(); S.gold -= v; S.chip += v * CHIP.buy; } else { if (S.chip < v) return SND.no(); S.chip -= v; S.gold += v / CHIP.sell; } sfx('chip'); lastGold = S.gold; hud(); save(); win === 'pawn' ? W.pawn(m) : W.chipx(m); },
   pawn: t => W.pawn(t),
   pzbuy(k) { const o = PRIZES.find(o => o.k === k); if (S.chip < o.c || (o.per === 'd' && S.pzbuy[k] === S.day)) return SND.no(); S.chip -= o.c; give(o.to === 'seed' ? S.seed : S.food, k, 1); if (o.per) S.pzbuy[k] = S.day; hud(); save(); W.prize(); },
@@ -1164,7 +1168,7 @@ function fillT(n, x0, y0, x1, y1) {
 const ACTS = { grocer: ['식재료 좌판', () => W.grocer()], jewel: ['지도윤의 세공점', () => W.jewel(), REST.doyun, '문이 잠겨 있다.'],
   vulcan: ['벌컨의 공방', () => W.vulcan(), REST.vulcan, '문이 잠겨 있다.'],
   witch: ['마녀의 포션 가게', () => W.witch(), REST.witch, '문이 잠겨 있다.'],
-  farm: ['곽상길의 농자재상', () => W.farmshop(), REST.gwak, '문이 잠겨 있다.'] };
+  farm: ['곽상길의 농자재상', () => W.farmshop('s'), REST.gwak, '문이 잠겨 있다.'] };
 Object.assign(ACTS, {
   desk: ['민원 창구', () => W.desk()], rift: ['부산물 좌판', () => W.rift()], eat: ['먹거리 포장마차', () => say('한 끼 먹는 포장마차다. 아직 준비 중이다.')],
   backdeal: ['돗자리 좌판', () => say('출처 모를 물건이 깔려 있다. 아직 준비 중이다.')],
