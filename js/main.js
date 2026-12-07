@@ -147,7 +147,7 @@ const GATE60 = { geiz: () => affOf('theo') >= AFF.sub, daniel: () => !!tfOf('dan
 function addAff(id, n) {
   const cur = affOf(id); let v = Math.min(affCap(id), cur + n);
   if (PEOPLE[id].t === 'm') { if (!S.best[id]) v = Math.min(v, Math.max(cur, AFF.gate90)); if (GATE60[id] && !GATE60[id]()) v = Math.min(v, Math.max(cur, AFF.gate60)); }
-  S.aff[id] = v; return { got: v - cur, stuck: v < cur + n && v < affCap(id) };
+  S.aff[id] = v; return { got: v - cur, stuck: v < cur + n && v < affCap(id), half: Math.floor(v / 5) > Math.floor(cur / 5) };
 }
 const tasteOf = id => TASTE[id].same ? TASTE[TASTE[id].same] : TASTE[id];
 // 그 사람에게 이 요리가 어떤지: * 가장 좋아함, h 좋아함, - 그저 그럼, x 싫어함
@@ -201,7 +201,8 @@ const shown = id => PEOPLE[id] && !openOf(id).name ? '???' : nameOf(id);
 const cellNeed = (id, c) => c === 'rank' ? STATG[STAT[id][0]] : c === 'abil' ? STATG[STAT[id][0]] * 1.5 : 0;
 // 오늘 꺼낼 수 있는 한 번짜리 말: 아직 안 열린 칸이 있고, 조건과 마력량이 맞는 것
 const infoNow = id => (TALK[id].info || []).filter(L => L[1].split(' ').some(c => !openOf(id)[c]) && condOk(id, L[2]) && L[1].split(' ').every(c => S.max >= cellNeed(id, c)));
-const affSnd = got => got > 0 ? sfx('heart', .2) : beep(185, .22, 'triangle', .2, .12);   // 호감이 올랐는지는 소리로 안다(말과 따로 갈 수 있다)
+const affSnd = got => got > 0 ? sfx('heart', .2, .4) : beep(185, .22, 'triangle', .2, .07);   // 선물·선택지: 호감이 올랐는지는 소리로 안다(말과 따로 갈 수 있다). sfx 는 (이름, 몇 초 뒤, 크기)
+const talkSnd = r => { if (r.half) sfx('heart', .2, .3); };   // 말만 걸었을 때는 하트가 반 칸 찰 때만 작게
 // 박다니엘: 처음 만나 경고를 들은 뒤 상태창을 열면 한 번, 마력이 전부 빠지고 창이 닫힌다. 다시 말을 걸면 돌려준다
 function zapCheck(id) {
   if (id !== 'daniel' || S.met.daniel === undefined || tfOf(id).zap) return false;
@@ -223,7 +224,7 @@ function meet(id) {
   const stLine = () => { if (pm) { tf['said:' + pm] = 1; return pickOf(T.st[pm].say); } if (!S.stsaid || S.stsaid.d !== S.day) S.stsaid = { d: S.day, id: {} }; S.stsaid.id[id] = 1; return pickOf(T.st[cur].say); };
   let L = [], ask = null;
   if (first) {
-    S.met[id] = S.day; affSnd(addAff(id, AFF.talk).got);
+    S.met[id] = S.day; talkSnd(addAff(id, AFF.talk));
     if (!ever) { L = T.first.slice(); openUp(id, T.fo); }
     else {
       L.push(tf.thx ? pickOf(T.thx) : lineOf(id, T.hi)); delete tf.thx;
@@ -511,7 +512,7 @@ function encounter(z) {
   if (!encOpen(z)) return; const id = encToday()[z];
   if (!S.enc || S.enc.d !== S.day) S.enc = { d: S.day, z: {} }; S.enc.z[z] = 1;
   const T = TALK[id], ever = S.met[id] !== undefined; if (!ever) openUp(id, T.fo);
-  if (S.met[id] !== S.day) { S.met[id] = S.day; affSnd(addAff(id, AFF.talk).got); }   // 호감은 대화와 똑같이 오른다
+  if (S.met[id] !== S.day) { S.met[id] = S.day; talkSnd(addAff(id, AFF.talk)); }   // 호감은 대화와 똑같이 오른다
   const k = id === 'zen' && Math.random() < .2 ? 'venomquill' : WHITE[z]; give(S.inv, k, 1); save();   // 젠은 가끔 독깃을 준다
   win = null; talk(id, PEOPLE[id].n, (ever ? [pickOf(T.enc)] : T.first.slice()).concat(itLine(pickOf(T.hand), ITEMS[k].n)), 1);
   talkS.dark = 1; talkDraw();   // 지금 선 장면이 아니라 다른 구역이라 배경은 검게 민다

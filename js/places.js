@@ -90,7 +90,7 @@ const PLACES = {
       [P('chipper-a'), -1, 72, { d: 2, act: 'chipout' }], [P('chipper-b'), 122, 72, { d: 2, act: 'chipin' }],   // 바 왼쪽 끝은 칩 → 골드, 오른쪽 끝은 골드 → 칩
       [P('c-bar'), 22, 90, { over: 1 }], [P('c-stool'), 30, 110, { walk: 1 }], [P('c-stool'), 52, 110, { walk: 1 }], [P('c-stool'), 74, 110, { walk: 1 }], [P('c-stool'), 96, 110, { walk: 1 }],   // 의자는 밟고 설 수 있다. 거기서 바 너머로 말을 건다
       [P('slot'), 166, 70, { d: 2, act: 'slot' }], [P('slot-blue'), 198, 70, { d: 2, act: 'slot' }], [P('slot'), 230, 70, { d: 2, act: 'slot' }],
-      [P('blackjack'), 176, 130, { d: 2, act: 'bj' }], [P('roulette'), 238, 128, { d: 2, act: 'wheel' }],
+      [P('blackjack'), 176, 128, { d: 2, act: 'bj' }], [P('roulette'), 238, 128, { d: 2, act: 'wheel' }],
       [P('bingo'), 6, 186, { d: 2, act: 'bingo' }], [P('prize'), 68, 188, { d: 2, act: 'prize' }], [P('plant'), 264, 190]],
     out: ['strip', 9, 5, 0], outx: [8, 9], enter: [8, 10, 3]
   },
