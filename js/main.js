@@ -50,7 +50,7 @@ function newDay() {
 const reqG = (d, t) => Math.round(BASE[t] * REQ.pay * (d === 1 ? 1.4 : 1));
 const reqTop = () => 1 + (S.max >= REQ.mp[0]) + (S.max >= REQ.mp[1]) + (S.max >= REQ.mp[2]);   // 일반 의뢰가 부를 수 있는 가장 높은 등급
 function msReq(id) {
-  const k = ri(3), q = { ty: 'ms', id, say: '(임시) 사정 문장이 아직 없다.' };
+  const k = ri(3), q = { ty: 'ms', id, say: pickOf(TALK[id].req) };
   if (k === 0) { q.d = ri(6); q.t = 3; q.g = Math.round(BASE[3] * (q.d === 1 ? 1.4 : 1) * REQ.msPay); }
   else if (k === 1) { q.c = ADJ[ri(ADJ.length)]; q.ct = 2; q.g = Math.round(BASE[2] * 2 * REQ.msPay); }
   else { q.c = TRI[ri(TRI.length)]; q.ct = 2; q.g = Math.round(BASE[2] * 4 * REQ.msPay); }
@@ -81,13 +81,13 @@ function humTip() {
 }
 function humTalk() {
   ensureWeek(); const h = S.wk.hum, n = KEEP.humming.n; if (S.met.humming !== S.day) S.met.humming = S.day;
-  if (h.done) { save(); return talk('humming', n, ['(임시) 이번 주 건 받았어. 다음 주에 와.']); }
-  if (!h.heard) { h.heard = 1; save(); return talk('humming', n, ['(임시) 구해 줬으면 하는 게 있어.', `${qLabel(h)} 한 병.`]); }
+  if (h.done) { save(); return talk('humming', n, [KTALK.humming.next[1]]); }
+  if (!h.heard) { h.heard = 1; save(); return talk('humming', n, [KTALK.humming.ask[0], `${qLabel(h)} 한 병.`, KTALK.humming.ask2[0]]); }
   save(); W.hum();
 }
 function humGive() {
   const h = S.wk.hum, k = potFit(h)[0]; if (!k || h.done) return SND.no();
-  give(S.pot, k, -1); S.gold += h.g; h.done = 1; const tip = humTip(); hud(); save(); win = null; talk('humming', KEEP.humming.n, [tip, '(임시) 다음 주에 또 와.']);
+  give(S.pot, k, -1); S.gold += h.g; h.done = 1; const tip = humTip(); hud(); save(); win = null; talk('humming', KEEP.humming.n, [KTALK.humming.done[0], KTALK.humming.tip[0], tip, KTALK.humming.next[0]]);
 }
 const give = (o, k, n) => { o[k] = (o[k] || 0) + n; if (o[k] <= 0) delete o[k]; };
 
@@ -144,7 +144,6 @@ const affOf = id => S.aff[id] || 0;
 function addAff(id, n) {
   const cur = affOf(id); let v = Math.min(affCap(id), cur + n);
   if (PEOPLE[id].t === 'm') { if (!S.best[id]) v = Math.min(v, Math.max(cur, AFF.gate90)); if (id === 'sosia' && !(S.rank >= 2)) v = Math.min(v, Math.max(cur, AFF.gate60)); }
-  if (Math.floor(v / 5) > Math.floor(cur / 5)) sfx('heart', .25);   // 하트가 반 칸이라도 차면
   S.aff[id] = v; return { got: v - cur, stuck: v < cur + n && v < affCap(id) };
 }
 const tasteOf = id => TASTE[id].same ? TASTE[TASTE[id].same] : TASTE[id];
@@ -156,37 +155,86 @@ function grade(id, k) {
 }
 const MARK = { '*': ['★', '#ffd978', '가장 좋아하는 것'], h: ['♥', '#ff6fa0', '좋아하는 것'], '-': ['–', '#8ba3c7', '그저 그런 것'], x: ['✕', '#ff8f80', '싫어하는 것'] };
 const mark = g => g ? `<b class="mark" style="color:${MARK[g][1]}" aria-label="${MARK[g][2]}">${MARK[g][0]}</b>` : '<b class="mark"></b>';
-// 말 걸기: 하루 첫 대화에 호감이 오른다. 대사는 아직 임시
-// 가게 주인의 말. 쉬는 날은 가끔 흘린다(게임이 따로 알려 주지 않는다). 나머지 대사는 아직 임시
-const KSAY = {
-  vulcan: ['토요일은 쉬는 검다.', '오늘은 쉬는 날임다.'], doyun: ['일요일엔 문 닫아. 손도 쉬어야 하거든.', '오늘은 쉬는 날이야.'], witch: ['토요일엔 안 열어.', '오늘은 안 팔아.'],
-  gwak: ['일요일은 쉰다.', '오늘은 가게를 닫았다.'], banji: ['화요일엔 창구 닫아.', '오늘은 창구 닫았어.'], humming: ['수요일엔 나 없어.', '오늘은 쉬는 날이야.']
-};
+// ---------- 대사 (js/talk.js, js/talk2.js). 규칙은 docs/기획.md 「대사」
+const pickOf = a => a[ri(a.length)], txt = L => Array.isArray(L) ? L[0] : L, cnd = L => Array.isArray(L) ? L[1] : '';
+const tierOf = id => { const v = affOf(id); return PEOPLE[id].t === 'm' ? (v >= 120 ? 2 : v >= 60 ? 1 : 0) : v >= 60 ? 1 : 0; };   // 호감 단계: 메인 기본·60·120, 서브 기본·60
+const tfOf = id => { S.tf = S.tf || {}; return S.tf[id] || (S.tf[id] = {}); };   // 사람마다 있었던 일
+const flagOn = (id, f) => f === 'best' ? !!S.best[id] : !!tfOf(id)[f];
+const hereWith = id => PLACES[S.scene] ? whoAt(S.scene, S.day).map(p => p.id).filter(k => k !== id) : [];
+// 조건: a1·a2 호감 단계 이상, b0·b1 이하, @장면, +같은 장면의 사람, #있었던 일. away 면 장면 밖(마주치기)이라 @·+ 줄은 안 쓴다
+function condOk(id, c, away) {
+  if (!c) return true; const t = tierOf(id);
+  return c.split(' ').every(k => k[0] === '@' ? !away && S.scene === k.slice(1) : k[0] === '+' ? !away && hereWith(id).includes(k.slice(1)) : k[0] === '#' ? flagOn(id, k.slice(1)) : k[0] === 'a' ? t >= +k[1] : k[0] === 'b' ? t <= +k[1] : true);
+}
+const lineOf = (id, L, away) => { const c = (L || []).filter(x => condOk(id, cnd(x), away)), top = c.filter(x => /a\d/.test(cnd(x))); return c.length ? txt(pickOf(top.length && Math.random() < .6 ? top : c)) : '…'; };
+// 일상 대사: 한 번 한 말은 다 돌 때까지 다시 안 한다. 지금 여기·옆 사람·있었던 일에 걸린 줄을 먼저 꺼낸다
+function dayLines(id, n) {
+  S.said = S.said || {}; const said = S.said[id] || (S.said[id] = []), all = TALK[id].day.map((L, i) => [i, L]).filter(x => condOk(id, cnd(x[1])));
+  let c = all.filter(x => !said.includes(x[0])); if (c.length < n) { said.length = 0; c = all; }
+  const out = [];
+  for (let k = 0; k < n && c.length; k++) { const sp = c.filter(x => /[@+#]|a\d/.test(cnd(x[1]))), j = pickOf(sp.length && Math.random() < .65 ? sp : c); out.push(txt(j[1])); said.push(j[0]); c = c.filter(x => x !== j); }
+  return out;
+}
+function pickAsk(id) {
+  const A0 = TALK[id].ask; if (!A0) return null; S.asked = S.asked || {}; const done = S.asked[id] || (S.asked[id] = []);
+  let c = A0.map((a, i) => [i, a]).filter(x => condOk(id, x[1].if)), f = c.filter(x => !done.includes(x[0])); if (!f.length) { done.length = 0; f = c; }
+  if (!f.length) return null; const j = pickOf(f); done.push(j[0]); return j[1];
+}
+// 상태: 드물게 하루 하나가 뜬다(날짜로 정해진다). perm 은 늘 떠 있다. 보이는지는 마력량에 달렸다
+function stateNow(id) {
+  const T = TALK[id]; if (!T || !T.st) return null; const ks = Object.keys(T.st).filter(k => !T.st[k].perm); if (!ks.length) return null;
+  const R = rng(S.day * 53 + Object.keys(TALK).indexOf(id) * 7 + 11); return R() < STATE.p ? ks[Math.floor(R() * ks.length)] : null;
+}
+const stSees = (id, k) => { const s = TALK[id].st[k], g = STATG[STAT[id][0]]; return S.max >= (s.need !== undefined ? s.need : isFinite(g) ? g * STATE.half : 0); };
+const stSeen = id => S.stsee && S.stsee.d === S.day && S.stsee.id[id], stSaid = id => S.stsaid && S.stsaid.d === S.day && S.stsaid.id[id];
+const stHit = (ans, p) => ans.some(a => a[0] === 'm' ? !p.c && p.m === +a[1] : p.c === a);
+const affSnd = got => got > 0 ? sfx('heart', .2) : beep(185, .22, 'triangle', .2, .12);   // 호감이 올랐는지는 소리로 안다(말과 따로 갈 수 있다)
+// 박다니엘: 처음 만나 경고를 들은 뒤 상태창을 열면 한 번, 마력이 전부 빠지고 창이 닫힌다. 다시 말을 걸면 돌려준다
+function zapCheck(id) {
+  if (id !== 'daniel' || S.met.daniel === undefined || tfOf(id).zap) return false;
+  tfOf(id).zap = 1; S.zmp = S.mp; S.mp = 0; hud(); save(); SND.no(); fxOn('#app', 'fx-big'); return true;
+}
 function meetKeep(id) {
-  const off = (S.day - 1) % 7 === REST[id];
+  const off = (S.day - 1) % 7 === REST[id], T = KTALK[id];
   if (id === 'humming' && !off) return humTalk();
   if (S.met[id] !== S.day) { S.met[id] = S.day; save(); }   // 말을 걸면 이름을 듣는다(상태창에 이름이 뜬다)
-  talk(id, KEEP[id].n, [off ? KSAY[id][1] : Math.random() < .3 ? KSAY[id][0] : '(임시 대사) 아직 할 말이 정해지지 않았다.']);
+  const ab = Object.keys(T.about || {}).filter(k => hereWith(id).includes(k));
+  talk(id, KEEP[id].n, [ab.length && Math.random() < .4 ? T.about[pickOf(ab)] : off ? pickOf(T.off) : Math.random() < .25 ? pickOf(T.rest) : pickOf(T.hi)]);
 }
+// 말 걸기: 하루 첫 대화에 호감이 오르고 인사와 일상을 합쳐 두세 줄을 말한다. 그 뒤로는 종료 대사만 나온다
 function meet(id) {
   if (KEEP[id]) return meetKeep(id);
-  const first = S.met[id] !== S.day; let r = null;
-  if (first) { S.met[id] = S.day; r = addAff(id, AFF.talk); save(); }
-  talk(id, PEOPLE[id].n, ['(임시 대사) 아직 할 말이 정해지지 않았다.'], 1);
+  const T = TALK[id], n = PEOPLE[id].n, tf = tfOf(id), ever = S.met[id] !== undefined, first = S.met[id] !== S.day;
+  if (id === 'daniel' && tf.zap && !tf.zapfix) { tf.zapfix = 1; S.mp = Math.max(S.mp, S.zmp || 0); delete S.zmp; hud(); save(); return talk(id, n, T.zap, 1); }
+  const cur = stateNow(id), stl = cur && stSeen(id) && !stSaid(id), pm = Object.keys(T.st || {}).find(k => T.st[k].perm && tf['see:' + k] && !tf['said:' + k]);
+  const stLine = () => { if (pm) { tf['said:' + pm] = 1; return pickOf(T.st[pm].say); } if (!S.stsaid || S.stsaid.d !== S.day) S.stsaid = { d: S.day, id: {} }; S.stsaid.id[id] = 1; return pickOf(T.st[cur].say); };
+  let L = [], ask = null;
+  if (first) {
+    S.met[id] = S.day; affSnd(addAff(id, AFF.talk).got);
+    if (!ever) L = T.first.slice();
+    else {
+      L.push(tf.thx ? pickOf(T.thx) : lineOf(id, T.hi)); delete tf.thx;
+      if (pm || stl) L.push(stLine());   // 뜬 상태를 보고 말을 걸었을 때만 그 얘기가 나온다
+      else { const k = 1 + (Math.random() < .5 ? 1 : 0); if (Math.random() < STATE.ask) ask = pickAsk(id); L = L.concat(dayLines(id, ask ? k - 1 : k), ask ? ask.q : []); }
+    }
+  } else L = [pm || stl ? stLine() : lineOf(id, T.end)];
+  save(); talk(id, n, L, 1, ask);
 }
-const GIFTSAY = { '*': '(임시 대사) 가장 좋아하는 것을 받았다.', h: '(임시 대사) 좋아하는 것을 받았다.', '-': '(임시 대사) 그저 그런 것을 받았다.', x: '(임시 대사) 싫어하는 것을 받았다.', p: '(임시 대사) 포션을 받았다.', a: '(임시 대사) 장신구를 받았다.' };
 function giveTo(id, k) {
   if (S.gifted[id] === S.day) return;
-  let n, line;
-  if (isD(k)) { const dk = k.slice(2), g = grade(id, dk); n = AFF.gift[g]; line = GIFTSAY[g]; (S.tried[id] = S.tried[id] || {})[dk] = g; if (g === '*') S.best[id] = 1; }
-  else { const p = pp(k); n = AFF.potion[Math.max(p.t, p.ct || 0)]; line = GIFTSAY.p; if (id === 'jaun' && p.c === '15') S.flag.charm = 1; }
-  lgive(k, -1); S.gifted[id] = S.day; const r = addAff(id, n); save();
+  const T = TALK[id], tf = tfOf(id); let n, line;
+  if (isD(k)) { const dk = k.slice(2), g = grade(id, dk); n = AFF.gift[g]; line = lineOf(id, T.gift[g]); (S.tried[id] = S.tried[id] || {})[dk] = g; if (g === '*') S.best[id] = 1; if (g === 'x') tf.hate = 1; }
+  else { const p = pp(k), cur = stateNow(id), st = cur && T.st[cur];
+    if (st && st.ans && stHit(st.ans, p)) { n = STATE.aff; line = pickOf(st.ok); tf.cure = 1; }   // 상태에 맞는 포션: 하급이어도 크게 오른다
+    else { n = AFF.potion[Math.max(p.t, p.ct || 0)]; line = lineOf(id, T.gift.p); }
+    if (id === 'jaun' && p.c === '15') S.flag.charm = 1; }
+  lgive(k, -1); S.gifted[id] = S.day; affSnd(addAff(id, n).got); save();
   win = null; talk(id, PEOPLE[id].n, [line], 1);
 }
 function giveArt(id, a) {
   if (S.extra[id] === S.day || !S.art[a]) return;
-  give(S.art, a, -1); S.extra[id] = S.day; const r = addAff(id, ARTS[a].aff); save();
-  win = null; talk(id, PEOPLE[id].n, [GIFTSAY.a], 1);
+  give(S.art, a, -1); S.extra[id] = S.day; affSnd(addAff(id, ARTS[a].aff).got); if (a === 'ring') tfOf(id).ring = 1; save();
+  win = null; talk(id, PEOPLE[id].n, [lineOf(id, TALK[id].gift[a === 'ring' ? 'ring' : 'art'])], 1);
 }
 const artLeft = a => ARTS[a].per === 'w' ? S.artbuy[a] !== 'w' + Math.floor((S.day - 1) / 7) : S.artbuy[a] !== S.day;
 
@@ -243,15 +291,17 @@ function close() { if (win === 'codex' && C.back) { C.back = 0; return W.cook();
 const STAND = { daniel: '박다니엘', geiz: '가이츠', theo: '테오도르', jaun: '허자운', sosia: '소시아',
   juhwan: '방주환', akasha: '헌터 아카샤', noah: '노아', enjeo: '엔저', sion: '시온', ain: '아인', juho: '박주호', bore: '연보레', zen: '젠', humming: '허밍버드' };
 let talkS = null;
-function talk(who, name, lines, menu) { talkS = { who, name, q: lines.slice(), menu: menu && PEOPLE[who] }; win = 'talk'; $('#mm').classList.remove('on'); $('#mm').style.display = 'none'; held = null; if (!(history.state && history.state.w)) history.pushState({ w: 1 }, ''); talkNext(); }
+function talk(who, name, lines, menu, ask) { talkS = { who, name, q: lines.slice(), menu: menu && PEOPLE[who], ask: ask || null }; win = 'talk'; $('#mm').classList.remove('on'); $('#mm').style.display = 'none'; held = null; if (!(history.state && history.state.w)) history.pushState({ w: 1 }, ''); talkNext(); }
 function talkNext() {
+  if (talkS && talkS.ask && talkS.line !== undefined && !talkS.q.length) return;   // 선택지가 떠 있으면 골라야 넘어간다
   if (!talkS || !talkS.q.length) { talkS = null; return close(); }
   talkS.line = talkS.q.shift(); talkS.stat = 0; talkDraw();
 }
 function talkDraw() {
   const e = $('#win'), id = talkS.who, line = talkS.line, last = !talkS.q.length; e.className = 'talk';
   let acts = '';
-  if (talkS.menu && last) acts = `<div class="tacts"><button class="btn y" data-a="gift" data-x="${id}">선물${S.gifted[id] === S.day && S.extra[id] === S.day ? ' (오늘 줌)' : ''}</button><button class="btn" data-a="talknext">그만</button></div>`;
+  if (talkS.ask && last) acts = `<div class="tacts col">${talkS.ask.o.map((o, i) => `<button class="btn" data-a="pick" data-x="${i}">${o[0]}</button>`).join('')}</div>`;
+  else if (talkS.menu && last) acts = `<div class="tacts"><button class="btn y" data-a="gift" data-x="${id}">선물${S.gifted[id] === S.day && S.extra[id] === S.day ? ' (오늘 줌)' : ''}</button><button class="btn" data-a="talknext">그만</button></div>`;
   // B 단추는 대화 상자에 가려서 안 눌리니 상자 모서리에 같은 일을 하는 단추를 둔다
   e.innerHTML = `<div class="tstage"${talkS.dark ? ' style="background:#05080f"' : ''}>${STAND[id] ? `<img class="px" src="assets/stand/${id}.png" alt="">` : ''}${talkS.stat ? statHtml(id) : ''}</div><div class="tbox"><b class="tname">${talkS.name}</b><button class="tb" data-k="b" aria-label="상태창">B</button><button class="ttext" data-a="talknext"><span>${line}</span>${acts ? '' : '<i class="tnext">▼</i>'}</button>${acts}</div>`;
   e.style.display = 'flex';
@@ -267,8 +317,12 @@ function statHtml(id) {
     const t = S.tried[id] || {}, row = g => Object.keys(t).filter(k => t[k] === g && DISH[k]).map(k => DISH[k].n).join(', ');
     food = ['*', 'h', 'x'].filter(row).map(g => `<div class="sfood">${mark(g)}<span>${row(g)}</span></div>`).join('') || q;
     hearts = `<div class="shearts" role="img" aria-label="호감 하트 ${cap}개 중 ${v / 2}개">${hearts}</div>`; }
+  let stl = '';
+  if (TALK[id] && TALK[id].st) { const T = TALK[id].st, cur = stateNow(id), vis = Object.keys(T).filter(k => (T[k].perm || k === cur) && stSees(id, k)), can = Object.keys(T).some(k => stSees(id, k));
+    vis.forEach(k => { if (T[k].perm) tfOf(id)['see:' + k] = 1; else { if (!S.stsee || S.stsee.d !== S.day) S.stsee = { d: S.day, id: {} }; S.stsee.id[id] = 1; } }); if (vis.length) save();
+    stl = `<div class="line"><span>상태</span>${vis.length ? `<b>${vis.map(k => T[k].n).join(' ')}</b>` : can ? '<b>–</b>' : q}</div>`; }
   return `<div class="stat"><div class="sname">${name}</div>${hearts}
-<div class="line"><span>소속</span>${seen ? `<b>${STATORG[id] || '무소속'}</b>` : q}</div><div class="line"><span>등급</span>${S.max >= need ? `<b>${st[1]}</b>` : q}</div><div class="line"><span>능력</span>${st[2] && S.max >= need * 1.5 ? `<b>${st[2]}</b>` : q}</div>
+<div class="line"><span>소속</span>${seen ? `<b>${STATORG[id] || '무소속'}</b>` : q}</div><div class="line"><span>등급</span>${S.max >= need ? `<b>${st[1]}</b>` : q}</div><div class="line"><span>능력</span>${st[2] && S.max >= need * 1.5 ? `<b>${st[2]}</b>` : q}</div>${stl}
 ${P ? `<div class="line top"><span>선호하는 음식</span>${food.startsWith('<b') ? food : ''}</div>${food.startsWith('<b') ? '' : food}` : ''}</div>`;
 }
 // 휴대폰 뒤로가기로 창 닫기
@@ -405,7 +459,7 @@ function hunt() {
   huntS.pot.forEach(k => { if (k && S.pot[k]) { S.pot[k]--; if (!S.pot[k]) delete S.pot[k]; } });
   const p = Math.min(1, HUNT.p[st] + nh * HUNT.potion) * e, won = Math.random() < p, c = huntS.comp, got = [];
   if (!S.hunted || S.hunted.d !== S.day) S.hunted = { d: S.day, z: {} }; S.hunted.z[z] = 1;
-  if (c) { if (!S.called || S.called.d !== S.day) S.called = { d: S.day, id: {} }; S.called.id[c] = 1; addAff(c, HUNT.affUp); }
+  if (c) { if (!S.called || S.called.d !== S.day) S.called = { d: S.day, id: {} }; S.called.id[c] = 1; addAff(c, HUNT.affUp); tfOf(c).hunt = 1; }
   let gc = 0;
   if (won) {
     const mul = c && COMP.gather.includes(c) ? 1.5 : 1, add = (id, n) => { n = Math.max(1, Math.round(n * mul)); give(S.inv, id, n); const q = got.find(g => g[0] === id); q ? q[1] += n : got.push([id, n, iic(id, 30), ITEMS[id].n]); };
@@ -421,7 +475,7 @@ function hunt() {
   [1100, 1900].forEach(t => setTimeout(() => fxOn('.mobfx', 'fx-shake'), t));
   setTimeout(() => open('hunted', `${ttl(z + '구역 ' + o.col + '색급 균열')}<div class="box" style="text-align:center;padding:14px 0"><div style="font-size:20px;letter-spacing:4px;color:${won ? '#fff0c4' : '#8ba3c7'}">${won ? '토벌 성공' : '토벌 실패'}</div></div>
 ${won ? `<div class="sub">가져온 것</div>${got.map(g => `<div class="row">${g[2]}<span class="g">${g[3]}</span><b class="num">${g[1]}</b></div>`).join('')}
-<div class="box"><div class="line"><span>전투력</span><b class="num">+${gc}</b></div><div class="line"><span>레이트</span><b class="num">+${h.rate}</b></div></div>` : '<div class="sub" style="padding:8px 0">빈손으로 돌아왔다.</div>'}`), 2900);
+<div class="box"><div class="line"><span>전투력</span><b class="num">+${gc}</b></div><div class="line"><span>레이트</span><b class="num">+${h.rate}</b></div></div>` : '<div class="sub" style="padding:8px 0">빈손으로 돌아왔다.</div>'}${c && TALK[c][won ? 'won' : 'lost'] ? `<div class="box" style="font-size:13px;line-height:1.6"><b style="color:#fff0c4">${nameOf(c)}</b><br>${pickOf(TALK[c][won ? 'won' : 'lost'])}</div>` : ''}`), 2900);
 }
 // ---------- 마주치기: 장면 없는 구역에 사람 표식이 뜬다. 가면 그날 어디에도 안 나온 메인·서브 하나를 만난다(마력 안 듦). 누가 어디에 뜨는지는 날짜로 정해진다
 function encToday() {
@@ -436,9 +490,10 @@ const encOpen = z => encToday()[z] && !(S.enc && S.enc.d === S.day && S.enc.z[z]
 function encounter(z) {
   if (!encOpen(z)) return; const id = encToday()[z];
   if (!S.enc || S.enc.d !== S.day) S.enc = { d: S.day, z: {} }; S.enc.z[z] = 1;
-  if (S.met[id] !== S.day) { S.met[id] = S.day; addAff(id, AFF.talk); }   // 호감은 대화와 똑같이 오른다
+  const T = TALK[id], ever = S.met[id] !== undefined;
+  if (S.met[id] !== S.day) { S.met[id] = S.day; affSnd(addAff(id, AFF.talk).got); }   // 호감은 대화와 똑같이 오른다
   const k = id === 'zen' && Math.random() < .2 ? 'venomquill' : WHITE[z]; give(S.inv, k, 1); save();   // 젠은 가끔 독깃을 준다
-  win = null; talk(id, PEOPLE[id].n, ['(임시 대사) 아직 할 말이 정해지지 않았다.', `근처에서 발견했다며 <b>${ITEMS[k].n}</b>을(를) 건넨다.`], 1);
+  win = null; talk(id, PEOPLE[id].n, (ever ? [pickOf(T.enc)] : T.first.slice()).concat(pickOf(T.hand).replace('{it}', `<b>${ITEMS[k].n}</b>`)), 1);
   talkS.dark = 1; talkDraw();   // 지금 선 장면이 아니라 다른 구역이라 배경은 검게 민다
 }
 // ---------- 수련
@@ -613,8 +668,14 @@ ${sel && (FOODS[sel] || ITEMS[sel]) ? `<div class="row"><div class="g"><b>${fnam
     C.cx = mode;
   },
   pawn(t) {
-    t = t || 'in'; W.chipx(t);
-    $('#win .ttl').outerHTML = ttl('반지의 전당포') + `<div class="tabs"><button class="${t === 'in' ? 'on' : ''}" data-a="pawn" data-x="in">골드 → 칩</button><button class="${t === 'out' ? 'on' : ''}" data-a="pawn" data-x="out">칩 → 골드</button></div>`; win = 'pawn';
+    t = t || 'b'; const tb = [['b', '물건'], ['s', '팔기']].map(([k, n]) => `<button class="${t === k ? 'on' : ''}" data-a="pawn" data-x="${k}">${n}</button>`).join('');
+    let b = '';
+    if (t === 'b') b = pawnToday().map((o, i) => { const out = S.pwbuy && S.pwbuy.d === S.day && S.pwbuy.i[i];
+      return `<div class="row">${o[0] === 'art' ? aic(o[1], 30) : o[0] === 'seed' ? sic(o[1], 30) : iic(o[1], 30)}<span class="g">${o[0] === 'art' ? ARTS[o[1]].n : ITEMS[o[1]].n + (o[0] === 'seed' ? ' 씨앗' : '')}</span><button class="btn y" data-a="pwbuy" data-x="${i}" ${out ? 'disabled' : ''}>${out ? '품절' : o[2]}</button></div>`; }).join('');
+    else { const row = (k, id, icn, n, cnt) => `<div class="row">${icn}<span class="g">${n}<small>${cnt}개</small></span><button class="btn y" data-a="pwsell" data-x="${k},${id}">${pawnVal(k, id)}</button></div>`;
+      b = Object.keys(S.inv).filter(id => pawnVal('inv', id)).map(id => row('inv', id, iic(id, 30), ITEMS[id].n, S.inv[id])).join('') + Object.keys(S.food).map(id => row('food', id, fic(id, 30), FOODS[id].n, S.food[id])).join('') + Object.keys(S.art).map(a => row('art', a, aic(a, 30), ARTS[a].n, S.art[a])).join('')
+        || '<div style="font-size:12px;color:#8ba3c7">내놓을 물건이 없다.</div>'; }
+    open('pawn', `${ttl('반지의 전당포')}<div class="sub">가진 골드 <span class="num" style="color:#ffd978">${S.gold}</span></div><div class="tabs">${tb}</div>${b}`);
   },
   prize() {
     open('prize', `${ttl('경품 진열대')}<div class="sub" style="display:flex;gap:6px;align-items:center">${chipTag()}</div>` + PRIZES.map(o => { const ok = !(o.per === 'd' && S.pzbuy[o.k] === S.day);
@@ -636,7 +697,8 @@ ${betRow(spin)}
     SFXN.forEach(n => sfxLoad(n).catch(() => { }));
     const h = S.bj, play = h && h.st === 'play', two = play && h.p.length === 2;
     const res = !h || play ? '' : { bj: '<b style="color:#ffd978">블랙잭</b>&nbsp;', win: '<b style="color:#97e676">이겼다</b>&nbsp;', sur: '<span style="color:#8ba3c7">포기</span>&nbsp;', lose: '<span style="color:#ff8f80">졌다</span>' }[h.res] + (h.pay ? gain(h.pay) : '');
-    open('bj', `<div class="bjdealer"><img class="px" src="assets/stand/bernard.png" alt=""></div><div class="ttl" style="margin-top:6px">블랙잭<span style="order:2;display:flex;gap:5px;align-items:center">${chipTag()}</span></div>
+    const B = KTALK.bernard, dl = !h ? (S.flag.bj ? B.deal[0] : B.first[0]) : play ? '' : h.res === 'bj' ? B.bj[0] : h.res === 'win' ? B.lose[0] : B.deal[0];
+    open('bj', `<div class="bjdealer"><img class="px" src="assets/stand/bernard.png" alt=""></div><div class="sub" style="text-align:center;min-height:16px">${dl}</div><div class="ttl" style="margin-top:6px">블랙잭<span style="order:2;display:flex;gap:5px;align-items:center">${chipTag()}</span></div>
 <div class="felt"><div class="hand">${h ? h.d.map((c, i) => cardHtml(play && i ? null : c)).join('') : ''}${h && !play ? `<span class="tot num">${bjVal(h.d)}</span>` : ''}</div>
 <div class="hand">${h ? h.p.map(cardHtml).join('') : ''}${h ? `<span class="tot num">${bjVal(h.p)}</span>` : ''}</div></div>
 <div class="slotres">${res}</div>
@@ -851,6 +913,14 @@ ${st < 0 ? '<div class="sub" style="padding:8px 0;text-align:center">지원할 �
 };
 
 // ---------- 칩과 도박
+// 전당포: 사 주는 값, 그날 걸리는 물건(날짜로 정해진다)
+const pawnVal = (k, id) => k === 'art' ? Math.round(ARTS[id].g * PAWN.art) : k === 'food' ? Math.max(1, Math.round(FOODG[id] * PAWN.buy)) : ITEMS[id].g ? Math.round(ITEMS[id].g * PAWN.buy) : PAWN.rf[ITEMS[id].rf] || 0;
+function pawnToday() {
+  const R = rng(S.day * 19 + 2), I = Object.keys(ITEMS), pool = I.filter(id => ITEMS[id].k === 'd').map(id => ['seed', id, PAWN.seed])
+    .concat(I.filter(id => ITEMS[id].rift).map(id => ['inv', id, Math.round(ITEMS[id].g * PAWN.sale)]), I.filter(id => ITEMS[id].rf === 'w').map(id => ['inv', id, PAWN.w]), I.filter(id => ITEMS[id].rf === 't').map(id => ['inv', id, PAWN.t]),
+      ['pin', 'pendant', 'brooch'].map(a => ['art', a, Math.round(ARTS[a].g * PAWN.sale)]));
+  const out = []; for (let i = 0; i < PAWN.n; i++) out.push(pool.splice(Math.floor(R() * pool.length), 1)[0]); return out;
+}
 const chipTag = () => `<span class="chipc"></span><span class="num" style="color:#ffb0a8">${S.chip}</span>`;
 let slotS = { last: null, busy: 0 }, farmT = 's';   // farmT: 농자재상에서 마지막으로 본 칸
 // 슬롯 한 판: 결과를 먼저 정하고 칩을 주고받은 뒤 저장한다. 그다음에 릴을 돌려 보여 준다(되돌려 다시 뽑기 막기)
@@ -900,7 +970,7 @@ function bjEnd(kind) {
 function bjDealer() { const h = S.bj; sfx('card-place'); while (bjVal(h.d) < BJ.stand) { h.d.push(bjCard()); sfx('card-place', (h.d.length - 2) * .16); } const p = bjVal(h.p), d = bjVal(h.d); bjEnd(d > 21 || p >= d ? 'win' : 'lose'); }
 function bjAfter() { const v = bjVal(S.bj.p); if (v > 21) return bjEnd('lose'); if (v === 21) return bjEnd('bj'); save(); W.bj(); }
 const BJA = {
-  deal() { const bet = betNow(); if (!bet || S.chip < bet || (S.bj && S.bj.st === 'play')) return SND.no(); S.chip -= bet; S.bj = { bet, p: [bjCard(), bjCard()], d: [bjCard(), bjCard()], st: 'play' }; sfx('chip'); sfx('card-fan', .12); hud(); bjAfter(); },
+  deal() { const bet = betNow(); if (!bet || S.chip < bet || (S.bj && S.bj.st === 'play')) return SND.no(); S.chip -= bet; S.bj = { bet, p: [bjCard(), bjCard()], d: [bjCard(), bjCard()], st: 'play' }; S.flag.bj = 1; sfx('chip'); sfx('card-fan', .12); hud(); bjAfter(); },
   hit() { S.bj.p.push(bjCard()); sfx('card-place'); bjAfter(); },
   stand() { bjDealer(); },
   dbl() { const h = S.bj; if (h.p.length !== 2 || S.chip < h.bet) return SND.no(); S.chip -= h.bet; h.bet *= 2; h.p.push(bjCard()); sfx('chip'); sfx('card-place', .1); hud(); const v = bjVal(h.p); v > 21 ? bjEnd('lose') : v === 21 ? bjEnd('bj') : bjDealer(); },
@@ -999,7 +1069,7 @@ function settle() {
 
 // ---------- 단추
 const A = {
-  talknext() { talkNext(); }, promo, huntsee(z) { W.hunt(+z); }, huntpick(i) { W.hunt(huntS.z, i === 'c' ? 'c' : +i); }, huntpot(x) { const [i, k] = x.split('|'); huntS.pot[+i] = k || null; SND.put(); W.hunt(huntS.z); }, huntcomp(id) { huntS.comp = id || null; W.hunt(huntS.z); }, hunt() { hunt(); }, encounter(z) { encounter(z); }, gather(z) { gather(z); }, train(g) { mgStart(MINI[g].k, g); }, mga() { mgPress('a'); }, mgd(d) { if (MG && !MG.done) MGAME[MG.g].dir(+d, performance.now()); }, mgc(i) { if (MG && !MG.done) MGAME[MG.g].pick(+i, performance.now()); }, me() { W.me(); }, statof(id) { W.stat(id); },
+  talknext() { talkNext(); }, pick(i) { if (!talkS || !talkS.ask) return; const o = talkS.ask.o[+i], id = talkS.who; affSnd(o[1] ? addAff(id, AFF.ask - AFF.talk).got : 0); talkS.ask = null; talkS.q = [o[2]]; save(); talkNext(); }, promo, huntsee(z) { W.hunt(+z); }, huntpick(i) { W.hunt(huntS.z, i === 'c' ? 'c' : +i); }, huntpot(x) { const [i, k] = x.split('|'); huntS.pot[+i] = k || null; SND.put(); W.hunt(huntS.z); }, huntcomp(id) { huntS.comp = id || null; W.hunt(huntS.z); if (id && TALK[id].call) say(`<b>${nameOf(id)}</b> ${pickOf(TALK[id].call)}`); }, hunt() { hunt(); }, encounter(z) { encounter(z); }, gather(z) { gather(z); }, train(g) { mgStart(MINI[g].k, g); }, mga() { mgPress('a'); }, mgd(d) { if (MG && !MG.done) MGAME[MG.g].dir(+d, performance.now()); }, mgc(i) { if (MG && !MG.done) MGAME[MG.g].pick(+i, performance.now()); }, me() { W.me(); }, statof(id) { W.stat(id); },
   mm() { const e = $('#mm'), on = e.classList.toggle('on'); e.firstChild.setAttribute('aria-expanded', on); },
   mute() { S.mute = S.mute ? 0 : 1; save(); W.menu(); },
   travel(sc) {
@@ -1034,7 +1104,7 @@ const A = {
       potFit(q).forEach(k => { const u = Math.min(n, S.pot[k]); give(S.pot, k, -u); n -= u; }); S.gold += q.g; q.done = 1; }
     else if (x === 'dish') { const q = S.wk.dish; if (q.done || !S.dish[q.k]) return SND.no(); give(S.dish, q.k, -1); S.gold += q.g; q.done = 1; }
     else { const q = S.req[+x], k = potFit(q)[0]; if (!k) return SND.no(); let g = q.g; give(S.pot, k, -1);
-      if (q.ty === 'ms') { if (PEOPLE[q.id].t === 'm' && affOf(q.id) >= AFF.gate90) g = Math.round(g * REQ.ms90); addAff(q.id, AFF.req); }
+      if (q.ty === 'ms') { if (PEOPLE[q.id].t === 'm' && affOf(q.id) >= AFF.gate90) g = Math.round(g * REQ.ms90); addAff(q.id, AFF.req); tfOf(q.id).thx = 1; tfOf(q.id).req = 1; }
       if (q.ty === 'gov') S.rate = (S.rate || 0) + q.rate;
       S.gold += g; S.req.splice(+x, 1); }
     hud(); save(); W.market('r');
@@ -1045,6 +1115,9 @@ const A = {
   witch: t => W.witch(t), farmshop: t => W.farmshop(t),
   chipx(x) { const [m, n] = x.split(','), v = +n; if (m === 'in') { if (S.gold < v) return SND.no(); S.gold -= v; S.chip += v * CHIP.buy; } else { if (S.chip < v) return SND.no(); S.chip -= v; S.gold += v / CHIP.sell; } sfx('chip'); lastGold = S.gold; hud(); save(); win === 'pawn' ? W.pawn(m) : W.chipx(m); },
   pawn: t => W.pawn(t),
+  pwsell(x) { const [k, id] = x.split(','), o = k === 'inv' ? S.inv : k === 'food' ? S.food : S.art; if (!o[id]) return; give(o, id, -1); S.gold += pawnVal(k, id); SND.coin(); hud(); save(); W.pawn('s'); },
+  pwbuy(i) { const o = pawnToday()[+i]; if (!o || (S.pwbuy && S.pwbuy.d === S.day && S.pwbuy.i[i])) return; if (S.gold < o[2]) { SND.no(); return say(KTALK.banji.poor[0]); }
+    S.gold -= o[2]; give(o[0] === 'art' ? S.art : o[0] === 'seed' ? S.seed : S.inv, o[1], 1); if (!S.pwbuy || S.pwbuy.d !== S.day) S.pwbuy = { d: S.day, i: {} }; S.pwbuy.i[i] = 1; SND.buy(); hud(); save(); W.pawn('b'); },
   pzbuy(k) { const o = PRIZES.find(o => o.k === k); if (S.chip < o.c || (o.per === 'd' && S.pzbuy[k] === S.day)) return SND.no(); S.chip -= o.c; give(o.to === 'seed' ? S.seed : S.food, k, 1); if (o.per) S.pzbuy[k] = S.day; hud(); save(); W.prize(); },
   slotpull: slotPull,
   bja(k) { if (k !== 'deal' && !(S.bj && S.bj.st === 'play')) return; BJA[k](); }, wheelspin: wheelSpin, bgdeal: () => BGA.deal(), bgpick: i => BGA.pick(i),
@@ -1267,12 +1340,12 @@ function step(d) {
   anim = { fx: S.px, fy: S.py, t0: performance.now() }; S.px = nx; S.py = ny; stepN++;
 }
 function press(k) {
-  if (win === 'talk') { SND.tap(); if (k === 'b') { talkS.stat = !talkS.stat; talkDraw(); } else talkNext(); return; }   // 대화 중 B 는 상태창 열고 닫기
+  if (win === 'talk') { SND.tap(); if (k === 'b') { if (!talkS.stat && zapCheck(talkS.who)) return; talkS.stat = !talkS.stat; talkDraw(); } else talkNext(); return; }   // 대화 중 B 는 상태창 열고 닫기
   if (win === 'stat') { SND.tap(); close(); return; }
   if (win === 'mg') { if (k === 'a') mgPress('a'); return; }   // 미니게임 중에는 B 로 안 닫힌다(닫기 단추로만)
   if (win) { if (k === 'b') { SND.tap(); close(); } return; }
   if (gas) return;
-  if (k === 'b') { const id = SC[S.scene].who && SC[S.scene].who(S.px + DX[S.dir], S.py + DY[S.dir]); if (id) { SND.act(); W.stat(id); } else say('살필 대상이 없다.'); return; }
+  if (k === 'b') { const id = SC[S.scene].who && SC[S.scene].who(S.px + DX[S.dir], S.py + DY[S.dir]); if (id) { if (zapCheck(id)) return; SND.act(); W.stat(id); } else say('살필 대상이 없다.'); return; }
   const a = SC[S.scene].act(S.px + DX[S.dir], S.py + DY[S.dir], k); if (a) { SND.act(); a[1](); }
 }
 function frame() {

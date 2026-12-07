@@ -144,7 +144,7 @@ const CARTSELL = ['noodle', 'bread', 'tofu'], WITCHFOOD = ['oil', 'sugar', 'choc
 const FOODG = { meat: 14, fish: 10, seafood: 14, egg: 4, rice: 4, potato: 4, milk: 5, sugar: 4, tofu: 5, noodle: 5, bread: 5, oil: 4, tomato: 6, choco: 10, strawberry: 10, lemon: 8, greens: 5, tuna: 60, truffle: 60 };
 const COOK = { slot: 3, fail: .25, skcut: .02, floor: .2, markup: 1.15, plus: 2, burnt: 1, mix: 5 };  // 재료 하나에 실패 25%. 기술력 1마다 2%씩 덜고, 원래의 5분의 1 밑으로는 안 내려간다
 // ---------- 호감과 선물 (기획 「호감이 오르는 양」). 취향표는 js/tastes.js
-const AFF = { main: 120, sub: 60, talk: 2, req: 4, gift: { '*': 10, h: 4, '-': 2, x: 0 }, potion: [0, 2, 2, 4, 6], gate90: 90, gate60: 60 };
+const AFF = { main: 120, sub: 60, talk: 2, ask: 4, req: 4, gift: { '*': 10, h: 4, '-': 2, x: 0 }, potion: [0, 2, 2, 4, 6], gate90: 90, gate60: 60 };
 // 관상 아티팩트: 지도윤의 세공점(10 상점가). per d 하루 1개, w 주 1개. 값은 임시
 const ARTS = {
   pin: { n: '진주 귀걸이', aff: 2, g: 200, per: 'd', ic: 'art/pearl-earring', c: '#f2f2e6', d: '어두운 데서 달빛처럼 은은하게 빛난다' },
@@ -158,6 +158,10 @@ const REST = { vulcan: 5, witch: 5, doyun: 6, gwak: 6, banji: 1, humming: 2 };
 // 마녀의 포션 가게: 포션은 기준 값의 sell 배에 팔고, 내 포션은 buy 배에 그 자리에서 사 준다. 값은 임시
 const WITCH = { sell: 2.5, buy: .5 };
 // ---------- 칩과 도박 (기획 「칩」「도박」). 값은 임시
+// 상태 칸(2026-12-07): p 하루에 상태가 뜰 확률, half 상태가 보이는 마력량 = 등급 문턱의 몇 배, aff 맞는 포션을 줬을 때 오르는 호감(확정 10), ask 메인의 첫 대화에 선택지가 뜰 확률. aff 말고는 임시
+const STATE = { p: .14, half: .5, aff: 10, ask: .35 };
+// 전당포(2026-12-07, 숫자는 임시): 사 주는 값은 가게 값의 buy 배(장신구는 art 배), 값이 없는 균열 재료는 rf 표. 그날 걸리는 물건은 n 개, 가게 값의 sale 배. 진한 씨앗 seed, 백색급 재료 w, 삼각 재료 t
+const PAWN = { buy: .4, art: .5, rf: { w: 5, t: 50, o: 120 }, n: 2, sale: .7, seed: 40, w: 14, t: 130 };
 const CHIP = { buy: 10, sell: 20 };   // 1골드에 칩 10개, 칩 20개에 1골드
 // 경품 진열대: 칩으로만 산다. per d 하루 1개
 const PRIZES = [
