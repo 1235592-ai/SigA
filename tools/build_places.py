@@ -138,6 +138,18 @@ ds = np.array(Image.open(SRC + 'door-set.png').convert('RGBA'))[5::10, 5::10]
 for k, name in enumerate(['door-wood', 'door-steel', 'door-white', 'win-wood', 'win-bars', 'win-paper', 'junk-door', 'win-bars-b', 'win-grid', 'win-nine', 'crates']):
     c = ds[k // 6 * 40:k // 6 * 40 + 40, k % 6 * 40:k % 6 * 40 + 40]; ys, xs = np.where(c[..., 3] > 0)
     got[name] = Image.fromarray(c[ys.min():ys.max() + 1, xs.min():xs.max() + 1]); print('%-14s %-16s %3dx%-3d' % ('door-set', name, got[name].width, got[name].height))
+from scipy import ndimage
+z = np.array(got['door-steel']); hole = ndimage.binary_fill_holes(z[..., 3] > 0) & (z[..., 3] == 0); z[hole] = (14, 13, 20, 255)   # 레이븐 바 문: 비워 둔 창은 일단 검게(사용자). 문은 3분의 4 로 키운다(점이 커져도 된다고 함)
+got['door-raven'] = snap.rescale(Image.fromarray(z), 4, 3)
+z = np.array(got['win-nine']).astype(float); rgb = z[..., :3]; lum = rgb.mean(2); on = z[..., 3] > 0   # 만물상 창: 창살을 나무색으로, 유리는 따뜻한 불빛으로, 둘레에 빛이 번진다
+glass = on & (rgb[..., 2] > rgb[..., 0] + 25); frame = on & ~glass & (lum > 45)
+rgb[frame] = (lum[frame] / lum[frame].max())[:, None] * np.array([150, 96, 58]) + np.array([20, 10, 6])
+t = ((lum[glass] - lum[glass].min()) / max(1, np.ptp(lum[glass])))[:, None]; rgb[glass] = (1 - t) * np.array([238, 158, 66]) + t * np.array([255, 232, 160])
+P_ = 11; big = np.zeros((z.shape[0] + P_ * 2, z.shape[1] + P_ * 2, 4)); gm = np.zeros(big.shape[:2]); gm[P_:-P_, P_:-P_] = glass
+gl = ndimage.gaussian_filter(gm, 4.6); gl = np.round(np.minimum(1, gl / gl.max() * 1.5) * 6) / 6      # 다섯 단으로 끊어 도트처럼 번지게
+big[..., :3] = (255, 196, 110); big[..., 3] = gl * 150
+sub = big[P_:-P_, P_:-P_]; sub[on] = np.concatenate([rgb, z[..., 3:]], 2)[on]
+got['win-warm'] = Image.fromarray(big.clip(0, 255).astype(np.uint8))
 for n in ('junk-door', 'win-bars-b'): got[n] = tone(got[n], .95, .7, (120, 128, 122), .12)      # 13구역에 놓는 것
 got['junkdoor'] = strip_edge(got['junkdoor'])
 got['junkdoor'] = tone(got['junkdoor'], .95, .7, (120, 128, 122), .12)      # 13구역 안개 빛에 맞춘다. 창의 불빛은 남긴다
