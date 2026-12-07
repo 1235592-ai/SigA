@@ -226,6 +226,14 @@ function meetCast(id) {
   if (ab.length && n && Math.random() < .4) line = T.about[pickOf(ab)]; else { line = T.hi[n % T.hi.length]; S.cn[id] = n + 1; }
   S.met[id] = S.day; save(); talk(id, CAST[id].n, [line]);
 }
+// 그 사람이 오늘 한 일상 대사 수. STATE.day 줄까지는 말을 다시 걸거나 대화창을 누르면 이어서 나온다
+const dlOf = () => { if (!S.dl || S.dl.d !== S.day) S.dl = { d: S.day, n: {}, inf: {} }; return S.dl; };
+function moreLine(id) {
+  const D = dlOf(); if ((D.n[id] || 0) >= STATE.day) return null;
+  const inf = D.inf[id] ? [] : infoNow(id); let line;
+  if (inf.length) { const I = pickOf(inf); line = I[0]; openUp(id, I[1]); D.inf[id] = 1; } else line = dayLines(id, 1)[0];
+  if (!line) return null; D.n[id] = (D.n[id] || 0) + 1; save(); return line;
+}
 // 말 걸기: 하루 첫 대화에 호감이 오르고 인사와 일상을 합쳐 두세 줄을 말한다. 그 뒤로는 종료 대사만 나온다
 function meet(id) {
   if (KEEP[id]) return meetKeep(id);
@@ -234,7 +242,7 @@ function meet(id) {
   if (id === 'daniel' && tf.zap && !tf.zapfix) { tf.zapfix = 1; S.mp = Math.max(S.mp, S.zmp || 0); delete S.zmp; hud(); save(); return talk(id, n, T.zap, 1); }
   const cur = stateNow(id), stl = cur && stSeen(id) && !stSaid(id), pm = Object.keys(T.st || {}).find(k => T.st[k].perm && tf['see:' + k] && !tf['said:' + k]);
   const stLine = () => { if (pm) { tf['said:' + pm] = 1; return pickOf(T.st[pm].say); } if (!S.stsaid || S.stsaid.d !== S.day) S.stsaid = { d: S.day, id: {} }; S.stsaid.id[id] = 1; return pickOf(T.st[cur].say); };
-  let L = [], ask = null;
+  let L = [], ask = null, fin = false;
   if (first) {
     S.met[id] = S.day; talkSnd(addAff(id, AFF.talk));
     if (!ever) { L = T.first.slice(); openUp(id, T.fo); }
@@ -242,11 +250,11 @@ function meet(id) {
       L.push(tf.thx ? pickOf(T.thx) : lineOf(id, T.hi)); delete tf.thx;
       if (pm || stl) L.push(stLine());   // 뜬 상태를 보고 말을 걸었을 때만 그 얘기가 나온다
       else { let k = 1 + (Math.random() < .5 ? 1 : 0); const inf = infoNow(id);
-        if (inf.length) { const I = pickOf(inf); L.push(I[0]); openUp(id, I[1]); k--; }   // 하루에 하나, 들으면 상태창 칸이 열린다
-        if (Math.random() < STATE.ask) ask = pickAsk(id); L = L.concat(dayLines(id, Math.max(0, ask ? k - 1 : k)), ask ? ask.q : []); }
+        if (inf.length) { const I = pickOf(inf); L.push(I[0]); openUp(id, I[1]); k--; dlOf().inf[id] = 1; dlOf().n[id] = (dlOf().n[id] || 0) + 1; }   // 하루에 하나, 들으면 상태창 칸이 열린다
+        if (Math.random() < STATE.ask) ask = pickAsk(id); const dl = dayLines(id, Math.max(0, ask ? k - 1 : k)); dlOf().n[id] = (dlOf().n[id] || 0) + dl.length; L = L.concat(dl, ask ? ask.q : []); }
     }
-  } else L = [pm || stl ? stLine() : lineOf(id, T.end)];
-  save(); talk(id, n, L, 1, ask);
+  } else if (pm || stl) L = [stLine()]; else { const m = moreLine(id); L = [m || lineOf(id, T.end)]; fin = !m; }
+  save(); talk(id, n, L, 1, ask); talkS.more = !fin;
 }
 function giveTo(id, k) {
   if (S.gifted[id] === S.day) return;
@@ -325,6 +333,7 @@ let talkS = null;
 function talk(who, name, lines, menu, ask) { if (PEOPLE[who]) name = null; talkS = { who, name, q: lines.slice(), menu: menu && PEOPLE[who], ask: ask || null }; win = 'talk'; $('#mm').classList.remove('on'); $('#mm').style.display = 'none'; held = null; if (!(history.state && history.state.w)) history.pushState({ w: 1 }, ''); talkNext(); }
 function talkNext() {
   if (talkS && talkS.ask && talkS.line !== undefined && !talkS.q.length) return;   // 선택지가 떠 있으면 골라야 넘어간다
+  if (talkS && !talkS.q.length && talkS.more) { const id = talkS.who, m = moreLine(id); if (m) talkS.q = [m]; else { talkS.more = 0; talkS.q = [lineOf(id, TALK[id].end)]; } }
   if (!talkS || !talkS.q.length) { talkS = null; return close(); }
   talkS.line = talkS.q.shift(); talkS.stat = 0; talkDraw();
 }
@@ -332,7 +341,7 @@ function talkDraw() {
   const e = $('#win'), id = talkS.who, line = talkS.line, last = !talkS.q.length; e.className = 'talk';
   let acts = '';
   if (talkS.ask && last) acts = `<div class="tacts col">${talkS.ask.o.map((o, i) => `<button class="btn" data-a="pick" data-x="${i}">${o[0]}</button>`).join('')}</div>`;
-  else if (talkS.menu && last) acts = `<div class="tacts"><button class="btn y" data-a="gift" data-x="${id}">선물${S.gifted[id] === S.day && S.extra[id] === S.day ? ' (오늘 줌)' : ''}</button><button class="btn" data-a="talknext">그만</button></div>`;
+  else if (talkS.menu && last) acts = `<div class="tacts"><button class="btn y" data-a="gift" data-x="${id}">선물${S.gifted[id] === S.day && S.extra[id] === S.day ? ' (오늘 줌)' : ''}</button><button class="btn" data-a="talkend">그만</button></div>`;
   // B 단추는 대화 상자에 가려서 안 눌리니 상자 모서리에 같은 일을 하는 단추를 둔다
   e.innerHTML = `<div class="tstage"${talkS.dark ? ' style="background:#05080f"' : ''}>${STAND[id] ? `<img class="px" src="assets/stand/${id}.png" alt="">` : ''}${talkS.stat ? statHtml(id) : ''}</div><div class="tbox"><b class="tname">${talkS.name || shown(id)}</b><button class="tb" data-k="b" aria-label="상태창">B</button><button class="ttext" data-a="talknext"><span>${line}</span>${acts ? '' : '<i class="tnext">▼</i>'}</button>${acts}</div>`;
   e.style.display = 'flex';
@@ -1104,7 +1113,7 @@ function settle() {
 
 // ---------- 단추
 const A = {
-  talknext() { talkNext(); }, pick(i) { if (!talkS || !talkS.ask) return; const o = talkS.ask.o[+i], id = talkS.who; affSnd(o[1] ? addAff(id, AFF.ask - AFF.talk).got : 0); talkS.ask = null; talkS.q = [o[2]]; save(); talkNext(); }, promo, huntsee(z) { W.hunt(+z); }, huntpick(i) { W.hunt(huntS.z, i === 'c' ? 'c' : +i); }, huntpot(x) { const [i, k] = x.split('|'); huntS.pot[+i] = k || null; SND.put(); W.hunt(huntS.z); }, huntcomp(id) { huntS.comp = id || null; W.hunt(huntS.z); if (id && TALK[id].call) say(`<b>${nameOf(id)}</b> ${pickOf(TALK[id].call)}`); }, hunt() { hunt(); }, encounter(z) { encounter(z); }, gather(z) { gather(z); }, train(g) { mgStart(MINI[g].k, g); }, mga() { mgPress('a'); }, mgd(d) { if (MG && !MG.done) MGAME[MG.g].dir(+d, performance.now()); }, mgc(i) { if (MG && !MG.done) MGAME[MG.g].pick(+i, performance.now()); }, me() { W.me(); }, statof(id) { W.stat(id); },
+  talknext() { talkNext(); }, talkend() { talkS = null; close(); }, pick(i) { if (!talkS || !talkS.ask) return; const o = talkS.ask.o[+i], id = talkS.who; affSnd(o[1] ? addAff(id, AFF.ask - AFF.talk).got : 0); talkS.ask = null; talkS.q = [o[2]]; save(); talkNext(); }, promo, huntsee(z) { W.hunt(+z); }, huntpick(i) { W.hunt(huntS.z, i === 'c' ? 'c' : +i); }, huntpot(x) { const [i, k] = x.split('|'); huntS.pot[+i] = k || null; SND.put(); W.hunt(huntS.z); }, huntcomp(id) { huntS.comp = id || null; W.hunt(huntS.z); if (id && TALK[id].call) say(`<b>${nameOf(id)}</b> ${pickOf(TALK[id].call)}`); }, hunt() { hunt(); }, encounter(z) { encounter(z); }, gather(z) { gather(z); }, train(g) { mgStart(MINI[g].k, g); }, mga() { mgPress('a'); }, mgd(d) { if (MG && !MG.done) MGAME[MG.g].dir(+d, performance.now()); }, mgc(i) { if (MG && !MG.done) MGAME[MG.g].pick(+i, performance.now()); }, me() { W.me(); }, statof(id) { W.stat(id); },
   mm() { const e = $('#mm'), on = e.classList.toggle('on'); e.firstChild.setAttribute('aria-expanded', on); },
   mute() { S.mute = S.mute ? 0 : 1; save(); W.menu(); },
   travel(sc) {

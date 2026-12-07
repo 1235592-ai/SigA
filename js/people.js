@@ -60,20 +60,20 @@ function keepRest(dayN) {
   return KDAY[dayN] = out;
 }
 // 조연: 호감이 없다. 역할이 있는 사람(d 없음)은 매일 그 자리에 서고, 나머지는 일주일에 하루(d: 0 월 ~ 6 일)만 나온다. 같이 다니는 사람은 같은 날 옆 칸에 선다.
-// 누가 어디에 무슨 요일에 서는지는 전부 임시다(Claude가 정했다). 자리는 메인·서브 자리(SPOTS)와 겹치지 않게 따로 잡았다
+// 누가 어디에 무슨 요일에 서는지는 전부 임시다(Claude가 정했다). 자리는 메인·서브 자리(SPOTS)와 겹치지 않게 따로 잡았다. 앞에 그려지는 물건에 안 가리는 칸으로 골랐다(탁자 뒤에 앉은 킹피셔만 발끝이 가린다)
 const CAST = {
-  unha: { n: '서운하', at: ['lobby', 14, 6] }, munhyuk: { n: '주문혁', at: ['gym', 13, 4] }, bernard: { n: '베르나르', at: ['casino', 12, 5] },
+  unha: { n: '서운하', at: ['lobby', 14, 6] }, munhyuk: { n: '주문혁', at: ['gym', 13, 4] }, bernard: { n: '베르나르', at: ['casino', 10, 6] },
   magpie: { n: '매그파이', at: ['tavern', 12, 7] }, kingfisher: { n: '킹피셔', at: ['tavern', 13, 7] },
-  satya: { n: '사티야', at: ['plaza', 4, 5], d: 0 }, hornet: { n: '호넷', at: ['plaza', 4, 5], d: 2 }, papili: { n: '파필리', at: ['plaza', 5, 5], d: 2 },
-  jinha: { n: '진하', at: ['plaza', 4, 5], d: 4 }, pungwol: { n: '추풍월', at: ['plaza', 5, 5], d: 4 },
-  siyeol: { n: '천시열', at: ['lobby', 2, 8], d: 4 }, seol: { n: '서문 설', at: ['lobby', 2, 8], d: 5 },
+  satya: { n: '사티야', at: ['plaza', 6, 5], d: 0 }, hornet: { n: '호넷', at: ['plaza', 6, 5], d: 2 }, papili: { n: '파필리', at: ['plaza', 7, 5], d: 2 },
+  jinha: { n: '진하', at: ['plaza', 6, 5], d: 4 }, pungwol: { n: '추풍월', at: ['plaza', 7, 5], d: 4 },
+  siyeol: { n: '천시열', at: ['lobby', 5, 8], d: 4 }, seol: { n: '서문 설', at: ['lobby', 5, 8], d: 5 },
   wicheon: { n: '위천', at: ['park', 7, 7], d: 1 }, gakyul: { n: '각율', at: ['park', 8, 7], d: 1 }, kan: { n: '칸', at: ['park', 7, 7], d: 3 }, hakyung: { n: '길하경', at: ['park', 7, 7], d: 5 },
   sihan: { n: '안시한', at: ['gym', 6, 8], d: 0 }, hwan: { n: '남궁 환', at: ['gym', 6, 8], d: 1 }, lvlong: { n: '뤼롱', at: ['gym', 7, 8], d: 1 },
   horan: { n: '유호란', at: ['gym', 6, 8], d: 2 }, garam: { n: '연가람', at: ['gym', 10, 8], d: 2 }, haris: { n: '하리스 하이른', at: ['gym', 6, 8], d: 3 }, maro: { n: '마로', at: ['gym', 7, 8], d: 3 },
   capri: { n: '카프리치오', at: ['gym', 6, 8], d: 4 }, yeonho: { n: '최연호', at: ['gym', 6, 8], d: 5 }, sol: { n: '독고 솔', at: ['gym', 7, 8], d: 5 }, junhyung: { n: '표준형', at: ['gym', 6, 8], d: 6 },
   eagle: { n: '이글', at: ['tavern', 9, 6], d: 0 }, gyeolok: { n: '강결옥', at: ['tavern', 9, 6], d: 5 }, kenji: { n: '켄지', at: ['tavern', 10, 6], d: 5 },
   baekju: { n: '백주', at: ['market', 5, 8], d: 6 }, heukya: { n: '흑야', at: ['market', 6, 8], d: 6 },
-  mitra: { n: '미트라', at: ['shops', 13, 7], d: 2 }, hoeju: { n: '상회주', at: ['casino', 12, 9], d: 4 }, narada: { n: '나라다', at: ['fog', 7, 6], d: 3 }
+  mitra: { n: '미트라', at: ['shops', 14, 7], d: 2 }, hoeju: { n: '상회주', at: ['casino', 12, 9], d: 4 }, narada: { n: '나라다', at: ['fog', 7, 6], d: 3 }
 };
 const nameOf = id => (PEOPLE[id] || KEEP[id] || CAST[id]).n;
 // 그날 그 장면에 서는 사람과 칸
