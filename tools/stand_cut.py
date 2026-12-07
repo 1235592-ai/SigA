@@ -8,7 +8,7 @@ from PIL import Image
 from scipy import ndimage
 import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from stand_an import native, bgmask, BG
-BGIDS={'daniel':[4,8,6,5,11],'geiz':[58,60,74,73],'theo':[7,9],'jaun':[],'sosia':[3,14,15]}
+BGIDS={'daniel':[4,8,6,5,11],'geiz':[58,60,74,73],'jaun':[],'sosia':[3,14,15]}
 # 서브 아홉은 갇힌 덩어리가 5칸 이상이면 전부 머리카락 사이나 팔과 몸 사이였다. 아닌 것만 KEEP 에 적는다
 MINBG={'jaun':5,'juhwan':5,'akasha':6,'noah':5,'enjeo':6,'sion':5,'ain':5,'juho':5,'bore':5,'zen':5}
 NOPRESS=['bernard']   # 흰 셔츠라 밝은 점 누르기를 안 한다. 갇힌 흰 덩어리는 손에 든 카드라 남긴다
@@ -16,8 +16,10 @@ FLIP=['bore']   # 좌우로 뒤집어 쓰는 그림(사용자 지시)
 KEEP={'juhwan':[29],'ain':[23]}   # 방주환 오른눈 흰자, 아인 소매 끝
 # 머리카락 색들, 손대지 않을 얼굴 상자(원래 도트 좌표), 눌러 칠할 색
 HAIRFIX={'jaun':([(90,54,38),(12,7,6),(106,64,44),(72,43,30),(53,32,22),(33,20,14),(132,80,55)],(92,40,166,122),(12,7,6))}
+READY_=['humming','theo']   # 맨 아래 READY 와 같다. 이 사람들은 배경 따기를 건너뛴다
 out=sys.argv[1] if len(sys.argv)>1 else 'assets/stand'
 for n in BG:
+    if n in READY_: continue
     c=native(n); m=bgmask(n,c); lab,k=ndimage.label(m)
     BGIDS.setdefault(n,[])
     border=set(lab[0].tolist())|set(lab[-1].tolist())|set(lab[:,0].tolist())|set(lab[:,-1].tolist()); border.discard(0)
@@ -85,7 +87,7 @@ for n in BG:
         else: print('   !! 덧칠 그림 크기가 안 맞음',pt.shape,rgba.shape)
     Image.fromarray(rgba).save('%s/%s.png'%(out,n)); print('  ',rgba.shape[1],'x',rgba.shape[0])
 # 사용자가 이미 투명하게 따서 준 그림: 한 칸 4픽셀을 원래 도트 크기로 줄이고 빈 둘레만 잘라 낸다. 다른 손질은 안 한다
-READY=['humming']
+READY=['humming','theo']   # 테오도르는 2026-12-08 에 사용자가 투명하게 딴 새 그림(파란 셔츠)으로 바꿨다
 for n in READY:
     a=np.array(Image.open('assets/src/stand/%s.png'%n).convert('RGBA')); H,W=a.shape[0]//4,a.shape[1]//4
     c=a[:H*4,:W*4].reshape(H,4,W,4,4)[:,1,:,1].copy(); c[c[...,3]<128]=0
