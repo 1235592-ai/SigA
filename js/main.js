@@ -64,7 +64,7 @@ function msReq(id) {
 function genReqs() {
   const top = reqTop(), gen = () => { const d = ri(6), t = 1 + ri(top); return { ty: 'g', nick: NICKS[ri(NICKS.length)], d, t, g: reqG(d, t) }; };
   const rk = S.rank || 0, gt = REQ.govT[rk], L = [gen(), gen(), { ty: 'gov', d: ri(6), t: gt, g: Math.round(BASE[gt] * REQ.govPay), rate: REQ.govRate[rk] }];
-  const t = week(Math.floor((S.day - 1) / 7))[(S.day - 1) % 7], free = Object.keys(PEOPLE).filter(id => !PEOPLE[id].fix && !t[id]);   // 오늘 어느 장면에도 안 나온 메인·서브가 보낸다
+  const t = dayTab(S.day), free = Object.keys(PEOPLE).filter(id => !PEOPLE[id].fix && !t[id]);   // 오늘 어느 장면에도 안 나온 메인·서브가 보낸다
   for (let i = 0; i < 2 && free.length; i++) L.push(msReq(free.splice(ri(free.length), 1)[0]));
   S.req = L;
 }
@@ -487,10 +487,16 @@ function huntsToday() {
     while (SIT.team[b][1] === SIT.rift[a][1]) b = (b + 1) % SIT.team.length;   // 두 사정의 답이 같지 않게
     out[zz] = { col, mob: MOBS[Math.floor(R() * MOBS.length)], sit: [SIT.rift[a], SIT.team[b]] };
   }
+  // 묵린만(지도 0번): 토·일 이틀 같은 균열이 떠 있다. 전투력이 모자라도 뜬다. 깨면 그 주에는 닫힌다
+  const wk = Math.floor((S.day - 1) / 7);
+  if (SEA.days.includes((S.day - 1) % 7) && S.seaDone !== wk) { const Q = rng(sd() + wk * 211 + 5), a = Math.floor(Q() * SIT.rift.length); let b = Math.floor(Q() * SIT.team.length);
+    while (SIT.team[b][1] === SIT.rift[a][1]) b = (b + 1) % SIT.team.length;
+    out[0] = { col: SEA.col, mob: MOBS[Math.floor(Q() * MOBS.length)], sit: [SIT.rift[a], SIT.team[b]], sea: 1 }; }
   return out;
 }
 const huntOpen = z => huntsToday()[z] && !(S.hunted && S.hunted.d === S.day && S.hunted.z[z]);
 let huntS = null;
+const zname = z => +z ? z + '구역' : '묵린만';
 const called = id => S.called && S.called.d === S.day && S.called.id[id];
 const compOk = (id, col) => GRANK[STAT[id][0]] <= GRANK[HUNT[col].g] && affOf(id) >= HUNT.aff[PEOPLE[id].t === 'm' ? 'm' : 's'] && !called(id);   // 자기 등급보다 낮은 균열에는 안 온다
 const compList = col => COMP.fight.concat(COMP.gather).filter(id => compOk(id, col));
@@ -513,19 +519,20 @@ function hunt() {
     for (let i = 0; i < 2 + nh; i++) add(any('w'), 1 + ri(h.tier + 1));   // 사정을 맞춘 만큼 더 가져온다
     if (h.tier >= 3 || Math.random() < .12 * h.tier) add(any('t'), h.tier >= 3 ? 1 + ri(2) : 1);
     if (o.col === '자' || (o.col === '적' && Math.random() < .25)) add(any('o'), 1);
+    if (o.sea) { for (let i = 0; i < SEA.o; i++) add(any('o'), 1); S.seaDone = Math.floor((S.day - 1) / 7); }
     if (Math.random() < .2 + .1 * h.tier) { const ks = Object.keys(ITEMS).filter(k => ITEMS[k].k === (h.tier >= 3 ? 'g' : 'd')); if (ks.length) { const k = ks[ri(ks.length)]; give(S.seed, k, 1); got.push([k, 1, sic(k, 30), ITEMS[k].n + ' 씨앗']); } }
     gc = h.up; S.cp = r1(S.cp + gc); S.rate = (S.rate || 0) + h.rate;
   } else { S.fail = S.day; S.failc = c || null; }   // 실패하면 그날이 끝난다(결과 창을 닫으면 정산)
   hud(); save(); huntS = null; sfx('hunt-in'); sfx('hunt-hit', 1.1); sfx('hunt-hit', 1.9); sfx(won ? 'hunt-win' : 'hunt-lose', 2.9);
   open('hunting', `<div style="height:100%;display:flex;align-items:center;justify-content:center;background:#060a12"><div class="mobfx" style="filter:drop-shadow(0 0 5px ${RIFTC[o.col]})">${ic('mob/' + o.mob, '#0b0f18', 180)}</div></div>`, true);
   [1100, 1900].forEach(t => setTimeout(() => fxOn('.mobfx', 'fx-shake'), t));
-  setTimeout(() => open('hunted', `${ttl(z + '구역 ' + o.col + '색급 균열')}<div class="box" style="text-align:center;padding:14px 0"><div style="font-size:20px;letter-spacing:4px;color:${won ? '#fff0c4' : '#8ba3c7'}">${won ? '토벌 성공' : '토벌 실패'}</div></div>
+  setTimeout(() => open('hunted', `${ttl(zname(z) + ' ' + o.col + '색급 균열')}<div class="box" style="text-align:center;padding:14px 0"><div style="font-size:20px;letter-spacing:4px;color:${won ? '#fff0c4' : '#8ba3c7'}">${won ? '토벌 성공' : '토벌 실패'}</div></div>
 ${won ? `<div class="sub">가져온 것</div>${got.map(g => `<div class="row">${g[2]}<span class="g">${g[3]}</span><b class="num">${g[1]}</b></div>`).join('')}
 <div class="box"><div class="line"><span>전투력</span><b class="num">+${gc}</b></div><div class="line"><span>레이트</span><b class="num">+${h.rate}</b></div></div>` : '<div class="sub" style="padding:8px 0">빈손으로 돌아왔다.</div>'}${c && TALK[c][won ? 'won' : 'lost'] ? `<div class="box" style="font-size:13px;line-height:1.6"><b style="color:#fff0c4">${nameOf(c)}</b><br>${pickOf(TALK[c][won ? 'won' : 'lost'])}</div>` : ''}`), 2900);
 }
 // ---------- 마주치기: 장면 없는 구역에 사람 표식이 뜬다. 가면 그날 어디에도 안 나온 메인·서브 하나를 만난다(마력 안 듦). 누가 어디에 뜨는지는 날짜로 정해진다
 function encToday() {
-  const R = rng(sd() + S.day * 17 + 9), t = week(Math.floor((S.day - 1) / 7))[(S.day - 1) % 7], z = Object.keys(WHITE).map(Number), out = {};
+  const R = rng(sd() + S.day * 17 + 9), t = dayTab(S.day), z = Object.keys(WHITE).map(Number), out = {};
   let free = Object.keys(PEOPLE).filter(id => !PEOPLE[id].fix && !t[id]);
   if (t.geiz) free = free.filter(id => id !== 'theo'); if (t.theo) free = free.filter(id => id !== 'geiz');   // 가이츠와 테오도르는 같은 날 나오지 않는다
   const n = 1 + (R() < .4 ? 1 : 0);
@@ -901,19 +908,32 @@ ${dry && !S.up.water ? `<div class="line" style="color:#ff8f80"><span>물 안 �
     open('hum', `${ttl('허밍버드')}<div class="row">${k ? pic(pp(k), 30) : '<i class="q">?</i>'}<span class="g">${qLabel(h)} 한 병<small>${k ? pname(pp(k)) + ctext(pp(k)) : '가진 것 없음'}</small></span><span class="coin"></span><b class="num" style="color:#ffd978">${h.g}</b></div>
 <div style="flex:1"></div><button class="box gold big stick" data-a="humgive" ${k ? '' : 'disabled'}>${K}건넨다</button>`);
   },
-  desk() {
-    const r = S.rank || 0, P = PROMO[r]; let b;
-    if (!P) b = '<div class="sub" style="padding:8px 0">더 오를 등급이 없다.</div>';
-    else if ((S.rate || 0) < P.rate) b = '<div class="sub" style="padding:8px 0">지금은 볼 일이 없다.</div>';
-    else { const pk0 = promoPick(P.need), full = pk0.every(Boolean);
-      b = '<div class="sub">승급 심사 · 낸 것은 돌려받지 못한다</div>' + P.need.map((sl, i) => { const k = pk0[i], p = k && pp(k); return `<div class="row">${k ? pic(p, 30) : '<i class="q">?</i>'}<span class="g">${slotLabel(sl)}<small>${k ? pname(p) + ctext(p) : '가진 것 없음'}</small></span></div>`; }).join('')
-        + `<div style="flex:1"></div><button class="box gold big stick" data-a="promo" ${full ? '' : 'disabled'}>${K}낸다</button>`; }
-    const aid = !S.flag.aid && S.gold <= AID.under ? `<div class="row"><span class="g">신입 서포터 지원금</span><span class="coin"></span><b class="num" style="color:#ffd978">${AID.g}</b><button class="btn y" data-a="aid">받는다</button></div>` : '';   // 골드가 바닥났을 때 한 번만 뜬다
-    open('desk', `${ttl('관리청 민원 창구')}<div class="box"><div class="line"><span>등급</span><b>${RANKS[r]}급</b></div></div>${aid}${b}`);
+  desk(t) {
+    t = t || 'p'; const r = S.rank || 0, P = PROMO[r]; let b;
+    if (t === 'p') {
+      if (!P) b = '<div class="sub" style="padding:8px 0">더 오를 등급이 없다.</div>';
+      else if ((S.rate || 0) < P.rate) b = '<div class="sub" style="padding:8px 0">지금은 볼 일이 없다.</div>';
+      else { const pk0 = promoPick(P.need), full = pk0.every(Boolean);
+        b = '<div class="sub">승급 심사 · 낸 것은 돌려받지 못한다</div>' + P.need.map((sl, i) => { const k = pk0[i], p = k && pp(k); return `<div class="row">${k ? pic(p, 30) : '<i class="q">?</i>'}<span class="g">${slotLabel(sl)}<small>${k ? pname(p) + ctext(p) : '가진 것 없음'}</small></span></div>`; }).join('')
+          + `<div style="flex:1"></div><button class="box gold big stick" data-a="promo" ${full ? '' : 'disabled'}>${K}낸다</button>`; }
+    } else if (t === 's') {   // 구매: 제 등급과 바로 다음 등급 것까지 보인다. 한 번 사면 품절
+      const coin = g => `<span class="coin"></span><b class="num" style="color:#ffd978">${g}</b>`, got = S.gov || {};
+      b = GOV.filter(o => o.r <= r + 1).map(o => `<div class="row"><span class="g"${o.r > r ? ' style="color:#7f93b3"' : ''}>${o.n}<small>${GOVST[o.st]} +${o.v}${o.r > r ? ' · ' + RANKS[o.r] + '급부터' : ''}</small></span>${got[o.k] ? '<span class="sub">품절</span>' : coin(o.g) + `<button class="btn y" data-a="govbuy" data-x="${o.k}" ${o.r > r || S.gold < o.g ? 'disabled' : ''}>산다</button>`}</div>`).join('');
+      if (r + 1 >= INVITE.r) { const iv = S.invite && S.invite.d > S.day ? S.invite : null, lock = r < INVITE.r;
+        b += `<div class="row"><span class="g"${lock ? ' style="color:#7f93b3"' : ''}>초대장<small>${iv ? `내일 ${PLACES[iv.sc].name}: ${PEOPLE[iv.id].n}` : '고른 사람이 내일 고른 곳에 나온다' + (lock ? ' · ' + RANKS[INVITE.r] + '급부터' : '')}</small></span>${iv || S.invd === S.day ? '<span class="sub">오늘 삼</span>' : coin(INVITE.g) + `<button class="btn y" data-a="desk" data-x="i" ${lock || S.gold < INVITE.g ? 'disabled' : ''}>산다</button>`}</div>`; }
+      if (!b) b = '<div class="sub" style="padding:8px 0">살 것이 없다.</div>';
+    } else if (t === 'i') {   // 초대장: 사람 고르기(만난 사람만)
+      b = '<div class="sub">누구를</div>' + (Object.keys(PEOPLE).filter(id => S.met[id] !== undefined).map(id => `<button class="row" data-a="desk" data-x="i:${id}" style="width:100%;text-align:left"><span class="g">${shown(id)}</span></button>`).join('') || '<div class="sub" style="padding:8px 0">아는 사람이 없다.</div>');
+    } else {   // 초대장: 장소 고르기
+      const id = t.slice(2); b = `<div class="sub">${shown(id)} · 어디로</div>` + Object.keys(SPOTS).filter(k => PLACES[k]).map(k => `<button class="row" data-a="invite" data-x="${id},${k}" style="width:100%;text-align:left"><span class="g">${PLACES[k].name}</span></button>`).join('');
+    }
+    const aid = t === 'p' && !S.flag.aid && S.gold <= AID.under ? `<div class="row"><span class="g">신입 서포터 지원금</span><span class="coin"></span><b class="num" style="color:#ffd978">${AID.g}</b><button class="btn y" data-a="aid">받는다</button></div>` : '';   // 골드가 바닥났을 때 한 번만 뜬다
+    const tb = [['p', '심사'], ['s', '구매']].map(([k, n]) => `<button class="${(t === k || (k === 's' && t[0] === 'i')) ? 'on' : ''}" data-a="desk" data-x="${k}">${n}</button>`).join('');
+    open('desk', `${ttl('관리청 민원 창구')}<div class="box"><div class="line"><span>등급</span><b>${RANKS[r]}급</b></div></div><div class="tabs">${tb}</div>${aid}${b}`);
   },
   hunt(z, pick) {
     const o = huntsToday()[z], h = HUNT[o.col]; if (!huntS || huntS.z !== z) huntS = { z, pot: [null, null], comp: null };
-    const col = RIFTC[o.col], T = ttl(z + '구역 ' + o.col + '색급 균열');
+    const col = RIFTC[o.col], T = ttl(zname(z) + ' ' + o.col + '색급 균열');
     if (pick !== undefined && pick !== 'c') {   // 약 고르기. 어느 것이 맞는지는 알려 주지 않는다
       const used = k => huntS.pot.filter((q, i) => q === k && i !== pick).length, ks = Object.keys(S.pot).filter(k => S.pot[k] - used(k) > 0);
       return open('hunt', T + `<div class="sub">${o.sit[pick][0]}</div>` + (ks.length ? ks.map(k => { const p = pp(k); return `<button class="row" data-a="huntpot" data-x="${pick}|${k}" style="width:100%;text-align:left">${pic(p, 30)}<span class="g">${pname(p)}${ctext(p)}<small>${S.pot[k]}병</small></span></button>`; }).join('') : '<div class="sub" style="padding:8px 0">가진 포션이 없다.</div>')
@@ -934,7 +954,7 @@ ${st < 0 ? '<div class="sub" style="padding:8px 0;text-align:center">지원할 �
     const at = atNow(); if (sel === undefined) sel = at;
     const n = MAPN[sel], row = (t, s, to) => `<div class="row"><div class="g">${t}<small>${s}</small></div>${to ? `<button class="btn y" data-a="travel" data-x="${to}">가기</button>` : ''}</div>`;
     let h = '';
-    if (n.sea) h = '<div class="sub" style="padding:8px 0">지금은 갈 수 없다.</div>';
+    if (n.sea) h = huntOpen(0) ? `<div class="row"><div class="g" style="color:${RIFTC[SEA.col]}">수면 ${SEA.col}색급 균열<small class="num" style="color:${S.cp < HUNT[SEA.col].cp ? '#ff6a5a' : '#8ba3c7'}">전투력 ${r1(S.cp)} / ${HUNT[SEA.col].cp}</small></div><button class="btn y" data-a="huntsee" data-x="0">살핀다</button></div>` : '<div class="sub" style="padding:8px 0">지금은 갈 수 없다.</div>';
     else if (n.t === 'r') { const c = trainCost();
       h = riftOpen(sel) ? `<div class="row"><div class="g">백색급 균열</div><button class="btn y" data-a="gather" data-x="${sel}">들어간다<br><span class="num" style="font-size:10px">MP ${c} · ${Math.round(effNow(c) * 100)}%</span></button></div>`
         : riftsToday().includes(+sel) ? '<div class="sub" style="padding:8px 0">균열이 닫혔다.</div>' : '';
@@ -1184,6 +1204,9 @@ const A = {
   imp() { try { const o = JSON.parse(decodeURIComponent(escape(atob($('#code').value.trim())))); S = Object.assign(fresh(), o); if (o.rs === undefined) S.rs = 0; fixPlots(); fixOpen(); save(); close(); say('불러왔다.'); } catch (e) { say('코드가 맞지 않다.'); } },
   slotgo(n) { n = +n; if (n === saveN) return; save(); saveN = n; try { localStorage.setItem('siga-slot', n); } catch (e) { } const had = !!peek(n); load(); if (!had) save();
     C.s = []; C.f = []; sel = null; anim = null; talkS = null; gas = null; huntS = null; lastGold = S.gold; hud(); close(); say(had ? n + '번 저장을 불러왔다.' : n + '번에서 새로 시작한다.'); },
+  desk(t) { W.desk(t); },
+  govbuy(k) { const o = GOV.find(x => x.k === k); if (!o || (S.gov && S.gov[k]) || (S.rank || 0) < o.r || S.gold < o.g) return SND.no(); S.gold -= o.g; (S.gov = S.gov || {})[k] = 1; S[o.st] = r1(S[o.st] + o.v); sfx('buy'); lastGold = S.gold; hud(); save(); W.desk('s'); say(`${GOVST[o.st]} +${o.v}`); },
+  invite(x) { const [id, sc] = x.split(','); if ((S.rank || 0) < INVITE.r || S.invd === S.day || S.gold < INVITE.g || !PEOPLE[id] || !SPOTS[sc]) return SND.no(); S.gold -= INVITE.g; S.invd = S.day; S.invite = { d: S.day + 1, id, sc }; sfx('buy'); lastGold = S.gold; hud(); save(); W.desk('s'); },
   aid() { if (S.flag.aid || S.gold > AID.under) return SND.no(); S.flag.aid = 1; S.gold += AID.g; sfx('coins'); lastGold = S.gold; hud(); save(); W.desk(); },
   reset() { if (A.reset.ok) { S = fresh(); newDay(); C.s = []; save(); close(); say('처음부터 시작한다.'); A.reset.ok = 0; } else { A.reset.ok = 1; say('한 번 더 누르면 전부 지운다.'); } }
 };

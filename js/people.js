@@ -79,11 +79,17 @@ const CAST = {
 };
 const nameOf = id => (PEOPLE[id] || KEEP[id] || CAST[id]).n;
 // 그날 그 장면에 서는 사람과 칸
+// 그날의 표. 초대장(S.invite = { d 나오는 날, id, sc })을 썼으면 그 사람은 그날 고른 장면에 나온다(원래 자리에서는 빠진다)
+function dayTab(dayN) {
+  const t = week(Math.floor((dayN - 1) / 7))[(dayN - 1) % 7], iv = typeof S !== 'undefined' && S && S.invite;
+  if (!iv || iv.d !== dayN) return t; const o = Object.assign({}, t); o[iv.id] = iv.sc; return o;
+}
 function whoAt(sc, dayN) {
-  const d = (dayN - 1) % 7, t = week(Math.floor((dayN - 1) / 7))[d], L = [];
-  Object.keys(PEOPLE).forEach(id => { if (PEOPLE[id].fix === sc || t[id] === sc) L.push(id); });
+  const d = (dayN - 1) % 7, t = dayTab(dayN), L = [], iv = typeof S !== 'undefined' && S && S.invite && S.invite.d === dayN ? S.invite.id : null;
+  Object.keys(PEOPLE).forEach(id => { if ((PEOPLE[id].fix === sc && t[id] === undefined) || t[id] === sc) L.push(id); });
   L.sort((a, b) => (PEOPLE[b].fix ? 1 : 0) - (PEOPLE[a].fix ? 1 : 0));
   const sp = SPOTS[sc] || [], off = sc === 'junk' && !L.some(id => PEOPLE[id].fix) ? 1 : 0;
+  while (L.length + off > sp.length) { const i = L.map((id, j) => id !== iv && !PEOPLE[id].fix ? j : -1).filter(j => j >= 0).pop(); if (i === undefined) break; L.splice(i, 1); }   // 초대로 자리가 넘치면 원래 있던 사람 하나가 빠진다
   const out = L.map((id, i) => ({ id, x: (sp[i + off] || sp[0])[0], y: (sp[i + off] || sp[0])[1] }));
   if (typeof REST === 'undefined') return out;
   const rest = keepRest(dayN);
