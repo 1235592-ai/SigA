@@ -141,9 +141,11 @@ function cook() {
 const affCap = id => PEOPLE[id].t === 'm' ? AFF.main : AFF.sub;
 const affOf = id => S.aff[id] || 0;
 // 오른 만큼을 돌려준다. 메인은 90에서 가장 좋아하는 음식을 준 적이 있어야 넘어가고, 소시아는 60에서 C급이어야 넘어간다(등급은 아직 없다)
+// 메인의 60 관문: 가이츠는 테오도르 호감 60, 박다니엘은 상태창에서 이름이 ???(박다니엘)로 바뀐 것을 본 적, 소시아는 C급, 허자운은 매혹 포션을 준 적
+const GATE60 = { geiz: () => affOf('theo') >= AFF.sub, daniel: () => !!tfOf('daniel').alias, sosia: () => S.rank >= 2, jaun: () => !!S.flag.charm };
 function addAff(id, n) {
   const cur = affOf(id); let v = Math.min(affCap(id), cur + n);
-  if (PEOPLE[id].t === 'm') { if (!S.best[id]) v = Math.min(v, Math.max(cur, AFF.gate90)); if (id === 'sosia' && !(S.rank >= 2)) v = Math.min(v, Math.max(cur, AFF.gate60)); }
+  if (PEOPLE[id].t === 'm') { if (!S.best[id]) v = Math.min(v, Math.max(cur, AFF.gate90)); if (GATE60[id] && !GATE60[id]()) v = Math.min(v, Math.max(cur, AFF.gate60)); }
   S.aff[id] = v; return { got: v - cur, stuck: v < cur + n && v < affCap(id) };
 }
 const tasteOf = id => TASTE[id].same ? TASTE[TASTE[id].same] : TASTE[id];
@@ -317,7 +319,8 @@ function statHtml(id) {
   const st = id === 'theo' && affOf('geiz') >= AFF.main ? STAT.geiz : STAT[id] || ['-', '', ''], need = id === 'theo' && st === STAT.geiz ? 0 : STATG[st[0]],   // 테오도르는 가이츠 호감을 끝까지 채우면 열린다(스토리가 생기면 120 스토리를 본 뒤로 바꾼다)
   q = '<b class="q">???</b>', P = PEOPLE[id];
   if (!S.read) S.read = {}; if (!S.read[id]) { S.read[id] = 1; save(); }
-  const seen = S.met[id] !== undefined || S.max >= need, name = seen ? nameOf(id) : '???';   // 등급이 높으면 이름도 안 보인다. 말을 걸어 이름을 들으면 뜬다
+  const seen = S.met[id] !== undefined || S.max >= need; let name = seen ? nameOf(id) : '???';
+  if (id === 'daniel' && seen && S.max >= STATE.alias) { name = '???(박다니엘)'; if (!tfOf(id).alias) { tfOf(id).alias = 1; save(); } }   // 본명이 따로 있다는 것만 보인다. 이것을 봐야 60을 넘는다   // 등급이 높으면 이름도 안 보인다. 말을 걸어 이름을 들으면 뜬다
   let hearts = '', food = '';
   if (P) { const cap = affCap(id) / 10, v = Math.floor(affOf(id) / 5); for (let i = 0; i < cap; i++) hearts += `<i class="ht ${v >= i * 2 + 2 ? 'f' : v >= i * 2 + 1 ? 'h' : ''}"></i>`;
     const t = S.tried[id] || {}, row = g => Object.keys(t).filter(k => t[k] === g && DISH[k]).map(k => DISH[k].n).join(', ');

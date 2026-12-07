@@ -159,7 +159,7 @@ const REST = { vulcan: 5, witch: 5, doyun: 6, gwak: 6, banji: 1, humming: 2 };
 const WITCH = { sell: 2.5, buy: .5 };
 // ---------- 칩과 도박 (기획 「칩」「도박」). 값은 임시
 // 상태 칸(2026-12-07): p 하루에 상태가 뜰 확률, half 상태가 보이는 마력량 = 등급 문턱의 몇 배, aff 맞는 포션을 줬을 때 오르는 호감(확정 10), ask 메인의 첫 대화에 선택지가 뜰 확률. aff 말고는 임시
-const STATE = { p: .14, half: .5, aff: 10, ask: .35 };
+const STATE = { p: .14, half: .5, aff: 10, ask: .35, alias: 200 };   // alias: 박다니엘의 이름이 ???(박다니엘)로 바뀌어 보이는 마력량(임시)
 // 전당포(2026-12-07, 숫자는 임시): 사 주는 값은 가게 값의 buy 배(장신구는 art 배), 값이 없는 균열 재료는 rf 표. 그날 걸리는 물건은 n 개, 가게 값의 sale 배. 진한 씨앗 seed, 백색급 재료 w, 삼각 재료 t
 const PAWN = { buy: .4, art: .5, rf: { w: 5, t: 50, o: 120 }, n: 2, sale: .7, seed: 40, w: 14, t: 130 };
 const CHIP = { buy: 10, sell: 20 };   // 1골드에 칩 10개, 칩 20개에 1골드
