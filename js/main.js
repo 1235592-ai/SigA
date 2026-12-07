@@ -594,7 +594,7 @@ ${sel && (FOODS[sel] || ITEMS[sel]) ? `<div class="row"><div class="g"><b>${fnam
   },
   witch(t) {
     t = t || 'm'; let b;
-    if (t === 'm') b = Object.keys(ITEMS).filter(id => ITEMS[id].g && !ITEMS[id].rift && !ITEMS[id].crop).map(id => `<div class="row">${iic(id, 30)}<span class="g">${ITEMS[id].n}<small>가진 것 ${S.inv[id] || 0}</small></span>${itags(id)}
+    if (t === 'm') b = Object.keys(ITEMS).filter(id => ITEMS[id].g && !ITEMS[id].rift && !ITEMS[id].crop && ITEMS[id].d >> 1 === WITCHDAY[(S.day - 1) % 7]).map(id => `<div class="row">${iic(id, 30)}<span class="g">${ITEMS[id].n}<small>가진 것 ${S.inv[id] || 0}</small></span>${itags(id)}
 <button class="btn y" data-a="buy" data-x="m,${id},1" ${S.gold < ITEMS[id].g ? 'disabled' : ''}>${ITEMS[id].g}</button><button class="btn y" data-a="buy" data-x="m,${id},5" ${S.gold < ITEMS[id].g * 5 ? 'disabled' : ''}>×5</button></div>`).join('') + WITCHFOOD.map(id => `<div class="row">${fic(id, 30)}<span class="g">${fname(id)}<small>가진 것 ${S.food[id] || 0}</small></span>
 <button class="btn y" data-a="fbuy" data-x="${id},1" ${S.gold < FOODG[id] ? 'disabled' : ''}>${FOODG[id]}</button><button class="btn y" data-a="fbuy" data-x="${id},5" ${S.gold < FOODG[id] * 5 ? 'disabled' : ''}>×5</button></div>`).join('');
     else if (t === 'p') b = [1, 2, 3].map(tr => `<div class="sub" style="margin-top:4px">${TIER[tr]}</div>` + DIRS.map((d, m) => { const p = { m, t: tr, c: null, ct: 0 }, g = wprice(p); return `<div class="row">${pic(p, 30)}<span class="g">${pname(p)}<small>가진 것 ${S.pot[pk(p)] || 0}</small></span><button class="btn y" data-a="wbuy" data-x="${m},${tr}" ${S.gold < g ? 'disabled' : ''}>${g}</button></div>`; }).join('')).join('');

@@ -153,6 +153,7 @@ const ARTS = {
   ring: { n: '금강석 반지', aff: 10, g: 3000, per: 'w', ic: 'art/diamond-ring', c: '#bfe6ff', d: '빛을 받으면 둘레에 작은 무지개가 뜬다' }
 };
 // 가게가 쉬는 요일 (0 월 ~ 6 일)
+const WITCHDAY = [0, 1, 2, 0, 1, , 2];   // 마녀 재료 요일 묶음. 월·목 불·바람 / 화·금 물·식물 / 수·일 대지·독(토요일은 쉰다). 어느 짝이 어느 요일인지는 임시
 const REST = { vulcan: 5, witch: 5, doyun: 6, gwak: 6, banji: 1, humming: 2 };
 // 마녀의 포션 가게: 포션은 기준 값의 sell 배에 팔고, 내 포션은 buy 배에 그 자리에서 사 준다. 값은 임시
 const WITCH = { sell: 2.5, buy: .5 };
