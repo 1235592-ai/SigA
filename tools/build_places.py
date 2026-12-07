@@ -9,6 +9,7 @@ import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import snap
+from scipy import ndimage
 from thin import thin
 
 SRC, OBJ, TIL = 'assets/src/', 'assets/objects/pl/', 'assets/tiles/'
@@ -138,7 +139,6 @@ ds = np.array(Image.open(SRC + 'door-set.png').convert('RGBA'))[5::10, 5::10]
 for k, name in enumerate(['door-wood', 'door-steel', 'door-white', 'win-wood', 'win-bars', 'win-paper', 'junk-door', 'win-bars-b', 'win-grid', 'win-nine', 'crates']):
     c = ds[k // 6 * 40:k // 6 * 40 + 40, k % 6 * 40:k % 6 * 40 + 40]; ys, xs = np.where(c[..., 3] > 0)
     got[name] = Image.fromarray(c[ys.min():ys.max() + 1, xs.min():xs.max() + 1]); print('%-14s %-16s %3dx%-3d' % ('door-set', name, got[name].width, got[name].height))
-from scipy import ndimage
 z = np.array(got['door-steel']); hole = ndimage.binary_fill_holes(z[..., 3] > 0) & (z[..., 3] == 0); z[hole] = (14, 13, 20, 255)   # 레이븐 바 문: 비워 둔 창은 일단 검게(사용자). 문은 3분의 4 로 키운다(점이 커져도 된다고 함)
 got['door-raven'] = snap.rescale(Image.fromarray(z), 4, 3)
 z = np.array(got['win-nine']).astype(float); rgb = z[..., :3]; lum = rgb.mean(2); on = z[..., 3] > 0   # 만물상 창: 창살을 나무색으로, 유리는 따뜻한 불빛으로, 둘레에 빛이 번진다
@@ -150,7 +150,13 @@ gl = ndimage.gaussian_filter(gm, 4.6); gl = np.round(np.minimum(1, gl / gl.max()
 big[..., :3] = (255, 196, 110); big[..., 3] = gl * 150
 sub = big[P_:-P_, P_:-P_]; sub[on] = np.concatenate([rgb, z[..., 3:]], 2)[on]
 got['win-warm'] = Image.fromarray(big.clip(0, 255).astype(np.uint8))
+z = np.array(got['junk-door']).astype(float); lamp = (np.abs(z[..., :3] - (185, 173, 156)).sum(2) < 12) & (z[..., 3] > 0); lamp[:, :21] = False
 for n in ('junk-door', 'win-bars-b'): got[n] = tone(got[n], .95, .7, (120, 128, 122), .12)      # 13구역에 놓는 것
+z = np.array(got['junk-door']).astype(float)   # 만물상 문 옆 등불에도 따뜻한 빛(사용자). 안개 빛으로 물들인 뒤에 켠다
+z[lamp, :3] = (255, 214, 130); Q_ = 8; big = np.zeros((z.shape[0] + Q_ * 2, z.shape[1] + Q_ * 2, 4)); gm = np.zeros(big.shape[:2]); gm[Q_:-Q_, Q_:-Q_] = lamp
+gl = ndimage.gaussian_filter(gm, 3.4); gl = np.round(np.minimum(1, gl / gl.max() * 1.5) * 5) / 5; gl[-Q_:] = 0      # 바닥선 아래로는 안 번진다
+big[..., :3] = (255, 196, 110); big[..., 3] = gl * 185; sub = big[Q_:-Q_, Q_:-Q_]; sub[z[..., 3] > 0] = z[z[..., 3] > 0]
+got['junk-door'] = Image.fromarray(big[:-Q_].clip(0, 255).astype(np.uint8))
 got['junkdoor'] = strip_edge(got['junkdoor'])
 got['junkdoor'] = tone(got['junkdoor'], .95, .7, (120, 128, 122), .12)      # 13구역 안개 빛에 맞춘다. 창의 불빛은 남긴다
 

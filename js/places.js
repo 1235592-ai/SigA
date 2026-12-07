@@ -60,7 +60,7 @@ const PLACES = {
     bg: [['pl-asph', 0, 48, 320, 192], ['pl-cobble', 128, 48, 192, 112], ['#edge', 128, 48, 129, 112], ['#edge', 191, 48, 192, 112], ...TPATH('pl-cobble', 112, 144, 128, 192).slice(0, 2), ...TPATH('pl-cobble', 112, 144, 128, 192).slice(3),
       ['#edge', 0, 112, 128, 113], ['#edge', 192, 112, 320, 113], ['pl-brick', 0, 0, 320, 48], ['#shade', 0, 48, 320, 51]],
     objs: [[P('lantern'), 4, 30, { w: 1 }], [P('lantern'), 42, 30, { w: 1 }], [P('lantern'), 80, 30, { w: 1 }], [P('lantern'), 216, 30, { w: 1 }], [P('lantern'), 250, 30, { w: 1 }], [P('lantern'), 284, 30, { w: 1 }],
-      [P('door-raven'), 146, 51, { w: 1 }], [P('win-nine'), 118, 42, { w: 1 }], [P('raven-sign'), 183, 40, { w: 1 }],
+      [P('door-raven'), 146, 51, { w: 1 }], [P('raven-sign'), 183, 40, { w: 1 }],
       [P('lamp'), 4, 108], [P('stall-grocer'), 37, 110, { act: 'grocer', d: 2 }], [P('stall-rift'), 232, 110, { act: 'rift', d: 2 }],
       [P('cart'), 6, 188], [P('stall-food'), 44, 190, { act: 'eat', d: 2 }], [P('mat-goods'), 208, 176, { act: 'backdeal' }], [P('boxes'), 266, 172], [P('table-plastic'), 270, 152]],
     links: [[[[9, 2], [10, 2]], 'tavern', 7, 10, 3, '레이븐 바']], out: true, outx: [8, 11], enter: [9, 10, 3]
@@ -97,7 +97,7 @@ const PLACES = {
   fog: {
     name: '13구역 거리 · 만물상 앞', at: 13, wall: 4, fog: 1, w: 20,
     bg: [['pl-asph-fog', 0, 80, 320, 192], ...TPATH('pl-cobble-fog', 80, 112, 128, 192), ['pl-brick-fog', 0, 0, 320, 80], ['#shade', 0, 80, 320, 83]],
-    objs: [[P('junk-door'), 149, 83, { w: 1 }], [P('win-warm'), 136, 50, { w: 1 }], [P('win-bars-b'), 186, 62, { w: 1 }], [P('planks-b'), 30, 60, { w: 1 }], [P('neon-moon-off'), 82, 36, { w: 1 }], [P('planks-c'), 230, 62, { w: 1 }], [P('planks'), 278, 60, { w: 1 }],
+    objs: [[P('junk-door'), 141, 83, { w: 1 }], [P('win-warm'), 136, 50, { w: 1 }], [P('win-bars-b'), 186, 62, { w: 1 }], [P('planks-b'), 30, 60, { w: 1 }], [P('neon-moon-off'), 82, 36, { w: 1 }], [P('planks-c'), 230, 62, { w: 1 }], [P('planks'), 278, 60, { w: 1 }],
       [P('firedrum-b'), 72, 132], [P('burnbarrel'), 222, 130], [P('pots-b'), 8, 124], [P('trash-a'), 262, 180], [P('trash-b'), 8, 186]],
     solid: ['0,4', '1,4', '2,4', '3,4', '4,4', '5,4', '6,4', '7,4', '8,4', '11,4', '12,4', '13,4', '14,4', '15,4', '16,4', '17,4', '18,4', '19,4'],
     links: [[[[9, 4], [10, 4]], 'junk', 6, 10, 3, '만물상']], out: true, outx: [8, 11], enter: [9, 10, 3]
