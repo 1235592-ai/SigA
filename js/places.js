@@ -61,8 +61,8 @@ const PLACES = {
       ['#edge', 0, 112, 128, 113], ['#edge', 192, 112, 320, 113], ['pl-brick', 0, 0, 320, 48], ['#shade', 0, 48, 320, 51]],
     objs: [[P('lantern'), 4, 30, { w: 1 }], [P('lantern'), 42, 30, { w: 1 }], [P('lantern'), 80, 30, { w: 1 }], [P('lantern'), 216, 30, { w: 1 }], [P('lantern'), 250, 30, { w: 1 }], [P('lantern'), 284, 30, { w: 1 }],
       ['room/door', 141, 51, { w: 1 }], [P('raven-sign'), 183, 40, { w: 1 }],
-      [P('lamp'), 4, 108], [P('stall-grocer'), 28, 110, { act: 'grocer', d: 3 }], [P('stall-rift'), 222, 110, { act: 'rift', d: 3 }],
-      [P('cart'), 2, 186], [P('stall-food'), 36, 190, { act: 'eat', d: 3 }], [P('mat-goods'), 200, 176, { act: 'backdeal' }], [P('boxes'), 266, 172], [P('table-plastic'), 270, 152]],
+      [P('lamp'), 4, 108], [P('stall-grocer'), 36, 108, { act: 'grocer', d: 2 }], [P('stall-rift'), 230, 108, { act: 'rift', d: 2 }],
+      [P('cart'), 2, 186], [P('stall-food'), 44, 190, { act: 'eat', d: 2 }], [P('mat-goods'), 208, 176, { act: 'backdeal' }], [P('boxes'), 266, 172], [P('table-plastic'), 270, 152]],
     links: [[[[9, 2], [10, 2]], 'tavern', 7, 10, 3, '레이븐 바']], out: true, outx: [8, 11], enter: [9, 10, 3]
   },
   tavern: {

@@ -35,8 +35,8 @@ SHEETS = {
     'shop-h': [(0, 'stall-shut', {})],
     'shop-i': [(0, 'shop-vulcan', {'half': 1, 'avg': (3, 4)}), (1, 'shop-jewel', {'half': 1, 'avg': (3, 4)}), (2, 'shop-witch', {'half': 1, 'avg': (3, 4)}), (3, 'shop-farm', {'half': 1, 'avg': (3, 4)})],   # 가게는 실제 격자로 딴 뒤 4분의 3으로 줄여 가로 4칸쯤. 사용자: 가게니까 크고 굵어도 된다   # 10구역 가게 넷: 벌컨 공방, 지도윤 세공점, 마녀 포션 가게, 곽상길 농자재상
     # 물건을 파는 자리(2026-12-07 받음). 가게처럼 크게 딴다. 여러 장 가운데 물건마다 나은 쪽을 골랐다
-    'market-e': [(0, 'stall-grocer', {'half': 1, 'avg': (2, 3)}), (1, 'stall-rift', {'half': 1, 'avg': (2, 3)}), (2, 'stall-food', {'half': 1, 'avg': (2, 3)})],
-    'market-d': [(3, 'mat-goods', {'half': 1, 'avg': (2, 3)})],
+    'market-e': [(0, 'stall-grocer', {'half': 1, 'avg': (1, 2)}), (1, 'stall-rift', {'half': 1, 'avg': (1, 2)}), (2, 'stall-food', {'half': 1, 'avg': (1, 2)})],   # 3분의 2 에서 2분의 1 로 더 줄였다(사용자: 너무 크다, 2026-12-07)
+    'market-d': [(3, 'mat-goods', {'half': 1, 'avg': (1, 2)})],
     'casino-b': [(3, 'bingo', {'half': 1, 'avg': (1, 2)})],   # 자리를 넓히려고 줄였다(사용자 지시)
     'casino-c': [(0, 'pawn-front', {'half': 1, 'avg': (3, 4)}), (1, 'chipper-a', {'half': 1, 'avg': (1, 2)})],
     'casino-d': [(1, 'chipper-b', {'half': 1, 'avg': (1, 2)}), (2, 'prize', {'half': 1, 'avg': (1, 2)})],
