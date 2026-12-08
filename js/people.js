@@ -75,7 +75,9 @@ const CAST = {
   capri: { n: '카프리치오', at: ['gym', 6, 8], d: 4 }, yeonho: { n: '최연호', at: ['gym', 6, 8], d: 5 }, sol: { n: '독고 솔', at: ['gym', 10, 8], d: 5 }, junhyung: { n: '표준형', at: ['gym', 6, 8], d: 6 },
   eagle: { n: '이글', at: ['tavern', 9, 6], d: 0 }, gyeolok: { n: '강결옥', at: ['tavern', 8, 6], d: 5, w: 'kenji' }, kenji: { n: '켄지', at: ['tavern', 9, 6], d: 5 },
   baekju: { n: '백주', at: ['market', 5, 8], d: 6, w: 'heukya' }, heukya: { n: '흑야', at: ['market', 6, 8], d: 6 },
-  mitra: { n: '미트라', at: ['shops', 19, 7], d: 2 }, hoeju: { n: '상회주', at: ['casino', 12, 9], d: 4 }, narada: { n: '나라다', at: ['fog', 7, 6], d: 3 }
+  mitra: { n: '미트라', at: ['shops', 19, 7], d: 2 }, hoeju: { n: '상회주', at: ['casino', 12, 9], d: 4 }, narada: { n: '나라다', at: ['fog', 7, 6], d: 3 },
+  pino: { n: '피노', at: ['market', 5, 8], d: 1 },   // 요일은 임시
+  uyeon: { n: '정우연', at: ['park', 7, 7], dyn: 1 }   // 요일이 없다. 그 주에 공원에 아무도 없는 날 하루(uyDay)
 };
 const nameOf = id => (PEOPLE[id] || KEEP[id] || CAST[id]).n;
 // 그날 그 장면에 서는 사람과 칸
@@ -83,6 +85,16 @@ const nameOf = id => (PEOPLE[id] || KEEP[id] || CAST[id]).n;
 function dayTab(dayN) {
   const t = week(Math.floor((dayN - 1) / 7))[(dayN - 1) % 7], iv = typeof S !== 'undefined' && S && S.invite;
   if (!iv || iv.d !== dayN) return t; const o = Object.assign({}, t); o[iv.id] = 'yard'; return o;
+}
+// 정우연이 나오는 요일: 그 주에 공원에 메인·서브도, 조연도, 쉬는 날 떠도는 가게 주인도 없는 날 가운데 하루. 그런 날이 없는 주에는 안 나온다
+const UYD = {};
+function uyDay(w) {
+  const k = sd() + ':' + w; if (UYD[k] !== undefined) return UYD[k];
+  const t = week(w), free = [0, 1, 2, 3, 4, 5, 6].filter(d =>
+    !Object.values(t[d]).includes('park') &&
+    !Object.keys(CAST).some(id => !CAST[id].dyn && CAST[id].at[0] === 'park' && (CAST[id].d === undefined || CAST[id].d === d)) &&
+    !(typeof REST !== 'undefined' && Object.values(keepRest(w * 7 + d + 1)).includes('park')));
+  return UYD[k] = free.length ? free[Math.floor(rng(w * 53 + 11 + sd())() * free.length)] : -1;
 }
 function whoAt(sc, dayN) {
   const d = (dayN - 1) % 7, t = dayTab(dayN), L = [];
@@ -95,6 +107,6 @@ function whoAt(sc, dayN) {
   Object.keys(KEEP).forEach(id => { const h = KEEP[id].home;
     if (REST[id] !== d) { if (h[0] === sc) out.push({ id, x: h[1], y: h[2] }); }
     else if (rest[id] === sc && sp[L.length]) out.push({ id, x: sp[L.length][0], y: sp[L.length][1] }); });
-  Object.keys(CAST).forEach(id => { const c = CAST[id]; if (c.at[0] === sc && (c.d === undefined || c.d === d)) out.push({ id, x: c.at[1], y: c.at[2] }); });
+  Object.keys(CAST).forEach(id => { const c = CAST[id]; if (c.at[0] === sc && (c.dyn ? uyDay(Math.floor((dayN - 1) / 7)) === d : c.d === undefined || c.d === d)) out.push({ id, x: c.at[1], y: c.at[2] }); });
   return out;
 }

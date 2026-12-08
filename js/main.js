@@ -393,7 +393,7 @@ const SCOND = {
   sosia30: () => S.scene === 'lobby' && Object.keys(PEOPLE).filter(k => S.met[k] !== undefined).length >= 5, sosia60: () => S.scene === 'lobby' && cnt('gov') >= 3, sosia90: () => S.scene === 'lobby', sosia120: () => S.scene === 'lobby' && [0, 3].includes((S.day - 1) % 7),
   jaun30: () => S.scene === 'shops' && (S.day - 1) % 7 !== REST.gwak, jaun60: () => cnt('shop') >= 5,
   juhwan30: () => !!(S.zg && S.zg.spoon), juhwan60: () => S.sk >= 10, akasha30: () => !!tfOf('akasha').cure, noah30: () => S.scene === 'gym', noah60: () => !!tfOf('noah').cure,
-  sion30: () => !!potFind(p => p.c === '12'), sion60: () => S.mp < 1, juho30: () => !!(S.read && S.read.daniel), juho60: () => cnt('hwin') >= 1, theo60: () => !!stLv('geiz', 30),
+  sion30: () => !!potFind(p => p.c === '12'), sion60: () => S.mp < 1, juho30: () => !!(S.read && S.read.daniel), juho60: () => cnt('hwin') >= 1, theo30: () => ((S.cn && S.cn.pino) || 0) >= 2, theo60: () => !!stLv('geiz', 30),
   zen30: () => cnt('hum') >= 1, zen60: () => !!potFind(p => !p.c && p.m === 2 && p.t >= 2), bore30: () => S.met.garam !== undefined, bore60: () => !!tfOf('bore')['see:wash'] && !!potFind(p => stHit(TALK.bore.st.wash.ans, p)),
   ain30: () => S.scene === 'tavern', ain60: () => cnt('hwin') >= 3, enjeo30: () => !!S.jsc, enjeo60: () => cnt('junkd') >= 13
 };

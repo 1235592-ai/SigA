@@ -426,6 +426,9 @@ PEOPLE = {
  'mitra':   ('E009', 'B195', 'F195', [], [], ('#8a8480', '#433832', '#2e2622'), '#00613a', None, '#adccc0', '#f2c49c', ('#2a2e36', '#f0f0f0', '#2a2e36', '#101012')),
  'hoeju':   ('E061', 'B085', 'F085', [], [('P059', 0, 0, 3, '#d9b24a')], ('#a99bd2', '#674dac', '#503f7c'), '#8e862f', None, '#dbd8bc', '#f2c49c', ('#3a2a4a', '#d9b24a', '#2a2034', '#120e16')),
  'narada':  ('E067', 'B202', 'F124', [], [], ('#bdb3a6', '#95846f', '#655a4b'), '#454545', None, '#c3c3c3', '#fbe3df', ('#7a6e58', '#b8ae98', '#4a443a', '#221e18')),
+ # 2026-12-09 더함. 조합식은 「도트 외형」 그대로, 옷은 임시(피노: 검은 재킷에 흰 안쪽 옷, 정우연: 베이지 코트)
+ 'pino':    ('E042', 'B100', 'F019', [('A034', 0, -1, 1, 3)], [], ('#cd6775', '#ae0a20', '#760716'), '#747474', None, None, '#fbdcc8', ('#26262c', '#f0ece4', '#26262c', '#101014')),
+ 'uyeon':   ('E075', 'B167', 'F201', [], [], ('#b6a596', '#8a6e56', '#5e4b3a'), '#5f22b4', '#20093a', '#ccb8e7', '#fbe3df', ('#cdb89a', '#f4efe6', '#4a3f38', '#2a2220')),
  'baekju':  ('E021', 'B148', 'F148', [], [], ('#eee5d4', '#e4d5b9', '#9b917e'), '#bfb2ab', None, None, '#fef0ea', ('#e8e2d2', '#3a3a44', '#3a3a44', '#1a1a20')),
  'heukya':  ('E061', 'B152', 'F152', [], [], ('#776b8c', '#231145', '#180c2f'), '#000000', None, '#adadad', '#f0c6a8', ('#22203a', '#e4dcc8', '#22203a', '#0e0c16')),
  # 각연 지원 다섯(호감 60 보상). 조합식은 「도트 외형」 그대로. 옷 색은 스탠딩이 없어 임시(박주호의 검은 정장 계열)
@@ -481,6 +484,8 @@ def build(spec):
     for n, dx, dy, z, col, *gl in props:   # z2: 얼굴 앞, 앞머리 뒤(흉터, 귀걸이)
         if z == 2: c = hx(col); put(cv, *PARTS[n], dict(h=c, l=tuple(int(c[k] * .62 + 255 * .38) for k in range(3)), d=mul(c, .68), k=mul(c, .34), K=INK), False, dx, dy)
     put(cv, *PARTS[front], hp)
+    for n, dx, dy, fl, z in acc:   # z3: 맨 앞에 오는 부속(피노의 땋은 가닥)
+        if z == 3: put(cv, *PARTS[n], hp, fl, dx, dy)
     for n, dx, dy, z, col, *gl in props:
         if z == 2: continue   # gl = (유리색, 유리 진하기): 유리 칸 g 는 그 색을 그만큼 불투명하게 겹친다
         c = hx(col); pp = dict(h=c, l=tuple(int(c[k] * .62 + 255 * .38) for k in range(3)), d=mul(c, .68), k=mul(c, .34), K=INK)

@@ -186,10 +186,10 @@ const BINGO = { pay: 1.5 };
 // 소속(「인물」 문서 그대로. 프리랜서와 빌런은 무소속). 이름이 보이면 같이 보인다
 const STATORG = { daniel: '각연', juhwan: '각연', juho: '각연', sosia: '관리청', sion: '관리청', ain: '관리청', jaun: '구월', noah: 'LR', bore: '새천', akasha: '아카샤',
   geiz: '무소속', theo: '무소속', zen: '무소속', enjeo: '무소속', vulcan: '대연', doyun: '대연', gwak: '대연', witch: '무소속', banji: '묵린상회', humming: '무소속',
-  unha: '관리청', siyeol: '관리청', hornet: '관리청', papili: '관리청', seol: '관리청', munhyuk: '각원', hakyung: '각원', maro: '각원', sihan: '각원', horan: '각원', junhyung: '각원', hwan: '각원', lvlong: '각원', garam: '각원', yeonho: '각원', haris: '각원', capri: '각원', sol: '각원', bernard: '묵린상회', hoeju: '묵린상회', satya: '아카샤', mitra: '아카샤', narada: '아카샤', jinha: '사계절', pungwol: '사계절', wicheon: '계일', gakyul: '계일', kan: '계일', gyeolok: '교도소', kenji: '교도소', eagle: '무소속', magpie: '무소속', kingfisher: '무소속', baekju: '단비', heukya: '단비' };
+  unha: '관리청', siyeol: '관리청', hornet: '관리청', papili: '관리청', seol: '관리청', munhyuk: '각원', hakyung: '각원', maro: '각원', sihan: '각원', horan: '각원', junhyung: '각원', hwan: '각원', lvlong: '각원', garam: '각원', yeonho: '각원', haris: '각원', capri: '각원', sol: '각원', bernard: '묵린상회', hoeju: '묵린상회', satya: '아카샤', mitra: '아카샤', narada: '아카샤', jinha: '사계절', pungwol: '사계절', wicheon: '계일', gakyul: '계일', kan: '계일', gyeolok: '교도소', kenji: '교도소', eagle: '무소속', magpie: '무소속', kingfisher: '무소속', baekju: '단비', heukya: '단비', pino: '무소속', uyeon: '무소속' };
 // 나이(「인물」 문서 그대로. 엔저는 끝까지 안 열린다. 없는 사람은 칸을 안 띄운다)
 const STATAGE = { daniel: 51, geiz: 23, sosia: 21, jaun: 31, juhwan: 48, akasha: 36, noah: 26, sion: 30, ain: 31, juho: 27, theo: 23, bore: 24, zen: 28, vulcan: 22, doyun: 28, gwak: 36, humming: 31,
-  munhyuk: 38, bernard: 39, unha: 23, siyeol: 29, hornet: 22, papili: 22, seol: 29, satya: 26, jinha: 25, pungwol: 35, wicheon: 36, gakyul: 34, kan: 21, hakyung: 64, sihan: 18, horan: 13, junhyung: 40, hwan: 17, lvlong: 17, garam: 16, yeonho: 19, haris: 15, capri: 18, maro: 32, sol: 17, eagle: 29, magpie: 34, kingfisher: 31, gyeolok: 55, kenji: 24, mitra: 44, narada: 29, baekju: 29, heukya: 29 };
+  munhyuk: 38, bernard: 39, unha: 23, siyeol: 29, hornet: 22, papili: 22, seol: 29, satya: 26, jinha: 25, pungwol: 35, wicheon: 36, gakyul: 34, kan: 21, hakyung: 64, sihan: 18, horan: 13, junhyung: 40, hwan: 17, lvlong: 17, garam: 16, yeonho: 19, haris: 15, capri: 18, maro: 32, sol: 17, eagle: 29, magpie: 34, kingfisher: 31, gyeolok: 55, kenji: 24, mitra: 44, narada: 29, baekju: 29, heukya: 29, pino: 23, uyeon: 52 };
 const STATG = { '-': 0, F: 0, E: 0, D: 0, C: 40, B: 60, A: 90, S: 150, N: 300, X: Infinity };
 const STAT = {
   daniel: ['N', 'N급', '공간 지배'], geiz: ['A', 'A급', '금강불괴'], sosia: ['D', 'D급 서포터(특수 서포터)', '외관 모방'], jaun: ['B', 'B급 서포터(특수 서포터)', '호감 증폭'],
@@ -204,7 +204,8 @@ const STAT = {
   garam: ['B', 'B급', '수호령 소환'], yeonho: ['A', 'A급', '마력을 가진 생명체를 소금 기둥으로 만든다'], haris: ['D', 'D급', '순간 가속'], capri: ['B', 'B급', '마력 찌꺼기를 빨아들여 쏘아낸다'],
   maro: ['B', 'B급(라이선스 반납)', '방향 감각'], sol: ['D', 'D급', '재료의 마력 숙성 속도를 조절한다'], eagle: ['A', 'A급', '관통'], magpie: ['-', '비각성', '없음'], kingfisher: ['B', 'B급 빌런(추정)', '그림자 사이를 이동한다'],
   gyeolok: ['B', 'B급 등록 각성자', '사물 각인'], kenji: ['B', 'B급', '결계 안 마력 침강'], mitra: ['B', 'B급 서포터(특수 서포터)', '계약'], hoeju: ['-', '–', ''], narada: ['E', 'E급 서포터(특수 서포터)', '마력 전언'],
-  baekju: ['A', 'A급', '공간 정지'], heukya: ['A', 'A급', '사물 치환']
+  baekju: ['A', 'A급', '공간 정지'], heukya: ['A', 'A급', '사물 치환'],
+  pino: ['-', '비각성', '없음'], uyeon: ['-', '비각성', '없음']   // 「인물」에 등급·능력이 없다. 비각성으로 뒀다(임시)
 };
 
 Object.assign(ITEMS, RIFTMAT);
