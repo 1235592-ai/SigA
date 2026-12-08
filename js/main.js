@@ -374,7 +374,7 @@ function statHtml(id) {
   const st = id === 'theo' && affOf('geiz') >= AFF.main ? STAT.geiz : STAT[id] || ['-', '', ''], need = id === 'theo' && st === STAT.geiz ? 0 : STATG[st[0]],   // 테오도르는 가이츠 호감을 끝까지 채우면 열린다(스토리가 생기면 120 스토리를 본 뒤로 바꾼다)
   q = '<b class="q">???</b>', P = PEOPLE[id];
   if (!S.read) S.read = {}; if (!S.read[id]) { S.read[id] = 1; save(); }
-  const O = P ? openOf(id) : null, all = !P && S.max >= need, tg = id === 'theo' && st === STAT.geiz, seen = P ? !!O.name : all; let name = seen ? nameOf(id) : '???';
+  const O = P ? openOf(id) : null, all = !P && S.max >= need, tg = id === 'theo' && st === STAT.geiz, seen = P ? !!O.name : all || !!S.met[id];   // 엑스트라는 말을 건 적이 있으면 이름이 뜬다 let name = seen ? nameOf(id) : '???';
   const cell = c => P ? !!O[c] || (tg && (c === 'rank' || c === 'abil')) : all, age = STATAGE[id];
   if (id === 'daniel' && seen && S.max >= STATE.alias) { name = '???(박다니엘)'; if (!tfOf(id).alias) { tfOf(id).alias = 1; save(); } }   // 본명이 따로 있다는 것만 보인다. 이것을 봐야 60을 넘는다   // 등급이 높으면 이름도 안 보인다. 말을 걸어 이름을 들으면 뜬다
   let hearts = '', food = '';
@@ -935,7 +935,7 @@ ${pl.id && !ripe(pl) ? (pl.d === S.day && pl.st === 0 ? `<button class="btn" dat
   },
   me() {
     const eff = [resistLv() ? ['', '약한 독 내성', '독 내성', '강한 독 내성'][resistLv()] : '', zealNow() ? '투지' : ''].filter(Boolean);
-    const lab = id => PEOPLE[id] ? shown(id) : S.max >= STATG[STAT[id][0]] ? nameOf(id) : '???';
+    const lab = id => PEOPLE[id] ? shown(id) : S.max >= STATG[STAT[id][0]] || S.met[id] ? nameOf(id) : '???';
     const srt = a => a.map(id => [id, lab(id)]).sort((x, y) => (x[1] === '???') - (y[1] === '???') || x[1].localeCompare(y[1], 'ko'));   // 가나다순, 이름 모르는 사람은 끝
     const rd = Object.keys(S.read || {}).filter(id => STAT[id]), ms = srt(rd.filter(id => PEOPLE[id])), ex = srt(rd.filter(id => !PEOPLE[id]));
     const btn = ([id, n]) => `<button class="row" data-a="statof" data-x="${id}" style="width:100%;text-align:left"><span class="g">${n}</span></button>`;
