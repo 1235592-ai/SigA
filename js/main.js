@@ -529,6 +529,7 @@ function statHtml(id) {
   const O = P ? openOf(id) : null, all = !P && S.max >= need, tg = id === 'theo' && st === STAT.geiz, seen = P ? !!O.name : all || !!S.met[id];   // 엑스트라는 말을 건 적이 있으면 이름이 뜬다
   let name = seen ? nameOf(id) : '???';
   const cell = c => P ? !!O[c] || (tg && (c === 'rank' || c === 'abil')) : all, age = STATAGE[id];
+  if (id === 'sosia' && seen) name = '소지하';   // 이름 칸에는 본명이 뜬다(대화 이름표는 활동명 그대로)
   if (id === 'daniel' && tfOf(id).real) name = '박태정(박다니엘)'; else if (id === 'daniel' && seen && S.max >= STATE.alias) { name = '???(박다니엘)'; if (!tfOf(id).alias) { tfOf(id).alias = 1; save(); } }   // 본명이 따로 있다는 것만 보인다. 이것을 봐야 60을 넘는다   // 등급이 높으면 이름도 안 보인다. 말을 걸어 이름을 들으면 뜬다
   let hearts = '', food = '';
   if (P) { const cap = affCap(id) / 10, v = Math.floor(affOf(id) / 5); for (let i = 0; i < cap; i++) hearts += `<i class="ht ${v >= i * 2 + 2 ? 'f' : v >= i * 2 + 1 ? 'h' : ''}"></i>`;
