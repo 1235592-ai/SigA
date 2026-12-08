@@ -405,16 +405,18 @@ function talkDraw() {
   const st = talkS.story, sp = st ? talkS.sp : null, own = !st || sp === PEOPLE[id].n || sp === '???' || sp === talkS.nm, nar = st && sp === '';
   const dzt = !st && id === 'sosia' && !!dzOn();
   const img = nar || dzt ? '' : talkS.img || (st && !own ? SPK[sp] || '' : disg(id) && !talkS.und ? 'sion' : STAND[id] ? id : ''), nm = nar ? '' : dzt ? talkS.name : st && !own ? sp : talkS.nm || (sp === '???' || (disg(id) && !st) ? '???' : talkS.name || shown(id));
-  if (talkS.ch) acts = `<div class="tacts col">${talkS.ch.o.map((o, i) => `<button class="btn" data-a="spick" data-x="${i}">${o[0]}</button>`).join('')}</div>`;
+  // 선택지는 스탠딩 가슴팍(상태창이 뜨는 자리)에 뜬다. 선물·특수 단추·떠나기는 대화 상자 아래 그대로
+  let pick = '';
+  if (talkS.ch) pick = talkS.ch.o.map((o, i) => `<button class="btn" data-a="spick" data-x="${i}">${o[0]}</button>`).join('');
   else if (st && !last) acts = '';
-  else if (talkS.sw) acts = `<div class="tacts col">${Object.keys(SW).map(k => `<button class="btn" data-a="sw" data-x="${k}">${SW[k]}</button>`).join('')}</div>`;
+  else if (talkS.sw) pick = Object.keys(SW).map(k => `<button class="btn" data-a="sw" data-x="${k}">${SW[k]}</button>`).join('');
   else if ((disg(id) || dzt) && !st) acts = `<div class="tacts"><button class="btn" data-a="talkend">떠나기</button></div>`;
-  else if (talkS.ask && last) acts = `<div class="tacts col">${talkS.ask.o.map((o, i) => `<button class="btn" data-a="pick" data-x="${i}">${o[0]}</button>`).join('')}</div>`;
+  else if (talkS.ask && last) pick = talkS.ask.o.map((o, i) => `<button class="btn" data-a="pick" data-x="${i}">${o[0]}</button>`).join('');
   else if (talkS.menu === 'enc' && last) acts = `<div class="tacts"><button class="btn" data-a="talkend">돌아가기</button></div>`;
   else if (talkS.menu && last) acts = `<div class="tacts">${S.gifted[id] !== S.day ? `<button class="btn y" data-a="gift" data-x="${id}">선물</button>` : S.extra[id] !== S.day && Object.keys(S.art).length ? `<button class="btn y" data-a="gift" data-x="${id}">장신구</button>` : '<button class="btn" disabled>선물함</button>'}${id === 'enjeo' && S.scene === 'junk' ? `<button class="btn" data-a="rereq">의뢰 <span class="num" style="color:#ffd978">${JUNK.req}</span></button>` : ''}${RWB[id] && rw(id) ? `<button class="btn" data-a="rw" data-x="${id}">${RWB[id]}</button>` : ''}<button class="btn" data-a="talkend">떠나기</button></div>`;
   // B 단추는 대화 상자에 가려서 안 눌리니 상자 모서리에 같은 일을 하는 단추를 둔다
   const once = talkS.once || ''; talkS.once = '';
-  e.innerHTML = `<div class="tstage${talkS.gray ? ' gray' : ''}"${talkS.dark ? ' style="background:#05080f"' : ''}>${img ? `<img class="px" src="assets/stand/${img}.png" alt="">` : ''}${talkS.rain ? '<i class="tov rain"></i>' : ''}<i class="tov${talkS.dk ? ' dk' : ''}${once ? ' ' + once : ''}"></i>${st ? `<i class="bar t ${talkS.bar}"></i><i class="bar b ${talkS.bar}"></i>` : ''}${talkS.stat ? statHtml(id) : ''}</div><div class="tbox${talkS.gl ? ' glitch' : ''}"><b class="tname"${nm ? '' : ' style="visibility:hidden"'}>${nm || '-'}</b>${st ? '' : '<button class="tb" data-k="b" aria-label="상태창">B</button>'}<button class="ttext" data-a="talknext"><span${nar ? ' class="nar"' : ''}>${talkS.typ ? '' : line}</span>${acts ? '' : '<i class="tnext">▼</i>'}</button>${acts}</div>`;
+  e.innerHTML = `<div class="tstage${talkS.gray ? ' gray' : ''}"${talkS.dark ? ' style="background:#05080f"' : ''}>${img ? `<img class="px" src="assets/stand/${img}.png" alt="">` : ''}${talkS.rain ? '<i class="tov rain"></i>' : ''}<i class="tov${talkS.dk ? ' dk' : ''}${once ? ' ' + once : ''}"></i>${st ? `<i class="bar t ${talkS.bar}"></i><i class="bar b ${talkS.bar}"></i>` : ''}${talkS.stat ? statHtml(id) : pick ? `<div class="tpick">${pick}</div>` : ''}</div><div class="tbox${talkS.gl ? ' glitch' : ''}"><b class="tname"${nm ? '' : ' style="visibility:hidden"'}>${nm || '-'}</b>${st ? '' : '<button class="tb" data-k="b" aria-label="상태창">B</button>'}<button class="ttext" data-a="talknext"><span${nar ? ' class="nar"' : ''}>${talkS.typ ? '' : line}</span>${acts || pick ? '' : '<i class="tnext">▼</i>'}</button>${acts}</div>`;
   e.style.display = 'flex'; if (st && talkS.bar === 'in') talkS.bar = 'on';
   if (talkS.typ) { talkS.typ--; const sp2 = e.querySelector('.ttext span'), tx = line, me = talkS; let i = 0; clearInterval(typT);
     // 아직 안 찍힌 글자도 안 보이게 자리를 잡아 둔다(찍히던 낱말이 다음 줄로 튀지 않게)
