@@ -1023,7 +1023,7 @@ ${st < 0 ? '<div class="sub" style="padding:8px 0;text-align:center">지원할 �
       if (!h) h = '<div class="sub" style="padding:8px 0">조용하다.</div>'; }
     else {
       if (n.t === 'h') h += row('집', '공방 · 밭', S.scene === 'yard' || S.scene === 'room' || S.scene === 'farm' ? '' : 'yard');
-      h += row(n.n, sel === at && PLACES[S.scene] && PLACES[S.scene].at === sel && S.scene === n.to ? '지금 여기' : n.gas && !resistOn() ? '독기가 짙다. 버티기 어렵다.' : '걸어 다니는 곳', S.scene === n.to ? '' : n.to);
+      h += row(n.n, sel === at && PLACES[S.scene] && PLACES[S.scene].at === sel && S.scene === n.to ? '지금 여기' : n.gas && !resistOn() ? '독기가 짙다. 버티기 어렵다.' : n.s, S.scene === n.to ? '' : n.to);
     }
     open('map', ttl('구역 지도') + `<div class="box mapbox">${K}<div class="mhead"><span><b>구역 관측</b> // 관제실 연동</span><span><em>■</em> 현위치</span></div><canvas id="mp" width="192" height="96"></canvas></div>
 <div class="box gold">${K}<div class="dname">${sel ? sel + '구역' : '묵린만'}<small>${n.d}</small></div><div class="mrows">${h}</div></div>`, true);
