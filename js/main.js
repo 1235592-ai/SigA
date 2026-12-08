@@ -341,8 +341,9 @@ function open(name, html, solid) { const e = $('#win'), ob = e.querySelector('.w
 const failHome = () => { S.scene = 'room'; S.px = 8; S.py = 6; S.dir = 2; anim = null; };
 function failOut() { const e = $('#win'); win = 'fading'; e.className = 'solid'; e.innerHTML = '<div style="flex:1;background:#000;opacity:0;transition:opacity .8s"></div>'; e.style.display = 'flex';
   requestAnimationFrame(() => requestAnimationFrame(() => { const d = e.firstChild; if (d) d.style.opacity = 1; })); setTimeout(() => { failHome(); settle(); }, 1100); }
+let meBack = null;   // 메뉴 상태창 목록에서 사람을 열었을 때 그 목록의 스크롤 자리
 let mapBack = null;   // 지도에서 탐색·토벌·마주침으로 들어갔으면, 끝나고 창을 닫을 때 그 구역 지도를 다시 연다
-function close() { if (win === 'codex' && C.back) { C.back = 0; return W.cook(); } if (!win) return;
+function close() { meBack = null; if (win === 'codex' && C.back) { C.back = 0; return W.cook(); } if (!win) return;
   if (win === 'fading') return;
   if (win === 'hunted' && S.fail === S.day) { mapBack = null; return failOut(); }   // 토벌에 실패한 날은 여기서 끝난다
   if (mapBack !== null && win !== 'map' && win !== 'hunting') { const z = mapBack; mapBack = null; talkS = null; $('#mm').style.display = ''; W.map(z); return; }
@@ -1257,7 +1258,7 @@ function settle() {
 
 // ---------- 단추
 const A = {
-  talknext() { talkNext(); }, talkend() { talkS = null; close(); }, pick(i) { if (!talkS || !talkS.ask) return; const o = talkS.ask.o[+i], id = talkS.who; affSnd(o[1] ? addAff(id, AFF.ask - AFF.talk) : { got: 0 }); talkS.ask = null; talkS.q = [o[2]]; save(); talkNext(); }, promo, huntsee(z) { mapBack = +z; W.hunt(+z); }, huntpick(i) { W.hunt(huntS.z, i === 'c' ? 'c' : +i); }, huntpot(x) { const [i, k] = x.split('|'); huntS.pot[+i] = k || null; SND.put(); W.hunt(huntS.z); }, huntcomp(id) { huntS.comp = id || null; W.hunt(huntS.z); if (id && TALK[id].call) say(`<b>${nameOf(id)}</b> ${pickOf(TALK[id].call)}`); }, hunt() { hunt(); }, encounter(z) { encounter(z); }, gather(z) { gather(z); }, train(g) { mgStart(MINI[g].k, g); }, mga() { mgPress('a'); }, mgd(d) { if (MG && !MG.done) MGAME[MG.g].dir(+d, performance.now()); }, mgc(i) { if (MG && !MG.done) MGAME[MG.g].pick(+i, performance.now()); }, me() { W.me(); }, statof(id) { W.stat(id); },
+  talknext() { talkNext(); }, talkend() { talkS = null; close(); }, pick(i) { if (!talkS || !talkS.ask) return; const o = talkS.ask.o[+i], id = talkS.who; affSnd(o[1] ? addAff(id, AFF.ask - AFF.talk) : { got: 0 }); talkS.ask = null; talkS.q = [o[2]]; save(); talkNext(); }, promo, huntsee(z) { mapBack = +z; W.hunt(+z); }, huntpick(i) { W.hunt(huntS.z, i === 'c' ? 'c' : +i); }, huntpot(x) { const [i, k] = x.split('|'); huntS.pot[+i] = k || null; SND.put(); W.hunt(huntS.z); }, huntcomp(id) { huntS.comp = id || null; W.hunt(huntS.z); if (id && TALK[id].call) say(`<b>${nameOf(id)}</b> ${pickOf(TALK[id].call)}`); }, hunt() { hunt(); }, encounter(z) { encounter(z); }, gather(z) { gather(z); }, train(g) { mgStart(MINI[g].k, g); }, mga() { mgPress('a'); }, mgd(d) { if (MG && !MG.done) MGAME[MG.g].dir(+d, performance.now()); }, mgc(i) { if (MG && !MG.done) MGAME[MG.g].pick(+i, performance.now()); }, me() { W.me(); }, statof(id) { const b = $('#win .wbody'); meBack = b ? b.scrollTop : 0; W.stat(id); },
   mm() { const e = $('#mm'), on = e.classList.toggle('on'); e.firstChild.setAttribute('aria-expanded', on); },
   mute() { S.mute = S.mute ? 0 : 1; save(); W.menu(); },
   travel(sc) {
@@ -1562,7 +1563,7 @@ function step(d) {
 }
 function press(k) {
   if (win === 'talk') { SND.tap(); if (k === 'b') { if (!talkS.stat && zapCheck(talkS.who)) return; talkS.stat = !talkS.stat; talkDraw(); } else talkNext(); return; }   // 대화 중 B 는 상태창 열고 닫기
-  if (win === 'stat') { SND.tap(); close(); return; }
+  if (win === 'stat') { SND.tap(); if (k === 'a' && meBack !== null) { const t = meBack; W.me(); $('#win .wbody').scrollTop = t; meBack = null; return; } meBack = null; close(); return; }   // 메뉴 상태창에서 연 사람은 A 로 목록에 돌아간다(스크롤 그대로), B 는 다 닫는다
   if (win === 'mg') { if (k === 'a') mgPress('a'); return; }   // 미니게임 중에는 B 로 안 닫힌다(닫기 단추로만)
   if (win) { if (k === 'b') { SND.tap(); close(); } return; }
   if (gas) return;
