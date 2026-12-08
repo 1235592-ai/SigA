@@ -31,8 +31,11 @@ for f in ['메인', '서브']:
         if l == '[선택지]': mode = {'o': []}; cur['L'].append(mode); continue
         if l == '(테오도르 60에서 고른 질문에 따라 하나)': mode = {'by': 'theoq', 'o': []}; cur['L'].append(mode); continue
         if l.startswith(' ·'):
-            a, b = l[2:].split('→', 1); a = a.strip().rstrip('.'); mode['o'].append([a, line(b)]); continue
-        if l.startswith(' ') or l.startswith('('): continue   # 적어 둔 말
+            a, b = l[2:].split('→', 1); a = a.strip().rstrip('.')
+            fx = re.search(r'\s*\[효과: (.+)\]\s*$', b)   # 갈래 줄 끝에 붙은 효과는 그 창이 뜰 때 건다
+            if fx: b = b[:fx.start()]
+            mode['o'].append([a, line(b)] + ([FX[fx.group(1)]] if fx else [])); continue
+        if l.startswith(' ') or (l.startswith('(') and not l.startswith('(지문)')): continue   # 적어 둔 말. (지문) 줄은 대본이다
         m = re.match(r'^\[효과: (.+)\]$', l)
         if m: cur['L'].append({'fx': FX[m.group(1)]}); continue
         m = re.match(r'^\[(.+)\]$', l)

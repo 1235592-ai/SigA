@@ -369,7 +369,7 @@ function talkDraw() {
   const e = $('#win'), id = talkS.who, line = talkS.line, last = !talkS.q.length; e.className = 'talk';
   let acts = '';
   const st = talkS.story, sp = st ? talkS.sp : null, own = !st || sp === PEOPLE[id].n || sp === '???' || sp === talkS.nm, nar = st && sp === '';
-  const img = talkS.img || (st && !own && !nar ? SPK[sp] || '' : disg(id) && !talkS.und ? 'sion' : STAND[id] ? id : ''), nm = nar ? '' : st && !own ? sp : talkS.nm || (sp === '???' || (disg(id) && !st) ? '???' : talkS.name || shown(id));
+  const img = nar ? '' : talkS.img || (st && !own ? SPK[sp] || '' : disg(id) && !talkS.und ? 'sion' : STAND[id] ? id : ''), nm = nar ? '' : st && !own ? sp : talkS.nm || (sp === '???' || (disg(id) && !st) ? '???' : talkS.name || shown(id));
   if (talkS.ch) acts = `<div class="tacts col">${talkS.ch.o.map((o, i) => `<button class="btn" data-a="spick" data-x="${i}">${o[0]}</button>`).join('')}</div>`;
   else if (st && !last) acts = '';
   else if (disg(id) && !st) acts = `<div class="tacts"><button class="btn" data-a="talkend">떠나기</button></div>`;
@@ -446,7 +446,7 @@ function storyNext() {
 function storyPick(i) {
   const c = talkS && talkS.ch; if (!c) return; talkS.ch = null;
   if (c.cut) { const z = c.cut[+i]; if (!S.hunted || S.hunted.d !== S.day) S.hunted = { d: S.day, z: {} }; S.hunted.z[z] = 1; }
-  else { if (c.key) (S.sv = S.sv || {})[c.key] = +i; talkS.q.unshift(c.o[+i][1]); }
+  else { if (c.key) (S.sv = S.sv || {})[c.key] = +i; talkS.q.unshift(c.o[+i][1]); if (c.o[+i][2]) talkS.q.unshift({ fx: c.o[+i][2] }); }
   save(); storyNext();
 }
 // ---------- 호감 60 보상: 60 스토리를 본 뒤로 켜진다. 단추형 일곱(대화 창 단추), 규칙형 일곱. 숫자는 전부 임시(기획 「호감 60 보상」)
