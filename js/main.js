@@ -162,7 +162,7 @@ const GATE60 = { geiz: () => affOf('theo') >= AFF.sub, daniel: () => !!tfOf('dan
 function addAff(id, n) {
   const cur = affOf(id); let v = Math.min(affCap(id), cur + n);
   if (PEOPLE[id].t === 'm') { if (!S.best[id]) v = Math.min(v, Math.max(cur, AFF.gate90)); if (GATE60[id] && !GATE60[id]()) v = Math.min(v, Math.max(cur, AFF.gate60)); }
-  S.aff[id] = v; return { got: v - cur, stuck: v < cur + n && v < affCap(id), half: Math.floor(v / 5) > Math.floor(cur / 5) };
+  [30, 60, 90, 120].forEach(L => { if (cur < L && v >= L) ((S.affd = S.affd || {})[id] = S.affd[id] || {})[L] = S.day; }); S.aff[id] = v; return { got: v - cur, stuck: v < cur + n && v < affCap(id), half: Math.floor(v / 5) > Math.floor(cur / 5) };
 }
 const tasteOf = id => TASTE[id].same ? TASTE[TASTE[id].same] : TASTE[id];
 // 그 사람에게 이 요리가 어떤지: * 가장 좋아함, h 좋아함, - 그저 그럼, x 싫어함
@@ -202,8 +202,9 @@ function pickAsk(id) {
 // 상태: 드물게 하루 하나가 뜬다(날짜로 정해진다). perm 은 늘 떠 있다. 보이는지는 마력량에 달렸다
 function stateNow(id) {
   const T = TALK[id]; if (!T || !T.st || (S.stcure && S.stcure.d === S.day && S.stcure.id[id])) return null; const ks = Object.keys(T.st).filter(k => !T.st[k].perm); if (!ks.length) return null;
-  const R = rng(sd() + S.day * 53 + Object.keys(TALK).indexOf(id) * 7 + 11); return R() < STATE.p ? ks[Math.floor(R() * ks.length)] : null;
+  const R = rng(sd() + S.day * 53 + Object.keys(TALK).indexOf(id) * 7 + 11), k = R() < STATE.p ? ks[Math.floor(R() * ks.length)] : null; return k && T.st[k].stick && tfOf(id)['see:' + k] && !(S.stsee && S.stsee.d === S.day && S.stsee.id[id]) ? null : k;   // stick: 한 번 본 뒤로는 늘 떠 있는 상태라 날마다 뽑지 않는다(본 그날은 그대로 둔다)
 }
+const stPerm = (id, k) => TALK[id].st[k].perm || !!(TALK[id].st[k].stick && tfOf(id)['see:' + k]);
 const stSees = (id, k) => { const s = TALK[id].st[k], g = STATG[STAT[id][0]]; return S.max >= (s.need !== undefined ? s.need : isFinite(g) ? g * STATE.half : 0); };
 const stSeen = id => S.stsee && S.stsee.d === S.day && S.stsee.id[id], stSaid = id => S.stsaid && S.stsaid.d === S.day && S.stsaid.id[id];
 const stHit = (ans, p) => ans.some(a => a[0] === 'm' ? !p.c && p.m === +a[1] : p.c === a);
@@ -249,7 +250,7 @@ function meet(id) {
   { const lv = storyReady(id); if (lv) { if (first) { S.met[id] = S.day; talkSnd(addAff(id, AFF.talk)); } return storyPlay(id, lv); } }
   if (id === 'daniel' && tf.zap && !tf.zapfix) { tf.zapfix = 1; S.mp = Math.max(S.mp, S.zmp || 0); delete S.zmp; hud(); save(); return talk(id, n, T.zap, 1); }
   // 상태 대사는 덤이다: 상태창에서 상태를 본 뒤 말을 걸면 나오고, 맞는 포션을 받을 때까지 다시 걸 때마다 나온다. 늘 있는 상태(perm)는 한 번만 말한다
-  const cur = stateNow(id), stl = cur && stSeen(id) && !(S.stcure && S.stcure.d === S.day && S.stcure.id[id]), pm = Object.keys(T.st || {}).find(k => T.st[k].perm && tf['see:' + k] && !tf['said:' + k]);
+  const cur = stateNow(id), stl = cur && stSeen(id) && !(S.stcure && S.stcure.d === S.day && S.stcure.id[id]), pm = Object.keys(T.st || {}).find(k => stPerm(id, k) && tf['see:' + k] && !tf['said:' + k]);
   const stLine = () => { if (pm) { tf['said:' + pm] = 1; return pickOf(T.st[pm].say); } return pickOf(T.st[cur].say); };
   let L = [], ask = null;
   if (first) {
@@ -374,7 +375,7 @@ function talkDraw() {
   else if (disg(id) && !st) acts = `<div class="tacts"><button class="btn" data-a="talkend">떠나기</button></div>`;
   else if (talkS.ask && last) acts = `<div class="tacts col">${talkS.ask.o.map((o, i) => `<button class="btn" data-a="pick" data-x="${i}">${o[0]}</button>`).join('')}</div>`;
   else if (talkS.menu === 'enc' && last) acts = `<div class="tacts"><button class="btn" data-a="talkend">돌아가기</button></div>`;
-  else if (talkS.menu && last) acts = `<div class="tacts">${S.gifted[id] !== S.day ? `<button class="btn y" data-a="gift" data-x="${id}">선물</button>` : S.extra[id] !== S.day && Object.keys(S.art).length ? `<button class="btn y" data-a="gift" data-x="${id}">장신구</button>` : '<button class="btn" disabled>선물함</button>'}${id === 'enjeo' && S.scene === 'junk' ? `<button class="btn" data-a="rereq">의뢰 <span class="num" style="color:#ffd978">${JUNK.req}</span></button>` : ''}<button class="btn" data-a="talkend">떠나기</button></div>`;
+  else if (talkS.menu && last) acts = `<div class="tacts">${S.gifted[id] !== S.day ? `<button class="btn y" data-a="gift" data-x="${id}">선물</button>` : S.extra[id] !== S.day && Object.keys(S.art).length ? `<button class="btn y" data-a="gift" data-x="${id}">장신구</button>` : '<button class="btn" disabled>선물함</button>'}${id === 'enjeo' && S.scene === 'junk' ? `<button class="btn" data-a="rereq">의뢰 <span class="num" style="color:#ffd978">${JUNK.req}</span></button>` : ''}${RWB[id] && rw(id) ? `<button class="btn" data-a="rw" data-x="${id}">${RWB[id]}</button>` : ''}<button class="btn" data-a="talkend">떠나기</button></div>`;
   // B 단추는 대화 상자에 가려서 안 눌리니 상자 모서리에 같은 일을 하는 단추를 둔다
   const once = talkS.once || ''; talkS.once = '';
   e.innerHTML = `<div class="tstage${talkS.gray ? ' gray' : ''}"${talkS.dark ? ' style="background:#05080f"' : ''}>${img ? `<img class="px" src="assets/stand/${img}.png" alt="">` : ''}${talkS.rain ? '<i class="tov rain"></i>' : ''}<i class="tov${talkS.dk ? ' dk' : ''}${once ? ' ' + once : ''}"></i>${talkS.stat ? statHtml(id) : ''}</div><div class="tbox${talkS.gl ? ' glitch' : ''}"><b class="tname"${nm ? '' : ' style="visibility:hidden"'}>${nm || '-'}</b><button class="tb" data-k="b" aria-label="상태창">B</button><button class="ttext" data-a="talknext"><span${nar ? ' class="nar"' : ''}>${talkS.typ ? '' : line}</span>${acts ? '' : '<i class="tnext">▼</i>'}</button>${acts}</div>`;
@@ -393,13 +394,13 @@ const SCOND = {
   jaun30: () => S.scene === 'shops' && (S.day - 1) % 7 !== REST.gwak, jaun60: () => cnt('shop') >= 5,
   juhwan30: () => !!(S.zg && S.zg.spoon), juhwan60: () => S.sk >= 10, akasha30: () => !!tfOf('akasha').cure, noah30: () => S.scene === 'gym', noah60: () => !!tfOf('noah').cure,
   sion30: () => !!potFind(p => p.c === '12'), sion60: () => S.mp < 1, juho30: () => !!(S.read && S.read.daniel), juho60: () => cnt('hwin') >= 1, theo60: () => !!stLv('geiz', 30),
-  zen30: () => cnt('hum') >= 1, zen60: () => !!potFind(p => !p.c && p.m === 2 && p.t >= 2), bore30: () => S.met.garam !== undefined, bore60: () => stateNow('bore') === 'wash' && !!potFind(p => stHit(TALK.bore.st.wash.ans, p)),
+  zen30: () => cnt('hum') >= 1, zen60: () => !!potFind(p => !p.c && p.m === 2 && p.t >= 2), bore30: () => S.met.garam !== undefined, bore60: () => !!tfOf('bore')['see:wash'] && !!potFind(p => stHit(TALK.bore.st.wash.ans, p)),
   ain30: () => S.scene === 'tavern', ain60: () => cnt('hwin') >= 3, enjeo30: () => !!S.jsc, enjeo60: () => cnt('junkd') >= 13
 };
 // 지금 볼 수 있는 스토리의 단계(없으면 0). 앞 단계를 본 다음 날부터 다음 단계가 열린다. 집 앞에서는 안 한다
 function storyReady(id) {
   const D = typeof STORY !== 'undefined' && STORY[id]; if (!D || !PEOPLE[id] || S.scene === 'yard') return 0;
-  const lv = [30, 60, 90, 120].find(v => D[v] && !stLv(id, v)); if (!lv || affOf(id) < lv || (lv > 30 && stLv(id, lv - 30) >= S.day)) return 0;
+  const lv = [30, 60, 90, 120].find(v => D[v] && !stLv(id, v)); if (!lv || affOf(id) < lv || (lv > 30 && stLv(id, lv - 30) >= S.day) || ((S.affd && S.affd[id] && S.affd[id][lv]) || 0) >= S.day) return 0;   // 호감이 그 단계에 닿은 다음 날부터
   const c = SCOND[id + lv]; return !c || c() ? lv : 0;
 }
 const storyAt = (k, id) => { const sc = S.scene; S.scene = k; const r = storyReady(id); S.scene = sc; return r; };   // 그 장소에 가면 볼 수 있는가(지도 말풍선)
@@ -409,8 +410,8 @@ const disg = id => id === 'sosia' && S.scene === 'lobby' && !stEnd(id) && storyR
 const DISG = ['접수 창구는 안쪽입니다.', '외래 진료입니까. …오늘은 진료가 없습니다.', '건강을 챙기십시오, 진위… 서포터님.'], DISG2 = '사적인 진료는 보지 않습니다.';
 const huntsLeft = () => Object.keys(huntsToday()).filter(z => +z && huntOpen(z));
 // 스토리에 쓸 색 균열이 하나도 없으면 하나를 띄운다(박다니엘 60, 아인 60)
-function huntSpawn() {
-  if (huntsLeft().length) return; const wr = riftsToday(), cur = huntsToday(), z = Object.keys(WHITE).map(Number).filter(k => !wr.includes(k) && !cur[k]); if (!z.length) return;
+function huntSpawn(force) {
+  if (!force && huntsLeft().length) return; const wr = riftsToday(), cur = huntsToday(), z = Object.keys(WHITE).map(Number).filter(k => !wr.includes(k) && !cur[k]); if (!z.length) return;
   const cp = S.hcp === undefined ? S.cp : S.hcp, own = Math.max(0, HUNT.colors.map(c => cp >= HUNT[c].cp * HUNT.step[0]).lastIndexOf(true)), a = ri(SIT.rift.length); let b = ri(SIT.team.length);
   while (SIT.team[b][1] === SIT.rift[a][1]) b = (b + 1) % SIT.team.length;
   S.xh = { d: S.day, z: z[ri(z.length)], o: { col: HUNT.colors[own], mob: MOBS[ri(MOBS.length)], sit: [SIT.rift[a], SIT.team[b]] } }; save();
@@ -448,6 +449,59 @@ function storyPick(i) {
   else { if (c.key) (S.sv = S.sv || {})[c.key] = +i; talkS.q.unshift(c.o[+i][1]); }
   save(); storyNext();
 }
+// ---------- 호감 60 보상: 60 스토리를 본 뒤로 켜진다. 단추형 일곱(대화 창 단추), 규칙형 일곱. 숫자는 전부 임시(기획 「호감 60 보상」)
+const rw = id => !!stLv(id, 60);
+const RWB = { daniel: '인솔 요청', juhwan: '재연금', akasha: '정보', sion: '검진', jaun: '공동 구매', ain: '균열 절단', juho: '각연 지원' };
+const RWDAY = { daniel: 1, sion: 1, jaun: 1, ain: 1 };   // 하루 한 번
+const rwUsed = id => RWDAY[id] && S.rwd && S.rwd.d === S.day && S.rwd.id[id];
+const rwUse = id => { if (!S.rwd || S.rwd.d !== S.day) S.rwd = { d: S.day, id: {} }; S.rwd.id[id] = 1; };
+const dc = g => S.disc === S.day ? Math.max(1, Math.round(g * .8)) : g;   // 허자운 공동 구매: 그날 골드로 사는 가게 값 20% 내림
+const RWL = {
+  daniel: { ask: '산책 갈 곳은 골랐나. 어디로 걸을지 말해라.', used: '산책은 하루에 한 번이다. 내일 다시 말해라.', none: '오늘은 걸어 볼 만한 균열이 없군. 다음에 말해라.' },
+  ain: { ask: '남는 허가가 있어. 어느 걸 가를지 골라.', used: '오늘 허가는 이미 썼어. 내일 남으면 말해.', none: '지금은 가를 게 없어. 균열이 뜨면 말해.', done: '됐어. 조금 있으면 다른 곳에서 뜰 거야.' },
+  juhwan: { ask: '재료로 돌릴 포션 가져왔어? 어느 병인지 골라 봐.', none: '돌릴 포션이 한 병도 없잖아. 가져오면 돌려 줄게.' },
+  akasha: { ask: '누가 궁금해요? 카드에서 찾아볼게요.', none: '아는 사람은 오늘 다 나와 있네요. 찾아볼 카드가 없어요.' },
+  sion: { done: '검진을 해 드리겠습니다. 손을 주십시오. …됐습니다. 마력이 다 찼을 겁니다.', used: '검진은 하루에 한 번입니다. 내일 다시 오십시오.' },
+  jaun: { done: '오늘 주문에 진위 씨 것도 같이 올려 둘게요. 오늘 하루는 가게 값이 내려갈 거예요.', used: '오늘 주문에는 이미 올려 뒀어요. 가게에 가시면 내려간 값으로 나올 거예요.' },
+  juho: { done: '다음 균열에 맞춰 길드원 한 명을 보내 두겠습니다.', used: '보낸 사람이 아직 대기 중입니다. 균열에 다녀오신 뒤에 다시 말씀해 주십시오.' }
+};
+const GAK = { 자: '문단세: 각연의 부길드장 문단세입니다. 길드장님의 요청을 받고 왔습니다.', 적: '명요한: 서쳐 명요한입니다. 앞장서겠습니다.', 황: '윤 강: 지원 필요하다며? 윤 강이다. 난 이미 준비 끝이야!', 녹: '구검성: 구검성입니다. 길을 여는 건 맡겨주십시오.', 청: '류서혈: 류서혈. 간다.' };
+const DAYN = '월화수목금토일';
+// 아카샤 정보: 그 사람이 가장 빨리 나오는 날과 장소(내일부터 두 주 안)
+function whenOut(id) { for (let d = S.day + 1; d <= S.day + 14; d++) for (const k in PLACES) if (whoAt(k, d).some(p => p.id === id)) return `${d - S.day === 1 ? '내일' : DAYN[(d - 1) % 7] + '요일에'} ${PLACES[k].name}`; return null; }
+// 재연금: 포션 등급에 따라 그 방향의 재료가 한두 개 나온다
+function recycle(k) {
+  const p = pp(k), t = Math.min(4, Math.max(1, p.t, p.ct || 0)), dirs = p.c === 'all' ? [0, 1, 2, 3, 4, 5] : p.c ? p.c.split('').map(Number) : [p.m], out = [];
+  const pool = (kind, d) => Object.keys(ITEMS).filter(i => !ITEMS[i].rift && ITEMS[i].k === kind && ITEMS[i].v && ITEMS[i].v[d]), rift = Object.keys(RIFTMAT).filter(i => RIFTMAT[i].rf === 'w' || RIFTMAT[i].rf === 't'), gold = Object.keys(ITEMS).find(i => ITEMS[i].k === 'g');
+  const add = i => { if (i) { give(S.inv, i, 1); out.push(ITEMS[i].n); } }, one = tier => { const d = pickOf(dirs); for (let q = tier; q >= 0; q--) { const c = q === 3 ? rift : pool('bmd'[q], d); if (c.length) return add(pickOf(c)); } };
+  if (p.c && OPP.includes(p.c)) { add(gold); one(2); } else if (p.c === 'all' && p.ct === 4) { add(gold); add(pickOf(rift)); add(pickOf(rift)); }
+  else { const W = [[1, 0, 0, 0], [.6, .4, 0, 0], [.3, .4, .3, 0], [0, .3, .5, .2]][t - 1], n = t === 1 ? 1 : t === 2 ? 1 + ri(2) : 2; for (let j = 0; j < n; j++) { let r = Math.random(), q = 0; while (q < 3 && r >= W[q]) r -= W[q++]; one(q); } }
+  give(S.pot, k, -1); sfx('plop'); save(); return out;
+}
+const rwRow = (label, x, sub) => `<div class="row"><span class="g">${label}${sub ? `<small>${sub}</small>` : ''}</span><button class="btn y" data-a="rwgo" data-x="${x}">고른다</button></div>`;
+function rwOpen(id) {
+  const L = RWL[id], nm = PEOPLE[id].n, tell = t => { win = null; talk(id, nm, [t], 1); };
+  if (rwUsed(id)) return tell(L.used);
+  if (id === 'sion') { S.mp = S.max; S.over = 0; rwUse(id); sfx('potion-ok'); hud(); save(); return tell(L.done); }
+  if (id === 'jaun') { S.disc = S.day; rwUse(id); save(); return tell(L.done); }
+  if (id === 'juho') { if (S.gak) return tell(L.used); S.gak = 1; save(); return tell(L.done); }
+  let rows = '';
+  if (id === 'daniel' || id === 'ain') rows = huntsLeft().map(z => rwRow(zname(z) + ' ' + huntsToday()[z].col + '색급', id + '|' + z)).join('');
+  else if (id === 'juhwan') rows = Object.keys(S.pot).map(k => rwRow(pname(pp(k)), id + '|' + k, '가진 것 ' + S.pot[k])).join('');
+  else if (id === 'akasha') { const here = {}; Object.keys(PLACES).forEach(k => whoAt(k, S.day).forEach(p => here[p.id] = 1)); rows = Object.keys(PEOPLE).filter(k => k !== 'enjeo' && S.met[k] !== undefined && !here[k]).map(k => rwRow(shown(k), id + '|' + k)).join(''); }
+  if (!rows) return tell(L.none);
+  talkS = null; open('rw', `${ttl(RWB[id])}<div class="sub">${nm}: ${L.ask}</div>${rows}`);
+}
+function rwGo(x) {
+  const [id, a] = x.split('|'), nm = PEOPLE[id].n, tell = t => { win = null; talk(id, nm, [t], 1); };
+  if (id === 'daniel') { if (!huntOpen(a)) return; rwUse(id); huntS = { z: +a, pot: [null, null], comp: 'daniel', lead: 1 }; return hunt(); }
+  if (id === 'ain') { if (!huntOpen(a)) return; rwUse(id); if (!S.hunted || S.hunted.d !== S.day) S.hunted = { d: S.day, z: {} }; S.hunted.z[a] = 1; delete S.xh; huntSpawn(1); sfx('zap', 0, .6); save(); return tell(RWL.ain.done); }
+  if (id === 'juhwan') { if (!S.pot[a]) return; const out = recycle(a); rwOpen(id); return say('나온 것: ' + (out.join(', ') || '없음')); }
+  if (id === 'akasha') { const w = whenOut(a); return tell(w ? `${shown(a)} 씨는 ${w}에 가장 먼저 나올 거예요.` : `${shown(a)} 씨는 두 주 안에는 나오는 날이 안 보이네요.`); }
+}
+// 젠: 빌런 쪽 주간 대량 의뢰(환혹·치유·매혹·폭발). 값을 더 쳐 준다
+function vilWeek() { if (!rw('zen') || !S.wk || S.wk.vil) return; const q = pickOf([{ d: 5, t: 1 }, { d: 2, t: 1 }, { c: '15', ct: 1 }, { c: '05', ct: 1 }]), n = REQ.bulkN[0] + ri(REQ.bulkN[1] - REQ.bulkN[0] + 1);
+  S.wk.vil = Object.assign(q, { n, g: Math.round((q.c ? BASE[1] * REQ.pay * 2 : reqG(q.d, q.t)) * n * REQ.bulkPay * 1.3) }); save(); }
 // 30 보상: 그 사람이 좋아하는 요리 가운데 아직 모르는 것 하나의 조리법. 다 알면 그 요리 하나
 function storyRecipe(id) {
   const L = tasteOf(id).like.filter(k => DISH[k]), c = L.filter(k => !knowD(k)); if (!L.length) return;
@@ -478,8 +532,8 @@ function statHtml(id) {
     food = ['*', 'h', 'x'].filter(row).map(g => `<div class="sfood">${mark(g)}<span>${row(g)}</span></div>`).join('') || q;
     hearts = `<div class="shearts" role="img" aria-label="호감 하트 ${cap}개 중 ${v / 2}개">${hearts}</div>`; }
   let stl = '';
-  if (TALK[id] && TALK[id].st) { const T = TALK[id].st, cur = stateNow(id), vis = Object.keys(T).filter(k => (T[k].perm || k === cur) && stSees(id, k)), can = Object.keys(T).some(k => stSees(id, k));
-    vis.forEach(k => { if (T[k].perm) tfOf(id)['see:' + k] = 1; else { if (!S.stsee || S.stsee.d !== S.day) S.stsee = { d: S.day, id: {} }; S.stsee.id[id] = 1; } }); if (vis.length) save();
+  if (TALK[id] && TALK[id].st) { const T = TALK[id].st, cur = stateNow(id), vis = Object.keys(T).filter(k => (stPerm(id, k) || k === cur) && stSees(id, k)), can = Object.keys(T).some(k => stSees(id, k));
+    vis.forEach(k => { if (T[k].stick) tfOf(id)['see:' + k] = 1; if (T[k].perm) tfOf(id)['see:' + k] = 1; else if (k === cur) { if (!S.stsee || S.stsee.d !== S.day) S.stsee = { d: S.day, id: {} }; S.stsee.id[id] = 1; } }); if (vis.length) save();
     stl = `<div class="line"><span>상태</span>${vis.length ? `<b>${vis.map(k => T[k].n).join(' ')}</b>` : can ? '<b>–</b>' : q}</div>`; }
   return `<div class="stat"><div class="sname">${name}</div>${hearts}
 ${P || age ? `<div class="line"><span>나이</span>${age && cell('age') ? `<b class="num">${age}</b>` : q}</div>` : ''}<div class="line"><span>소속</span>${cell('org') ? `<b>${STATORG[id] || '무소속'}</b>` : q}</div><div class="line"><span>등급</span>${cell('rank') ? `<b>${st[1]}</b>` : q}</div><div class="line"><span>능력</span>${st[2] && cell('abil') ? `<b>${st[2]}</b>` : q}</div>${stl}
@@ -625,21 +679,21 @@ const zname = z => +z ? z + '구역' : '묵린만';
 const called = id => S.called && S.called.d === S.day && S.called.id[id];
 const compOk = (id, col) => GRANK[STAT[id][0]] <= GRANK[HUNT[col].g] && affOf(id) >= HUNT.aff[PEOPLE[id].t === 'm' ? 'm' : 's'] && !called(id);   // 자기 등급보다 낮은 균열에는 안 온다
 const compList = col => COMP.fight.concat(COMP.gather).filter(id => compOk(id, col));
-const huntCp = () => r1(S.cp + (huntS.comp && COMP.fight.includes(huntS.comp) ? HUNT.cpAdd[STAT[huntS.comp][0]] : 0));
+const huntCp = () => r1(S.cp + (huntS.comp && COMP.fight.includes(huntS.comp) ? HUNT.cpAdd[STAT[huntS.comp][0]] : 0) + (S.gak && !huntS.lead && !(huntS.comp && COMP.fight.includes(huntS.comp)) && huntsToday()[huntS.z] ? HUNT.cpAdd[HUNT[huntsToday()[huntS.z].col].g] || 0 : 0));   // 각연 지원: 기본은 전투, 동행이 전투면 채집으로 돈다
 const huntStage = (h, cp) => cp < h.cp ? -1 : cp >= h.cp * HUNT.step[1] ? 2 : cp >= h.cp * HUNT.step[0] ? 1 : 0;
 const sitHit = (ans, k, t) => { if (!k) return false; const p = pp(k); if (p.c === 'all') return p.ct < 4 && p.ct + 1 >= t;   // 만능은 어느 사정에나 맞고 한 등급 위로 쳐 준다
   return ans[0] === 'm' ? p.m === +ans[1] && p.t >= t : p.c === ans && p.ct >= t; };
 function hunt() {
   if (!huntS) return; const z = huntS.z, o = huntsToday()[z]; if (!huntOpen(z)) return; const h = HUNT[o.col];
-  const st = huntStage(h, huntCp()); if (st < 0) return SND.no();
+  const lead = !!huntS.lead, gak = !!S.gak && !lead, st = huntStage(h, huntCp()); if (st < 0 && !lead) return SND.no();
   cnt('hin', 1); const e = spend(h.mp), hits = o.sit.map((s, i) => sitHit(s[1], huntS.pot[i], h.tier)), nh = hits.filter(Boolean).length;
-  huntS.pot.forEach(k => { if (k && S.pot[k]) { S.pot[k]--; if (!S.pot[k]) delete S.pot[k]; } });
-  const p = Math.min(1, HUNT.p[st] + nh * HUNT.potion) * e, won = Math.random() < p, c = huntS.comp, got = [];
+  const usedPot = huntS.pot.filter(k => k && S.pot[k]); usedPot.forEach(k => give(S.pot, k, -1));
+  const p = lead ? 1 : Math.min(1, HUNT.p[st] + nh * HUNT.potion) * e, won = lead || Math.random() < p, c = huntS.comp, got = [];   // 인솔은 반드시 성공한다
   if (!S.hunted || S.hunted.d !== S.day) S.hunted = { d: S.day, z: {} }; S.hunted.z[z] = 1;
   if (c) { if (!S.called || S.called.d !== S.day) S.called = { d: S.day, id: {} }; S.called.id[c] = 1; addAff(c, HUNT.affUp); tfOf(c).hunt = 1; }
   let gc = 0;
   if (won) {
-    const mul = c && COMP.gather.includes(c) ? 1.5 : 1, add = (id, n) => { n = Math.max(1, Math.round(n * mul)); give(S.inv, id, n); const q = got.find(g => g[0] === id); q ? q[1] += n : got.push([id, n, iic(id, 30), ITEMS[id].n]); };
+    const mul = (c && COMP.gather.includes(c) ? 1.5 : 1) * (lead ? 2 : 1) * (gak && c && COMP.fight.includes(c) ? 1.5 : 1), add = (id, n) => { n = Math.max(1, Math.round(n * mul)); give(S.inv, id, n); const q = got.find(g => g[0] === id); q ? q[1] += n : got.push([id, n, iic(id, 30), ITEMS[id].n]); };
     const any = f => { const a = Object.keys(RIFTMAT).filter(k => RIFTMAT[k].rf === f); return a[ri(a.length)]; };
     if (o.sea) { const n = SEA.n[0] + ri(SEA.n[1] - SEA.n[0] + 1) + nh; for (let i = 0; i < n; i++) add(any('o'), 1); S.seaDone = seaKey(); }   // 묵린만: 자색에서만 나는 재료뿐. 사정을 맞춘 만큼 더
     else { for (let i = 0; i < 2 + nh; i++) add(any('w'), 1 + ri(h.tier + 1));   // 사정을 맞춘 만큼 더 가져온다
@@ -647,7 +701,9 @@ function hunt() {
       if (o.col === '자' && Math.random() < SEA.rare) add(any('o'), 1); }   // 다른 자색급에서는 드물게 하나
     if (Math.random() < .2 + .1 * h.tier) { const ks = Object.keys(ITEMS).filter(k => ITEMS[k].k === (h.tier >= 3 ? 'g' : 'd')); if (ks.length) { const k = ks[ri(ks.length)]; give(S.seed, k, 1); got.push([k, 1, sic(k, 30), ITEMS[k].n + ' 씨앗']); } }
     gc = h.up; cnt('hwin', 1); S.cp = r1(S.cp + gc); S.rate = (S.rate || 0) + h.rate;
-  } else { S.fail = S.day; S.failc = c || null; cnt('hfail', 1); }   // 실패하면 그날이 끝난다(결과 창을 닫으면 정산)
+  } else { cnt('hfail', 1); if (rw('bore')) usedPot.forEach(k => give(S.pot, k, 1));   // 연보레: 실패해도 넣은 포션이 남는다
+    if (rw('geiz')) delete S.hunted.z[z]; else { S.fail = S.day; S.failc = c || null; } }   // 가이츠: 실패해도 하루가 안 끝나고 그 균열에 다시 들어갈 수 있다
+  if (gak) { delete S.gak; say(GAK[o.col] || GAK.청); }   // 실패하면 그날이 끝난다(결과 창을 닫으면 정산)
   const pt = party(partyOf(c), 3); hud(); save(); huntS = null; sfx('hunt-in'); sfx('hunt-hit', 1.1); sfx('hunt-hit', 1.9); sfx(won ? 'hunt-win' : 'hunt-lose', 2.9);
   open('hunting', `<div style="height:100%;display:flex;flex-direction:column;gap:26px;align-items:center;justify-content:center;background:#060a12"><div class="mobfx" style="filter:drop-shadow(0 0 5px ${RIFTC[o.col]})">${ic('mob/' + o.mob, '#0b0f18', 180)}</div><div class="partyfx">${pt}</div><div class="unk" style="font-size:13px;letter-spacing:4px;color:#8ba3c7">전투 중</div></div>`, true);
   [1100, 1900].forEach(t => setTimeout(() => { fxOn('.mobfx', 'fx-shake'); fxOn('.partyfx', 'fx-bump'); }, t));
@@ -826,15 +882,15 @@ ${sel && (FOODS[sel] || ITEMS[sel]) ? `<div class="row"><div class="g"><b>${fnam
     t = farmT = t || farmT;
     const tb = `<div class="sub">가진 골드 <span class="num" style="color:#ffd978">${S.gold}</span></div><div class="tabs">${[['s', '씨앗'], ['f', '농작물']].map(([k, n]) => `<button class="${t === k ? 'on' : ''}" data-a="farmshop" data-x="${k}">${n}</button>`).join('')}</div>`;
     if (t === 'f') return open('farmshop', ttl('곽상길의 농자재상') + tb + FARMSELL.map(id => `<div class="row">${fic(id, 30)}<span class="g">${fname(id)}<small>가진 것 ${S.food[id] || 0}</small></span>
-<button class="btn y" data-a="fbuy" data-x="${id},1" ${S.gold < FOODG[id] ? 'disabled' : ''}>${FOODG[id]}</button><button class="btn y" data-a="fbuy" data-x="${id},5" ${S.gold < FOODG[id] * 5 ? 'disabled' : ''}>×5</button></div>`).join(''));
+<button class="btn y" data-a="fbuy" data-x="${id},1" ${S.gold < dc(FOODG[id]) ? 'disabled' : ''}>${dc(FOODG[id])}</button><button class="btn y" data-a="fbuy" data-x="${id},5" ${S.gold < dc(FOODG[id]) * 5 ? 'disabled' : ''}>×5</button></div>`).join(''));
     open('farmshop', `${ttl('곽상길의 농자재상')}${tb}` + Object.keys(ITEMS).filter(id => ITEMS[id].crop && seedG(id) && ITEMS[id].k !== 'd').map(id => `<div class="row">${sic(id, 30)}<span class="g">${ITEMS[id].n} 씨앗<small>${days(id)}일 · 가진 것 ${S.seed[id] || 0}</small></span>${tag(ITEMS[id].d, ITEMS[id].v[ITEMS[id].d])}
-<button class="btn y" data-a="buy" data-x="s,${id},1" ${S.gold < seedG(id) ? 'disabled' : ''}>${seedG(id)}</button><button class="btn y" data-a="buy" data-x="s,${id},5" ${S.gold < seedG(id) * 5 ? 'disabled' : ''}>×5</button></div>`).join(''));
+<button class="btn y" data-a="buy" data-x="s,${id},1" ${S.gold < dc(seedG(id)) ? 'disabled' : ''}>${dc(seedG(id))}</button><button class="btn y" data-a="buy" data-x="s,${id},5" ${S.gold < dc(seedG(id)) * 5 ? 'disabled' : ''}>×5</button></div>`).join(''));
   },
   witch(t) {
     t = t || 'm'; let b;
     if (t === 'm') b = Object.keys(ITEMS).filter(id => ITEMS[id].g && !ITEMS[id].rift && !ITEMS[id].crop && ITEMS[id].d >> 1 === WITCHDAY[(S.day - 1) % 7]).map(id => `<div class="row">${iic(id, 30)}<span class="g">${ITEMS[id].n}<small>가진 것 ${S.inv[id] || 0}</small></span>${itags(id)}
-<button class="btn y" data-a="buy" data-x="m,${id},1" ${S.gold < ITEMS[id].g ? 'disabled' : ''}>${ITEMS[id].g}</button><button class="btn y" data-a="buy" data-x="m,${id},5" ${S.gold < ITEMS[id].g * 5 ? 'disabled' : ''}>×5</button></div>`).join('') + WITCHFOOD.map(id => `<div class="row">${fic(id, 30)}<span class="g">${fname(id)}<small>가진 것 ${S.food[id] || 0}</small></span>
-<button class="btn y" data-a="fbuy" data-x="${id},1" ${S.gold < FOODG[id] ? 'disabled' : ''}>${FOODG[id]}</button><button class="btn y" data-a="fbuy" data-x="${id},5" ${S.gold < FOODG[id] * 5 ? 'disabled' : ''}>×5</button></div>`).join('');
+<button class="btn y" data-a="buy" data-x="m,${id},1" ${S.gold < dc(ITEMS[id].g) ? 'disabled' : ''}>${dc(ITEMS[id].g)}</button><button class="btn y" data-a="buy" data-x="m,${id},5" ${S.gold < dc(ITEMS[id].g) * 5 ? 'disabled' : ''}>×5</button></div>`).join('') + WITCHFOOD.map(id => `<div class="row">${fic(id, 30)}<span class="g">${fname(id)}<small>가진 것 ${S.food[id] || 0}</small></span>
+<button class="btn y" data-a="fbuy" data-x="${id},1" ${S.gold < dc(FOODG[id]) ? 'disabled' : ''}>${dc(FOODG[id])}</button><button class="btn y" data-a="fbuy" data-x="${id},5" ${S.gold < dc(FOODG[id]) * 5 ? 'disabled' : ''}>×5</button></div>`).join('');
     else if (t === 'p') b = [1, 2, 3].map(tr => `<div class="sub" style="margin-top:4px">${TIER[tr]}</div>` + DIRS.map((d, m) => { const p = { m, t: tr, c: null, ct: 0 }, g = wprice(p); return `<div class="row">${pic(p, 30)}<span class="g">${pname(p)}<small>가진 것 ${S.pot[pk(p)] || 0}</small></span><button class="btn y" data-a="wbuy" data-x="${m},${tr}" ${S.gold < g ? 'disabled' : ''}>${g}</button></div>`; }).join('')).join('');
     else b = (Object.keys(S.pot).map(k => { const p = pp(k); return `<div class="row">${pic(p, 30)}<span class="g">${pname(p)}${ctext(p)}<small>${S.pot[k]}병 · 마켓 기준 값 ${val(p)}</small></span><button class="btn y" data-a="wsell" data-x="${k}">${Math.round(val(p) * WITCH.buy)}에 팔기</button></div>`; }).join('') || '<div style="font-size:12px;color:#8ba3c7">팔 포션이 없다.</div>');
     open('witch', `${ttl('마녀의 포션 가게')}<div class="sub">가진 골드 <span class="num" style="color:#ffd978">${S.gold}</span></div><div class="tabs">${[['m', '재료'], ['p', '포션 사기'], ['s', '포션 팔기']].map(([k, n]) => `<button class="${t === k ? 'on' : ''}" data-a="witch" data-x="${k}">${n}</button>`).join('')}</div>${b}`);
@@ -842,7 +898,7 @@ ${sel && (FOODS[sel] || ITEMS[sel]) ? `<div class="row"><div class="g"><b>${fnam
   rift() {
     const L = riftToday();
     open('rift', `${ttl('야시장 · 부산물 좌판')}<div class="sub">가진 골드 <span class="num" style="color:#ffd978">${S.gold}</span></div>` + L.map(id => `<div class="row">${iic(id, 30)}<span class="g">${ITEMS[id].n}<small>가진 것 ${S.inv[id] || 0}</small></span>${itags(id)}
-<button class="btn y" data-a="buy" data-x="m,${id},1" ${S.gold < ITEMS[id].g ? 'disabled' : ''}>${ITEMS[id].g}</button></div>`).join(''));
+<button class="btn y" data-a="buy" data-x="m,${id},1" ${S.gold < dc(ITEMS[id].g) ? 'disabled' : ''}>${dc(ITEMS[id].g)}</button></div>`).join(''));
   },
   chipx(mode) {
     const rows = mode === 'in' ? [10, 100, 1000].map(g => `<div class="row"><span class="coin"></span><span class="g num">${g}</span>→ <span class="chipc"></span><b class="num" style="color:#ffb0a8">${g * CHIP.buy}</b><button class="btn y" data-a="chipx" data-x="in,${g}" ${S.gold < g ? 'disabled' : ''}>바꾼다</button></div>`)
@@ -910,7 +966,7 @@ ${play ? '' : betRow() + `<div style="flex:1"></div><button class="box gold big 
   },
   grocer(cart) {
     open(cart ? 'foodcart' : 'grocer', `${ttl(cart ? '야시장 · 먹거리 포장마차' : '야시장 · 식재료 좌판')}<div class="sub">가진 골드 <span class="num" style="color:#ffd978">${S.gold}</span></div>` + (cart ? CARTSELL : Object.keys(FOODS).filter(id => !FOODS[id].chip && !FARMSELL.concat(CARTSELL, WITCHFOOD).includes(id))).map(id => `<div class="row">${fic(id, 30)}<span class="g">${fname(id)}<small>가진 것 ${S.food[id] || 0}</small></span>
-<button class="btn y" data-a="fbuy" data-x="${id},1" ${S.gold < FOODG[id] ? 'disabled' : ''}>${FOODG[id]}</button><button class="btn y" data-a="fbuy" data-x="${id},5" ${S.gold < FOODG[id] * 5 ? 'disabled' : ''}>×5</button></div>`).join(''));
+<button class="btn y" data-a="fbuy" data-x="${id},1" ${S.gold < dc(FOODG[id]) ? 'disabled' : ''}>${dc(FOODG[id])}</button><button class="btn y" data-a="fbuy" data-x="${id},5" ${S.gold < dc(FOODG[id]) * 5 ? 'disabled' : ''}>×5</button></div>`).join(''));
   },
   bag(t) {
     t = t || 'm';
@@ -982,9 +1038,10 @@ ${pl.id && !ripe(pl) ? (pl.d === S.day && pl.st === 0 ? `<button class="btn" dat
       b = S.req.map((q, i) => { const ok = potFit(q)[0], ty = q.ty || 'g';
         const head = ty === 'gov' ? '헌터 관리청' : ty === 'ms' ? PEOPLE[q.id].n : q.nick;
         return `<div class="row"><span class="g"><b>${head}</b>${ty === 'ms' ? `<small>${q.say}</small>` : ''}<small>${qLabel(q)} 한 병</small></span>${pay(q.g, q.rate)}${btn(i, ok)}</div>`; }).join('') || '<div class="box">오늘 의뢰는 다 끝냈다.</div>';
-      const bn = potFit(wk.bulk).reduce((a, k) => a + S.pot[k], 0), dk = wk.dish.k, made = S.cook[dk];
+      vilWeek(); const bn = potFit(wk.bulk).reduce((a, k) => a + S.pot[k], 0), dk = wk.dish.k, made = S.cook[dk];
       b += '<div class="sub" style="margin-top:4px">이번 주</div>'
         + (wk.bulk.done ? '' : `<div class="row"><span class="g"><b>대량 납품</b><small>${qLabel(wk.bulk)} ${wk.bulk.n}병</small></span>${pay(wk.bulk.g)}${btn('bulk', bn >= wk.bulk.n)}</div>`)
+        + (wk.vil && !wk.vil.done ? `<div class="row"><span class="g"><b>젠의 대량 주문</b><small>${qLabel(wk.vil)} ${wk.vil.n}병</small></span>${pay(wk.vil.g)}${btn('vil', potFit(wk.vil).reduce((a, k) => a + S.pot[k], 0) >= wk.vil.n)}</div>` : '')
         + (wk.dish.done ? '' : `<div class="row">${made ? dic(dk, 30) : ic('misc/padlock', '#56688a', 30)}<span class="g"><b${made ? '' : ' style="color:#7f93b3"'}>${made ? DISH[dk].n : '???'}</b><small>${DISH[dk].d}</small></span>${pay(wk.dish.g)}${btn('dish', S.dish[dk])}</div>`)
         + (wk.hum.heard && !wk.hum.done ? `<div class="row"><span class="g"><b>허밍버드</b><small>${qLabel(wk.hum)} 한 병</small></span>${pay(wk.hum.g)}<span class="sub">직접</span></div>` : '');
     }
@@ -1319,13 +1376,13 @@ function promo() {
 }
 
 // ---------- 가게 셈
-const wprice = p => Math.round(BASE[p.t] * (p.m === 1 ? 1.4 : 1) * WITCH.sell);
+const wprice = p => dc(Math.round(BASE[p.t] * (p.m === 1 ? 1.4 : 1) * WITCH.sell));
 // 부산물 좌판에 오늘 나온 것: 날짜로 정해져서 다시 열어도 같다
 function riftToday() { const R = rng(sd() + S.day * 7 + 3), ids = Object.keys(ITEMS).filter(id => ITEMS[id].rift), a = ids.splice(Math.floor(R() * ids.length), 1); if (R() < .5) a.push(ids[Math.floor(R() * ids.length)]); return a; }
 const reshop = () => ({ farmshop: W.farmshop, rift: W.rift, vulcan: W.vulcan }[win] || (() => W.witch('m')))();
 
 // ---------- 마켓 셈
-const prob = o => Math.max(.03, Math.min(.97, .7 * Math.pow(lval(o.k) / o.g, 1.5) * ldem(o.k) * (1 + [0, .3, .6, 1, 1.5][lureNow()])));
+const prob = o => Math.max(.03, Math.min(.97, .7 * Math.pow(lval(o.k) / o.g, 1.5) * ldem(o.k) * (rw('noah') ? 1.25 : 1) * (1 + [0, .3, .6, 1, 1.5][lureNow()])));
 function settle() {
   const L = []; let earn = 0;
   S.list = S.list.filter(o => {
@@ -1354,7 +1411,7 @@ function settle() {
 
 // ---------- 단추
 const A = {
-  talknext() { talkNext(); }, talkend() { talkS = null; close(); }, spick(i) { storyPick(i); }, pick(i) { if (!talkS || !talkS.ask) return; const o = talkS.ask.o[+i], id = talkS.who; affSnd(o[1] ? addAff(id, AFF.ask - AFF.talk) : { got: 0 }); talkS.ask = null; talkS.q = [o[2]]; save(); talkNext(); }, promo, huntsee(z) { mapBack = +z; W.hunt(+z); }, huntpick(i) { W.hunt(huntS.z, i === 'c' ? 'c' : +i); }, huntpot(x) { const [i, k] = x.split('|'); huntS.pot[+i] = k || null; SND.put(); W.hunt(huntS.z); }, huntcomp(id) { huntS.comp = id || null; W.hunt(huntS.z); if (id && TALK[id].call) say(`<b>${nameOf(id)}</b> ${pickOf(TALK[id].call)}`); }, hunt() { hunt(); }, encounter(z) { encounter(z); }, gather(z) { gather(z); }, train(g) { mgStart(MINI[g].k, g); }, mga() { mgPress('a'); }, mgd(d) { if (MG && !MG.done) MGAME[MG.g].dir(+d, performance.now()); }, mgc(i) { if (MG && !MG.done) MGAME[MG.g].pick(+i, performance.now()); }, me() { W.me(); }, statof(id) { const b = $('#win .wbody'); meBack = b ? b.scrollTop : 0; W.stat(id); },
+  talknext() { talkNext(); }, talkend() { talkS = null; close(); }, spick(i) { storyPick(i); }, rw(id) { rwOpen(id); }, rwgo(x) { rwGo(x); }, pick(i) { if (!talkS || !talkS.ask) return; const o = talkS.ask.o[+i], id = talkS.who; affSnd(o[1] ? addAff(id, AFF.ask - AFF.talk) : { got: 0 }); talkS.ask = null; talkS.q = [o[2]]; save(); talkNext(); }, promo, huntsee(z) { mapBack = +z; W.hunt(+z); }, huntpick(i) { W.hunt(huntS.z, i === 'c' ? 'c' : +i); }, huntpot(x) { const [i, k] = x.split('|'); huntS.pot[+i] = k || null; SND.put(); W.hunt(huntS.z); }, huntcomp(id) { huntS.comp = id || null; W.hunt(huntS.z); if (id && TALK[id].call) say(`<b>${nameOf(id)}</b> ${pickOf(TALK[id].call)}`); }, hunt() { hunt(); }, encounter(z) { encounter(z); }, gather(z) { gather(z); }, train(g) { mgStart(MINI[g].k, g); }, mga() { mgPress('a'); }, mgd(d) { if (MG && !MG.done) MGAME[MG.g].dir(+d, performance.now()); }, mgc(i) { if (MG && !MG.done) MGAME[MG.g].pick(+i, performance.now()); }, me() { W.me(); }, statof(id) { const b = $('#win .wbody'); meBack = b ? b.scrollTop : 0; W.stat(id); },
   mm() { const e = $('#mm'), on = e.classList.toggle('on'); e.firstChild.setAttribute('aria-expanded', on); },
   mute() { S.mute = S.mute ? 0 : 1; save(); W.menu(); },
   travel(sc) {
@@ -1373,7 +1430,7 @@ const A = {
   abuy(a) { const o = ARTS[a]; if (!artLeft(a) || S.gold < o.g) return SND.no(); S.gold -= o.g; give(S.art, a, 1); S.artbuy[a] = o.per === 'w' ? 'w' + Math.floor((S.day - 1) / 7) : S.day; hud(); save(); W.jewel(); },
   sela(a) { sel = a; W.bag('a'); say('착용할 수 없다.'); },
   self(id) { sel = id; W.bag('f'); }, seld(k) { sel = k; W.bag('d'); },
-  fbuy(x) { const [id, n] = x.split(','), g = FOODG[id] * n; if (S.gold < g) { SND.no(); return say('골드가 모자라다.'); } S.gold -= g; give(S.food, id, +n); hud(); save(); win === 'farmshop' ? W.farmshop() : win === 'witch' ? W.witch('m') : W.grocer(win === 'foodcart'); },
+  fbuy(x) { const [id, n] = x.split(','), g = dc(FOODG[id]) * n; if (S.gold < g) { SND.no(); return say('골드가 모자라다.'); } S.gold -= g; give(S.food, id, +n); hud(); save(); win === 'farmshop' ? W.farmshop() : win === 'witch' ? W.witch('m') : W.grocer(win === 'foodcart'); },
   put(id) { sel = id; const dup = ITEMS[id].rf === 'o' && C.s.some(x => ITEMS[x].rf === 'o');   // 마주 보는 균열 재료는 셋을 통틀어 하나만
     if (!dup && C.s.length < nslot() && left(id) > 0) { C.s.push(id); SND.put(); } else SND.no(); W.pot(); if (dup) say('같이 넣을 수 없다.'); },
   out(i) { C.s.splice(+i, 1); W.pot(); }, brewn(d) { C.n = (C.n || 1) + +d; W.pot(); },
@@ -1388,15 +1445,17 @@ const A = {
   req(x) {
     if (x === 'bulk') { const q = S.wk.bulk; let n = q.n; if (q.done || potFit(q).reduce((a, k) => a + S.pot[k], 0) < n) return SND.no();
       potFit(q).forEach(k => { const u = Math.min(n, S.pot[k]); give(S.pot, k, -u); n -= u; }); S.gold += q.g; q.done = 1; }
+    else if (x === 'vil') { const q = S.wk.vil; let n = q.n; if (q.done || potFit(q).reduce((a, k) => a + S.pot[k], 0) < n) return SND.no();
+      potFit(q).forEach(k => { const u = Math.min(n, S.pot[k]); give(S.pot, k, -u); n -= u; }); S.gold += q.g; q.done = 1; }
     else if (x === 'dish') { const q = S.wk.dish; if (q.done || !S.dish[q.k]) return SND.no(); give(S.dish, q.k, -1); S.gold += q.g; q.done = 1; }
     else { const q = S.req[+x], k = potFit(q)[0]; if (!k) return SND.no(); let g = q.g; give(S.pot, k, -1);
       if (q.ty === 'ms') { if (PEOPLE[q.id].t === 'm' && affOf(q.id) >= AFF.gate90) g = Math.round(g * REQ.ms90); addAff(q.id, AFF.req); tfOf(q.id).thx = 1; tfOf(q.id).req = 1; }
-      if (q.ty === 'gov') { S.rate = (S.rate || 0) + q.rate; cnt('gov', 1); }
+      if (q.ty === 'gov') { S.rate = (S.rate || 0) + Math.round(q.rate * (rw('sosia') ? 1.5 : 1)); cnt('gov', 1); }
       S.gold += g; S.req.splice(+x, 1); }
     hud(); save(); W.market('r');
   },
   humgive: humGive,
-  buy(x) { const [k, id, n] = x.split(','), g = (k === 's' ? seedG(id) : ITEMS[id].g) * n; if (S.gold < g) { SND.no(); return say('골드가 모자라다.'); } S.gold -= g; give(k === 's' ? S.seed : S.inv, id, +n); cnt('shop', 1); hud(); save(); reshop(); },
+  buy(x) { const [k, id, n] = x.split(','), g = dc(k === 's' ? seedG(id) : ITEMS[id].g) * n; if (S.gold < g) { SND.no(); return say('골드가 모자라다.'); } S.gold -= g; give(k === 's' ? S.seed : S.inv, id, +n); cnt('shop', 1); hud(); save(); reshop(); },
   up(k) { const u = UPS.find(u => u.k === k); if (S.gold < u.g) return; S.gold -= u.g; S.up[k] = 1; sfx('anvil', .3); hud(); save(); W.vulcan(); say(u.n + ' — 됐다.'); },
   witch: t => W.witch(t), farmshop: t => W.farmshop(t),
   chipx(x) { const [m, n] = x.split(','), v = +n; if (m === 'in') { if (S.gold < v) return SND.no(); S.gold -= v; S.chip += v * CHIP.buy; } else { if (S.chip < v) return SND.no(); S.chip -= v; S.gold += v / CHIP.sell; } sfx('chip'); lastGold = S.gold; hud(); save(); win === 'pawn' ? W.pawn(m) : W.chipx(m); },
@@ -1604,7 +1663,7 @@ function place(d, key) {
 Object.keys(PLACES).forEach(k => SC[k] = place(PLACES[k], k));
 // 독 내성: 그날 마신 내성 포션의 등급. 13구역은 중급(2) 이상이어야 버틴다
 const resistLv = () => S.resist && S.resist.d === S.day ? S.resist.lv : 0;
-const resistOn = () => resistLv() >= 2;
+const resistOn = () => resistLv() >= 2 || rw('enjeo');   // 엔저 60: 면역 장비
 const atNow = () => (PLACES[S.scene] || { at: 10 }).at;
 // 13구역 안개: 낮게 깔려 천천히 흐른다
 function fog(now) {
