@@ -381,7 +381,10 @@ function talkDraw() {
   const once = talkS.once || ''; talkS.once = '';
   e.innerHTML = `<div class="tstage${talkS.gray ? ' gray' : ''}"${talkS.dark ? ' style="background:#05080f"' : ''}>${img ? `<img class="px" src="assets/stand/${img}.png" alt="">` : ''}${talkS.rain ? '<i class="tov rain"></i>' : ''}<i class="tov${talkS.dk ? ' dk' : ''}${once ? ' ' + once : ''}"></i>${st ? `<i class="bar t ${talkS.bar}"></i><i class="bar b ${talkS.bar}"></i>` : ''}${talkS.stat ? statHtml(id) : ''}</div><div class="tbox${talkS.gl ? ' glitch' : ''}"><b class="tname"${nm ? '' : ' style="visibility:hidden"'}>${nm || '-'}</b>${st ? '' : '<button class="tb" data-k="b" aria-label="상태창">B</button>'}<button class="ttext" data-a="talknext"><span${nar ? ' class="nar"' : ''}>${talkS.typ ? '' : line}</span>${acts ? '' : '<i class="tnext">▼</i>'}</button>${acts}</div>`;
   e.style.display = 'flex'; if (st && talkS.bar === 'in') talkS.bar = 'on';
-  if (talkS.typ) { talkS.typ--; const sp2 = e.querySelector('.ttext span'), tx = line, me = talkS; let i = 0; clearInterval(typT); typT = setInterval(() => { i += 2; if (talkS !== me || me.line !== tx || !sp2.isConnected) return clearInterval(typT); sp2.textContent = tx.slice(0, i); if (i >= tx.length) clearInterval(typT); }, 16); }
+  if (talkS.typ) { talkS.typ--; const sp2 = e.querySelector('.ttext span'), tx = line, me = talkS; let i = 0; clearInterval(typT);
+    // 아직 안 찍힌 글자도 안 보이게 자리를 잡아 둔다(찍히던 낱말이 다음 줄로 튀지 않게)
+    const rest = document.createElement('i'); rest.style.cssText = 'visibility:hidden;font-style:normal'; rest.textContent = tx; const done = document.createTextNode(''); sp2.textContent = ''; sp2.append(done, rest);
+    typT = setInterval(() => { i += 2; if (talkS !== me || me.line !== tx || !sp2.isConnected) return clearInterval(typT); done.data = tx.slice(0, i); rest.textContent = tx.slice(i); if (i >= tx.length) clearInterval(typT); }, 16); }
 }
 // ---------- 호감 스토리. 대본은 js/story.js (docs/스토리/*.txt 에서 만든다). 호감이 30·60·90·120에 닿고 조건이 맞을 때 말을 걸면 시작한다. 숫자는 전부 임시
 let typT = 0;
