@@ -359,10 +359,11 @@ const STAND = { daniel: '박다니엘', geiz: '가이츠', theo: '테오도르',
 let talkS = null;
 function talk(who, name, lines, menu, ask) { if (PEOPLE[who]) name = null; talkS = { who, name, q: lines.slice(), menu: PEOPLE[who] ? menu : 0, ask: ask || null }; win = 'talk'; $('#mm').classList.remove('on'); $('#mm').style.display = 'none'; held = null; if (!(history.state && history.state.w)) history.pushState({ w: 1 }, ''); talkNext(); }
 function talkNext() {
+  if (talkS && talkS.lock) return;
   if (talkS && talkS.ch) return;
   if (talkS && talkS.ask && talkS.line !== undefined && !talkS.q.length) return;   // 선택지가 떠 있으면 골라야 넘어간다
+  if (talkS && talkS.story) return talkS.q.length ? storyNext() : storyOut();
   if (!talkS || !talkS.q.length) { talkS = null; return close(); }
-  if (talkS.story) return storyNext();
   talkS.line = talkS.q.shift(); talkS.stat = 0; talkDraw();
 }
 function talkDraw() {
@@ -378,8 +379,8 @@ function talkDraw() {
   else if (talkS.menu && last) acts = `<div class="tacts">${S.gifted[id] !== S.day ? `<button class="btn y" data-a="gift" data-x="${id}">선물</button>` : S.extra[id] !== S.day && Object.keys(S.art).length ? `<button class="btn y" data-a="gift" data-x="${id}">장신구</button>` : '<button class="btn" disabled>선물함</button>'}${id === 'enjeo' && S.scene === 'junk' ? `<button class="btn" data-a="rereq">의뢰 <span class="num" style="color:#ffd978">${JUNK.req}</span></button>` : ''}${RWB[id] && rw(id) ? `<button class="btn" data-a="rw" data-x="${id}">${RWB[id]}</button>` : ''}<button class="btn" data-a="talkend">떠나기</button></div>`;
   // B 단추는 대화 상자에 가려서 안 눌리니 상자 모서리에 같은 일을 하는 단추를 둔다
   const once = talkS.once || ''; talkS.once = '';
-  e.innerHTML = `<div class="tstage${talkS.gray ? ' gray' : ''}"${talkS.dark ? ' style="background:#05080f"' : ''}>${img ? `<img class="px" src="assets/stand/${img}.png" alt="">` : ''}${talkS.rain ? '<i class="tov rain"></i>' : ''}<i class="tov${talkS.dk ? ' dk' : ''}${once ? ' ' + once : ''}"></i>${talkS.stat ? statHtml(id) : ''}</div><div class="tbox${talkS.gl ? ' glitch' : ''}"><b class="tname"${nm ? '' : ' style="visibility:hidden"'}>${nm || '-'}</b><button class="tb" data-k="b" aria-label="상태창">B</button><button class="ttext" data-a="talknext"><span${nar ? ' class="nar"' : ''}>${talkS.typ ? '' : line}</span>${acts ? '' : '<i class="tnext">▼</i>'}</button>${acts}</div>`;
-  e.style.display = 'flex';
+  e.innerHTML = `<div class="tstage${talkS.gray ? ' gray' : ''}"${talkS.dark ? ' style="background:#05080f"' : ''}>${img ? `<img class="px" src="assets/stand/${img}.png" alt="">` : ''}${talkS.rain ? '<i class="tov rain"></i>' : ''}<i class="tov${talkS.dk ? ' dk' : ''}${once ? ' ' + once : ''}"></i>${st ? `<i class="bar t ${talkS.bar}"></i><i class="bar b ${talkS.bar}"></i>` : ''}${talkS.stat ? statHtml(id) : ''}</div><div class="tbox${talkS.gl ? ' glitch' : ''}"><b class="tname"${nm ? '' : ' style="visibility:hidden"'}>${nm || '-'}</b>${st ? '' : '<button class="tb" data-k="b" aria-label="상태창">B</button>'}<button class="ttext" data-a="talknext"><span${nar ? ' class="nar"' : ''}>${talkS.typ ? '' : line}</span>${acts ? '' : '<i class="tnext">▼</i>'}</button>${acts}</div>`;
+  e.style.display = 'flex'; if (st && talkS.bar === 'in') talkS.bar = 'on';
   if (talkS.typ) { talkS.typ--; const sp2 = e.querySelector('.ttext span'), tx = line, me = talkS; let i = 0; clearInterval(typT); typT = setInterval(() => { i += 2; if (talkS !== me || me.line !== tx || !sp2.isConnected) return clearInterval(typT); sp2.textContent = tx.slice(0, i); if (i >= tx.length) clearInterval(typT); }, 16); }
 }
 // ---------- 호감 스토리. 대본은 js/story.js (docs/스토리/*.txt 에서 만든다). 호감이 30·60·90·120에 닿고 조건이 맞을 때 말을 걸면 시작한다. 숫자는 전부 임시
@@ -416,11 +417,20 @@ function huntSpawn(force) {
   while (SIT.team[b][1] === SIT.rift[a][1]) b = (b + 1) % SIT.team.length;
   S.xh = { d: S.day, z: z[ri(z.length)], o: { col: HUNT.colors[own], mob: MOBS[ri(MOBS.length)], sit: [SIT.rift[a], SIT.team[b]] } }; save();
 }
-function storyPlay(id, lv) {
+function storyPlay(id, lv, stat) {   // stat: 상태창을 연 채로 시작한다(소시아 120)
   if (lv === 60 && (id === 'daniel' || id === 'ain')) huntSpawn();
-  talkS = { who: id, name: null, q: STORY[id][lv].L.slice(), menu: 1, ask: null, story: { id, lv }, und: id === 'sosia' && lv === 120 ? 0 : 1 };
+  const ts = talkS = { who: id, name: null, q: STORY[id][lv].L.slice(), menu: 1, ask: null, story: { id, lv }, und: id === 'sosia' && lv === 120 ? 0 : 1, lock: 1, bar: 'in' };
   if (id === 'sosia' && lv === 120) talkS.img = 'sion';
-  win = 'talk'; $('#mm').classList.remove('on'); $('#mm').style.display = 'none'; held = null; if (!(history.state && history.state.w)) history.pushState({ w: 1 }, ''); storyNext();
+  win = 'talk'; $('#mm').classList.remove('on'); $('#mm').style.display = 'none'; held = null; if (!(history.state && history.state.w)) history.pushState({ w: 1 }, '');
+  // 컷씬 들어가기: 화면이 어두워졌다가, 밝아지면서 위아래 검은 띠가 내려온다. 그동안은 눌러도 반응이 없다
+  cutOn(1); later(() => { if (talkS !== ts || win !== 'talk') return cutOn(0); storyNext(); if (stat) { ts.stat = 1; talkDraw(); } cutOn(0); later(() => { ts.lock = 0; }, 450); }, 330);
+}
+const later = (f, ms) => typeof NOWAIT !== 'undefined' ? f() : setTimeout(f, ms);   // 검사 도구에서는 기다리지 않는다
+const cutOn = on => { const c = $('#cut'); if (c) c.classList.toggle('on', !!on); };
+// 컷씬 나가기: 띠가 걷히고, 어두워졌다 밝아지면 원래 자리다
+function storyOut() {
+  const ts = talkS; if (!ts || ts.lock) return; ts.lock = 1; ts.bar = 'out'; talkDraw();
+  later(() => { if (talkS !== ts || win !== 'talk') return; cutOn(1); later(() => { if (talkS === ts && win === 'talk') { talkS = null; close(); } cutOn(0); }, 330); }, 380);
 }
 function storyFx(code) {
   code.split(' ').forEach(c => {
@@ -435,7 +445,7 @@ function storyNext() {
   let it = talkS.q.shift();
   while (it && it.fx) { storyFx(it.fx); it = talkS.q.shift(); }
   if (it && it.by) it = (it.o[(S.sv || {})[it.by] | 0] || it.o[0])[1];
-  if (!it) { storyDone(); talkS = null; return close(); }
+  if (!it) { storyDone(); return storyOut(); }
   talkS.sp = it[0]; talkS.line = it[1]; talkS.stat = 0; const nx = talkS.q[0];
   if (nx && nx.o && !nx.by) talkS.ch = talkS.q.shift();
   else if (nx && nx.fx === 'cut') { talkS.q.shift(); const zs = huntsLeft(); if (zs.length) talkS.ch = { cut: zs, o: zs.map(z => [zname(z) + ' ' + huntsToday()[z].col + '색급', null]) }; }
@@ -444,7 +454,7 @@ function storyNext() {
 }
 // 선택지: 호감은 안 움직인다. 고른 것에 따라 바로 다음 창 하나만 다르다
 function storyPick(i) {
-  const c = talkS && talkS.ch; if (!c) return; talkS.ch = null;
+  const c = talkS && !talkS.lock && talkS.ch; if (!c) return; talkS.ch = null;
   if (c.cut) { const z = c.cut[+i]; if (!S.hunted || S.hunted.d !== S.day) S.hunted = { d: S.day, z: {} }; S.hunted.z[z] = 1; }
   else { if (c.key) (S.sv = S.sv || {})[c.key] = +i; talkS.q.unshift(c.o[+i][1]); if (c.o[+i][2]) talkS.q.unshift({ fx: c.o[+i][2] }); }
   save(); storyNext();
@@ -1724,13 +1734,13 @@ function step(d) {
   anim = { fx: S.px, fy: S.py, t0: performance.now() }; S.px = nx; S.py = ny; stepN++;
 }
 function press(k) {
-  if (win === 'talk') { SND.tap(); if (k === 'b') { if (!talkS.stat && zapCheck(talkS.who)) return; if (!talkS.story && disg(talkS.who)) { storyPlay('sosia', 120); talkS.stat = 1; return talkDraw(); } talkS.stat = !talkS.stat; talkDraw(); } else talkNext(); return; }   // 대화 중 B 는 상태창 열고 닫기
+  if (win === 'talk') { if (talkS && talkS.lock) return; SND.tap(); if (k === 'b') { if (!talkS.stat && zapCheck(talkS.who)) return; if (!talkS.story && disg(talkS.who)) { return storyPlay('sosia', 120, 1); } if (talkS.story) return; talkS.stat = !talkS.stat; talkDraw(); } else talkNext(); return; }   // 대화 중 B 는 상태창 열고 닫기
   if (win === 'stat') { SND.tap(); if (k === 'a' && meBack !== null) { const t = meBack; W.me(); $('#win .wbody').scrollTop = t; meBack = null; return; } meBack = null; close(); return; }   // 메뉴 상태창에서 연 사람은 A 로 목록에 돌아간다(스크롤 그대로), B 는 다 닫는다
   if (win === 'mg') { if (k === 'a') mgPress('a'); return; }   // 미니게임 중에는 B 로 안 닫힌다(닫기 단추로만)
   if (win) { if (k === 'b') { SND.tap(); close(); } return; }
   if (gas) return;
   if (k === 'b' && S.scene === 'farm') { const i = plotAt(S.px + DX[S.dir], S.py + DY[S.dir]); if (i >= 0 && i < nplot()) { SND.act(); return W.plot(i); } }   // 밭에서는 B 가 칸 살피기
-  if (k === 'b') { const id = SC[S.scene].who && SC[S.scene].who(S.px + DX[S.dir], S.py + DY[S.dir]); if (id) { if (zapCheck(id)) return; SND.act(); if (disg(id)) { storyPlay('sosia', 120); talkS.stat = 1; return talkDraw(); } W.stat(id); } else say('살필 대상이 없다.'); return; }
+  if (k === 'b') { const id = SC[S.scene].who && SC[S.scene].who(S.px + DX[S.dir], S.py + DY[S.dir]); if (id) { if (zapCheck(id)) return; SND.act(); if (disg(id)) return storyPlay('sosia', 120, 1); W.stat(id); } else say('살필 대상이 없다.'); return; }
   const a = SC[S.scene].act(S.px + DX[S.dir], S.py + DY[S.dir], k); if (a) { SND.act(); a[1](); }
 }
 function frame() {
