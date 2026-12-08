@@ -1768,6 +1768,6 @@ Promise.all(ICONS.map(loadIcon).concat(FILES.concat(PLFILES, Object.keys(PEOPLE)
   requestAnimationFrame(frame);
   const st = new URLSearchParams(location.search).get('st'); if (st && STAND[st]) talk(st, STAND[st], ['(임시 대사) 대화 화면 시안이다. 누르면 다음으로 넘어간다.', '(임시 대사) 두 번째 줄.']);   // 확인용: ?st=사람
   S.known.all = 1; ensureWeek(); if (S.fail === S.day) { failHome(); settle(); }   // 토벌에 실패하고 창을 안 닫은 채 나갔던 저장
-  if (S.day === 1 && !Object.keys(S.pot).length && !S.seen.wflower) say('공방이다. 솥 앞에서 A를 누르면 달인다. 침대에서 자면 하루가 넘어간다.');
+  if (S.scene === 'room' && !S.seen.intro && S.day === 1 && !Object.keys(S.pot).length && !S.seen.wflower) { S.seen.intro = 1; save(); say('공방이다. 솥 앞에서 A를 누르면 달인다. 침대에서 자면 하루가 넘어간다.'); }   // 새 게임을 처음 열었을 때 공방에서 한 번만
 });
 SFXN.forEach(n => sfxLoad(n).catch(() => { }));   // 효과음은 처음에 한꺼번에 받아 둔다
