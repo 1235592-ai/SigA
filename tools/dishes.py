@@ -24,10 +24,10 @@ def load():
 
 # ---------- 게임용 목록 (js/dishes.js)
 # 식재료 이름 → [게임 안 이름표, 아이콘, 색]. 밭 작물은 js/data.js 의 ITEMS 이름표를 그대로 쓴다
-FID={"고기":["meat","meat","#e58c7a"],"생선":["fish","salmon","#9cc8ff"],"해산물":["seafood","shrimp","#ffab8a"],"달걀":["egg","big-egg","#fff0c4"],"쌀":["rice","grain","#f2f2e6"],
+FID={"고기":["meat","meat","#e58c7a"],"생선":["fish","double-fish","#9cc8ff"],"해산물":["seafood","shrimp","#ffab8a"],"달걀":["egg","big-egg","#fff0c4"],"쌀":["rice","grain","#f2f2e6"],
  "감자":["potato","potato","#d8b384"],"우유":["milk","milk-carton","#e6f0ff"],"설탕":["sugar","cubes","#ffffff"],"두부":["tofu","cube","#f3e6c4"],"면":["noodle","noodle-ball","#ffe0a0"],
  "빵":["bread","bread","#e0a868"],"기름":["oil","jug","#ffe27a"],"토마토":["tomato","tomato","#ff7a6a"],"초콜릿":["choco","chocolate-bar","#b98a66"],"딸기":["strawberry","strawberry","#ff8fb0"],
- "레몬":["lemon","lemon","#ffe14a"],"잎채소":["greens","cabbage","#97e676"],"참치":["tuna","double-fish","#7fa8e8"],"송로":["truffle","mushrooms","#a898a8"]}
+ "레몬":["lemon","lemon","#ffe14a"],"잎채소":["greens","cabbage","#97e676"],"참치":["tuna","salmon","#7fa8e8"],"송로":["truffle","mushrooms","#a898a8"]}
 FARMID={"돌순무":"turnip","쇠밀":"wheat","바위박":"gourd","마디죽순":"bamboo","구름버섯":"cloud","불씨열매":"fberry","얼룩버섯":"shroom"}
 LONG={"참치":"묵린만 참치","송로":"검은 송로"}
 # 요리 아이콘: 이름에 맞는 첫 줄을 쓴다. 안 맞으면 meal
@@ -76,7 +76,7 @@ if __name__=='__main__':
     "구조는 `docs/기획.md`의 「요리」를 따른다. 이 글은 `tools/dishes.py`가 만든다(겹치는 조합과 이름을 검사한다). 고칠 때는 그 파일을 고치고 돌린다.",
     "식재료 구성은 확정. 요리 이름과 조합은 Claude 안이고 이름은 임시다.","",
     f"## 식재료 {len(SHOP+FARM+CHIP)}종",
-    f"- 가게 {len(SHOP)} (9구역 야시장 좌판): "+", ".join(SHOP),
+    f"- 가게 {len(SHOP)}: 9구역 야시장 식재료 좌판 5(고기, 생선, 해산물, 달걀, 우유) + 야시장 먹거리 포장마차 3(면, 빵, 두부) + 10구역 마녀 가게 재료 칸 3(기름, 설탕, 초콜릿) + 10구역 곽상길 농자재상 '농작물' 칸 6(쌀, 감자, 토마토, 딸기, 레몬, 잎채소)",
     "  - 고기는 한 종류, 해산물도 한 종류로 둔다(새우·게·조개처럼 껍질 있는 것). 생선은 따로.",
     "  - 토마토는 밭에서 못 기르고 사기만 한다.",
     "  - 기름을 넣으면 튀김이 된다. 기름만 넣으면 요리가 안 된다(탄 요리).",
