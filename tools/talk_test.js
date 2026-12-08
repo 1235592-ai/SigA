@@ -31,7 +31,7 @@ const test = `
   Object.keys(TALK).forEach(id => ['hi', 'end', 'day'].forEach(key => (TALK[id][key] || []).forEach(L => cnd(L).split(' ').filter(Boolean).forEach(k => {
     if (k[0] === '@' && !(PEOPLE[id].fix === k.slice(1) || (PEOPLE[id].at || []).some(a => a[0] === k.slice(1)))) errs.push(['장면 안 섬', id, k]);
     if (k[0] === '+' && !PEOPLE[k.slice(1)]) errs.push(['없는 사람', id, k]);
-    if (!/^(a[12]|b[01]|@\\w+|\\+\\w+|#(best|ring|hate|cure|hunt|req|zap|charm)|\\$(rank[1-5]|fail|res|chip))$/.test(k)) errs.push(['모르는 조건', id, k]); }))));
+    if (!/^(a[12]|b[01]|h\\d+|@\\w+|\\+\\w+|#(best|ring|hate|cure|hunt|req|zap|charm)|\\$(rank[1-5]|fail|res|chip))$/.test(k)) errs.push(['모르는 조건', id, k]); }))));
   // 한 번짜리 말: 칸 이름, 조건, 그리고 마력량과 호감이 다 찼을 때 엔저의 나이만 빼고 전부 열리는지
   Object.keys(TALK).forEach(id => { (TALK[id].info || []).forEach(L => { L[1].split(' ').forEach(c => { if (!['name', 'age', 'org', 'rank', 'abil'].includes(c)) errs.push(['모르는 칸', id, c]); }); });
     const all = new Set((TALK[id].fo || '').split(' ').filter(Boolean)); (TALK[id].info || []).forEach(L => L[1].split(' ').forEach(c => all.add(c)));
