@@ -183,7 +183,7 @@ const hereWith = id => PLACES[S.scene] ? whoAt(S.scene, S.day).map(p => p.id).fi
 // 조건: a1·a2 호감 단계 이상, b0·b1 이하, @장면, +같은 장면의 사람, #있었던 일. away 면 장면 밖(마주치기)이라 @·+ 줄은 안 쓴다
 function condOk(id, c, away) {
   if (!c) return true; const t = tierOf(id);
-  return c.split(' ').every(k => k[0] === '@' ? !away && S.scene === k.slice(1) : k[0] === '+' ? !away && hereWith(id).includes(k.slice(1)) : k[0] === '#' ? flagOn(id, k.slice(1)) : k[0] === '$' ? nowIs(k.slice(1)) && !(k === '$fail' && S.failc === id) : k[0] === 'a' ? t >= +k[1] : k[0] === 'b' ? t <= +k[1] : true);
+  return c.split(' ').every(k => k[0] === '@' ? !away && S.scene === k.slice(1) : k[0] === '+' ? !away && hereWith(id).includes(k.slice(1)) : k[0] === '#' ? flagOn(id, k.slice(1)) : k[0] === '$' ? nowIs(k.slice(1)) && !(k === '$fail' && S.failc === id) : k[0] === 'h' ? affOf(id) >= +k.slice(1) : k[0] === 'a' ? t >= +k[1] : k[0] === 'b' ? t <= +k[1] : true);
 }
 const lineOf = (id, L, away) => { const c = (L || []).filter(x => condOk(id, cnd(x), away)), top = c.filter(x => /a\d/.test(cnd(x))); return c.length ? txt(pickOf(top.length && Math.random() < .6 ? top : c)) : '…'; };
 // 일상 대사: 한 번 한 말은 다 돌 때까지 다시 안 한다. 지금 여기·옆 사람·있었던 일에 걸린 줄을 먼저 꺼낸다
@@ -191,7 +191,7 @@ function dayLines(id, n) {
   S.said = S.said || {}; S.once = S.once || {}; const said = S.said[id] || (S.said[id] = []), once = S.once[id] || (S.once[id] = []), all = TALK[id].day.map((L, i) => [i, L]).filter(x => condOk(id, cnd(x[1])) && !once.includes(x[0]));   // 승급 소식($rank)은 한 번만 말한다
   let c = all.filter(x => !said.includes(x[0])); if (c.length < n) { said.length = 0; c = all; }
   const out = [];
-  for (let k = 0; k < n && c.length; k++) { const sp = c.filter(x => /[@+#$]|a\d/.test(cnd(x[1]))), j = pickOf(sp.length && Math.random() < .65 ? sp : c); out.push(txt(j[1])); said.push(j[0]); if (/\$rank/.test(cnd(j[1]))) once.push(j[0]); c = c.filter(x => x !== j); }
+  for (let k = 0; k < n && c.length; k++) { const sp = c.filter(x => /[@+#$]|[ah]\d/.test(cnd(x[1]))), j = pickOf(sp.length && Math.random() < .65 ? sp : c); out.push(txt(j[1])); said.push(j[0]); if (/\$rank/.test(cnd(j[1]))) once.push(j[0]); c = c.filter(x => x !== j); }
   return out;
 }
 function pickAsk(id) {
