@@ -303,7 +303,8 @@ const matStar = id => { const it = ITEMS[id]; return it.fx ? 0 : it.k === 'g' ? 
 const potStar = p => p.c === 'all' ? (p.ct === 4 ? 5 : p.ct + 1) : p.c ? (OPP.includes(p.c) ? 5 : p.ct) : p.t;
 const stars = (html, n, px, rb) => !n || px < 28 ? html : `<span style="position:relative;display:inline-flex;flex:none">${html}<span style="position:absolute;left:-1px;bottom:-3px;display:flex;pointer-events:none${rb ? ';animation:starhue 2.4s linear infinite' : ''}">${`<svg viewBox="0 0 24 24" style="width:7px;height:7px;flex:none"><path fill="#ffb700" d="M12 1.2l3.2 6.9 7.5.9-5.5 5.2 1.4 7.4L12 18l-6.6 3.6 1.4-7.4L1.3 9l7.5-.9z"/></svg>`.repeat(n)}</span></span>`;
 const iic = (id, px) => stars(ic(ITEMS[id].ic, icol(id), px), matStar(id), px);
-const pic = (p, px) => stars(ic('potion/' + BOTTLE[p.t], p.c === 'all' ? (p.ct === 4 ? 'rainbow' : '#f4f6fb') : DIRS[p.m].c, px), potStar(p), px, p.c === 'all' && p.ct === 4);
+const bottle = p => { if (p.c === 'all') return 'b23'; if (p.c && OPP.includes(p.c)) return 'b22'; const t = (p.c ? p.ct : p.t) || 1; return t >= 4 ? 'b21' : 'b' + (!p.c ? 1 : p.c.length === 3 ? 4 : 3) + t; };
+const pic = (p, px) => stars(ic('potion/' + bottle(p), p.c === 'all' ? (p.ct === 4 ? 'rainbow' : '#f4f6fb') : DIRS[p.m].c, px), potStar(p), px, p.c === 'all' && p.ct === 4);
 const fic = (id, px) => FOODS[id] ? ic(FOODS[id].ic, FOODS[id].c, px) : iic(id, px);
 const dic = (k, px) => ic(DISH[k].ic, DISH[k].c, px);
 const aic = (a, px) => ic(ARTS[a].ic, ARTS[a].c, px);
@@ -1654,7 +1655,7 @@ pad.addEventListener('contextmenu', e => e.preventDefault());
 const KD = { ArrowDown: 0, ArrowLeft: 1, ArrowRight: 2, ArrowUp: 3 };
 addEventListener('keydown', e => { if (e.target.tagName === 'TEXTAREA') return; if (e.target.tagName === 'INPUT') { if (e.key === 'Enter') e.target.blur(); return; } if (win === 'mg') mgKey(e); if (e.key in KD) { held = KD[e.key]; e.preventDefault(); } else if (e.key === 'z' || e.key === 'Enter' || e.key === ' ') press('a'); else if (e.key === 'x' || e.key === 'Escape') press('b'); });
 addEventListener('keyup', e => { if (e.key in KD && held === KD[e.key]) held = null; });
-const ICONS = [...new Set(Object.values(ITEMS).map(i => i.ic).concat(BOTTLE.slice(1).map(b => 'potion/' + b), ['misc/plant-seed', 'misc/padlock'], MOBS.map(m => 'mob/' + m), Object.values(SLOT.sym).map(v => v[0]).filter(Boolean), GOV.map(o => o.ic), ZGEAR.map(o => o.ic), [DETOX.ic, 'misc/two-coins'], Object.values(ARTS).map(a => a.ic), Object.values(FOODS).map(f => f.ic), DISHES.map(d => d.ic), Object.values(DISHX).map(d => d.ic)))];
+const ICONS = [...new Set(Object.values(ITEMS).map(i => i.ic).concat(BOTTLE.map(b => 'potion/' + b), ['misc/plant-seed', 'misc/padlock'], MOBS.map(m => 'mob/' + m), Object.values(SLOT.sym).map(v => v[0]).filter(Boolean), GOV.map(o => o.ic), ZGEAR.map(o => o.ic), [DETOX.ic, 'misc/two-coins'], Object.values(ARTS).map(a => a.ic), Object.values(FOODS).map(f => f.ic), DISHES.map(d => d.ic), Object.values(DISHX).map(d => d.ic)))];
 const loadIcon = p => fetch('assets/icons/' + p + '.svg').then(r => r.text()).then(t => { SVG[p] = t.replace('<svg ', '<svg width="256" height="256" '); }).catch(() => { });
 load();
 Promise.all(ICONS.map(loadIcon).concat(FILES.concat(PLFILES, Object.keys(PEOPLE).concat(Object.keys(KEEP), Object.keys(CAST)).map(k => 'people/' + k)).map(p => new Promise(r => { const i = new Image(); i.onload = () => { IMG[p.replace('objects/', 'objects/')] = i; r(); }; i.onerror = r; i.src = 'assets/' + p + '.png'; })))).then(() => {
