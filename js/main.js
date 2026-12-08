@@ -1391,11 +1391,12 @@ const SC = {
       if (guest()) L.push([IMG['people/' + guest()], GUEST[0] * 16 - 4, GUEST[1] * 16 + 15]);
       return L;
     },
-    solid: (x, y) => y < 4 || y > 10 || yardSolid(x, y) || atGuest(x, y),
+    solid: (x, y) => y < 4 || (y > 10 && !(y === 11 && (x === 5 || x === 6))) || yardSolid(x, y) || atGuest(x, y),
     who: (x, y) => atGuest(x, y) ? guest() : null,
-    auto(x, y) { if (y === 3 && (x === 5 || x === 6)) go('room', x, 10, 3); if (y === 11 && (x === 5 || x === 6)) W.map(); },   // 아래로 나가면 지도
-    exit(x, y) { if (x < 0 && (y === 8 || y === 9)) return ['farm', 19, y, 1]; if (x > 11 && (y === 8 || y === 9)) return ['shops', 0, y - 3, 2]; },   // 왼쪽은 밭, 오른쪽은 상점가
-    act(x, y) { if (atGuest(x, y)) return [shown(guest()), () => meet(guest())]; if (y === 11 && (x === 5 || x === 6)) return ['나가기', () => W.map()]; if (y === 3 && (x === 5 || x === 6)) return ['들어가기', () => go('room', x, 10, 3)]; }
+    auto(x, y) { if (y === 3 && (x === 5 || x === 6)) go('room', x, 10, 3); },
+    exit(x, y) { if (y === 12 && (x === 5 || x === 6)) { W.map(); return; }   // 울타리 틈 아래로 나가면 지도
+      if (x < 0 && (y === 8 || y === 9)) return ['farm', 19, y, 1]; if (x > 11 && (y === 8 || y === 9)) return ['shops', 0, y - 3, 2]; },   // 왼쪽은 밭, 오른쪽은 상점가
+    act(x, y) { if (atGuest(x, y)) return [shown(guest()), () => meet(guest())]; if (y === 12 && (x === 5 || x === 6)) return ['나가기', () => W.map()]; if (y === 3 && (x === 5 || x === 6)) return ['들어가기', () => go('room', x, 10, 3)]; }
   },
   room: {
     bg() {
