@@ -1386,16 +1386,16 @@ const SC = {
       cx.drawImage(IMG['objects/house/window'], 42, 30); cx.drawImage(IMG['objects/house/window'], 127, 30);
     },
     objs() {
-      const L = [O('room/door', 76, 65), O('farm/tree', 146, 122), O('farm/bush', 13, 94), O('farm/crate', 129, 80), O('farm/fence-gate', 80, 191)];
+      const L = [O('room/door', 76, 65), O('farm/tree', 146, 122), O('farm/bush', 13, 94), O('farm/crate', 129, 80)];
       [0, 24, 48, 118, 142, 166].forEach(x => L.push(O('farm/fence-h', x, 190)));
       if (guest()) L.push([IMG['people/' + guest()], GUEST[0] * 16 - 4, GUEST[1] * 16 + 15]);
       return L;
     },
     solid: (x, y) => y < 4 || y > 10 || yardSolid(x, y) || atGuest(x, y),
     who: (x, y) => atGuest(x, y) ? guest() : null,
-    auto(x, y) { if (y === 3 && (x === 5 || x === 6)) go('room', x, 10, 3); if (y === 11 && (x === 5 || x === 6)) W.map(); },   // 대문으로 나가면 지도
+    auto(x, y) { if (y === 3 && (x === 5 || x === 6)) go('room', x, 10, 3); if (y === 11 && (x === 5 || x === 6)) W.map(); },   // 아래로 나가면 지도
     exit(x, y) { if (x < 0 && (y === 8 || y === 9)) return ['farm', 19, y, 1]; if (x > 11 && (y === 8 || y === 9)) return ['shops', 0, y - 3, 2]; },   // 왼쪽은 밭, 오른쪽은 상점가
-    act(x, y) { if (atGuest(x, y)) return [shown(guest()), () => meet(guest())]; if (y === 11 && (x === 5 || x === 6)) return ['대문', () => W.map()]; if (y === 3 && (x === 5 || x === 6)) return ['들어가기', () => go('room', x, 10, 3)]; }
+    act(x, y) { if (atGuest(x, y)) return [shown(guest()), () => meet(guest())]; if (y === 11 && (x === 5 || x === 6)) return ['나가기', () => W.map()]; if (y === 3 && (x === 5 || x === 6)) return ['들어가기', () => go('room', x, 10, 3)]; }
   },
   room: {
     bg() {
