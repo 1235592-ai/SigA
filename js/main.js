@@ -296,12 +296,12 @@ const ic = (path, color, px) => `<img class="icn" src="${pixIcon(path, color)}" 
 const dvec = (i, px) => `<svg viewBox="0 0 24 24" width="${px}" height="${px}" fill="none" stroke="${DIRS[i].c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none">${DVEC[DIRS[i].k]}</svg>`;
 const icol = id => ITEMS[id].col || DIRS[ITEMS[id].d].c;
 const sic = (id, px) => stars(ic('misc/plant-seed', icol(id), px), matStar(id), px);
-// 성급(별): 아이콘 왼쪽 아래에 뜬다. 초반에 방향을 잡아 주는 표시라 대강 나눈다(사용자, 2026-12-08). 너무 작은 아이콘(28 미만)에는 안 붙인다
+// 성급(별): 아이콘 왼쪽 아래에 뜬다. 도트가 아니라 매끈한 별이다(가방 격자 7픽셀, 목록 줄 5픽셀. 다섯 개가 아이콘 폭 안에 든다). 초반에 방향을 잡아 주는 표시라 대강 나눈다(사용자, 2026-12-08). 너무 작은 아이콘(28 미만)에는 안 붙인다
 // 재료와 씨앗 1~4: 1 일반 작물·백색급·가게 한 방향짜리 / 2 섞인 작물·가게 두 방향짜리 / 3 진한 작물·균열 부산물 / 4 묵린만 재료·삼각 재료. 황금순은 5. 고유 재료는 별이 없다
 const matStar = id => { const it = ITEMS[id]; return it.fx ? 0 : it.k === 'g' ? 5 : it.rf === 'o' || it.rf === 't' ? 4 : it.rift || it.k === 'd' ? 3 : it.rf === 'w' ? 1 : it.crop ? (it.k === 'm' ? 2 : 1) : it.g >= 30 ? 2 : 1; };
 // 포션 1~5: 하급·중급·상급·최상급 = 1~4, 극 = 5. 만능은 제 등급보다 하나 더, 엘릭서는 무지개 별 다섯. 조합 포션은 낮은 쪽 등급을 따른다
 const potStar = p => p.c === 'all' ? (p.ct === 4 ? 5 : p.ct + 1) : p.c ? (OPP.includes(p.c) ? 5 : p.ct) : p.t;
-const stars = (html, n, px, rb) => !n || px < 28 ? html : `<span style="position:relative;display:inline-flex;flex:none">${html}<span style="position:absolute;left:-1px;bottom:-3px;display:flex;pointer-events:none${rb ? ';animation:starhue 2.4s linear infinite' : ''}">${`<img src="assets/ui/star.png" alt="" style="width:7px;height:7px;image-rendering:pixelated;margin-right:1px">`.repeat(n)}</span></span>`;
+const stars = (html, n, px, rb) => !n || px < 28 ? html : `<span style="position:relative;display:inline-flex;flex:none">${html}<span style="position:absolute;left:-1px;bottom:-3px;display:flex;pointer-events:none${rb ? ';animation:starhue 2.4s linear infinite' : ''}">${`<svg viewBox="0 0 24 24" style="width:${px >= 40 ? 7 : 5}px;height:${px >= 40 ? 7 : 5}px;margin-right:1px;flex:none"><path fill="#ffb700" d="M12 1.2l3.2 6.9 7.5.9-5.5 5.2 1.4 7.4L12 18l-6.6 3.6 1.4-7.4L1.3 9l7.5-.9z"/></svg>`.repeat(n)}</span></span>`;
 const iic = (id, px) => stars(ic(ITEMS[id].ic, icol(id), px), matStar(id), px);
 const pic = (p, px) => stars(ic('potion/' + BOTTLE[p.t], p.c === 'all' ? (p.ct === 4 ? 'rainbow' : '#f4f6fb') : DIRS[p.m].c, px), potStar(p), px, p.c === 'all' && p.ct === 4);
 const fic = (id, px) => FOODS[id] ? ic(FOODS[id].ic, FOODS[id].c, px) : iic(id, px);
