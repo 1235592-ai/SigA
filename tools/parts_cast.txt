@@ -1017,3 +1017,132 @@ hd............hd
 hl...
 h....
 ```
+# 각연 지원 다섯(문단세·명요한·윤 강·구검성·류서혈)에 쓰는 부품. 2026-12-09에 「도트 부품」에서 옮김
+### F016 | x 4 y 2
+```
+.hhhhddhhdh.
+hhhhdhhdhdhh
+hhhdhhddddhd
+hdhdhhdllldh
+dhhdhd.....d
+.hhhhd......
+.dddd.......
+```
+### P014 | x 4 y 8
+```
+hhhhh..hhhhh
+.....hh.....
+```
+### E045 | x 4 y 9
+```
+KKKK....KKKK
+..e......e..
+```
+### B105 | x 1 y -1
+```
+..........KKK.....
+....K.K.KKhhK.K...
+...KhKdKhhhddKK...
+..KhhddhhhhdhhK.K.
+.KdhhhhhhhhhhhdKd.
+.Khhhhhhhhhhhhhhd.
+.KhhhhhhhhhhdhhhK.
+Khhhdl......ldhhhK
+Kdhd..........dhdK
+.Kd............dK.
+.K..............K.
+.K..............K.
+```
+### F105 | x 4 y 2
+```
+hhddhhhhdhh.
+hhhhhhhhhhhd
+hhhhhhhhhhhh
+hhhhhhhhhdhh
+hdldhhdhdldh
+....dd.d....
+.....d......
+```
+### E076 | x 4 y 8
+```
+....K..K....
+KKKK....KKKK
+.wab....wab.
+.ebe....ebe.
+```
+### B098 | x 1 y 0
+```
+.........KKK......
+....KKKdKhhhKK....
+...KhhhdhdddhhK...
+..KhddhddhhhdhhK..
+.KhdhhddddhhhdhdK.
+KddhhdhhhhdhhhdhdK
+Khhhhd......dhhddK
+.Khd..........ddK.
+.Kdd..........ddK.
+.K..............K.
+.K..............K.
+```
+### F143 | x 4 y 2
+```
+.hhhhhhhdhh.
+hhhhhhhhhhhh
+lhlhdllhdhhl
+hhhhdlhhdhlh
+hhhdhhdd.dhh
+.dddhd....d.
+...dd.......
+```
+### P021 | x 10 y 6
+```
+.......KK.
+..KKKKKKdK
+.KgggghKdK
+KggggghKdK
+KggggghKdK
+.KggggKKK.
+..KKKK....
+```
+### F104 | x 4 y 2
+```
+hhhhhhhdhhd.
+hhddddhhdhdh
+hdhhhhdhhdhh
+hhddhhhddhhh
+dd........hh
+```
+### B166 | x 0 y -2
+```
+......KKK...........
+......KhhK.KKd......
+....KKddhhdhhdK.....
+..KKdhhhddhdhhhK....
+.KhhhhhhhhhhhhhhK...
+..KdhlhhhhhhdhhlhK..
+...KhhllhlhhdhlhdK..
+..KhhhhhdhhhdhhhdK..
+.Khhhhh......hhhhhK.
+Khhdh..........hdhhK
+.Kddh..........hddK.
+..Kdd..........ddK..
+..Khd..........ddK..
+..Khd..........dhK..
+.Kdhd..........dhdK.
+...Khd........dhK...
+...Khd........dhK...
+...KKd........dKK...
+.....K........K.....
+```
+### F166 | x 4 y 2
+```
+hhhhhhhhhhhh
+hlhhhhhhdhhl
+hhllhlhhdhlh
+hhhhdhhhdhhh
+hhhddhhhdhhh
+.dd.dhhd.dh.
+.d..dhdd..d.
+.....dd.....
+.....d......
+```
