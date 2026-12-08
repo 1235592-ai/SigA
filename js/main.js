@@ -301,7 +301,7 @@ const sic = (id, px) => stars(ic('misc/plant-seed', icol(id), px), matStar(id), 
 const matStar = id => { const it = ITEMS[id]; return it.fx ? 0 : it.k === 'g' ? 5 : it.rf === 'o' || it.rf === 't' ? 4 : it.rift || it.k === 'd' ? 3 : it.rf === 'w' ? 1 : it.crop ? (it.k === 'm' ? 2 : 1) : it.g >= 30 ? 2 : 1; };
 // 포션 1~5: 하급·중급·상급·최상급 = 1~4, 극 = 5. 만능은 제 등급보다 하나 더, 엘릭서는 무지개 별 다섯. 조합 포션은 낮은 쪽 등급을 따른다
 const potStar = p => p.c === 'all' ? (p.ct === 4 ? 5 : p.ct + 1) : p.c ? (OPP.includes(p.c) ? 5 : p.ct) : p.t;
-const stars = (html, n, px, rb) => !n || px < 28 ? html : `<span style="position:relative;display:inline-flex;flex:none">${html}<span style="position:absolute;left:-1px;bottom:-3px;display:flex;pointer-events:none${rb ? ';animation:starhue 2.4s linear infinite' : ''}">${`<img src="assets/ui/star.png" alt="" style="width:7px;height:7px;image-rendering:pixelated;margin-right:${px >= 40 ? -1 : -2}px">`.repeat(n)}</span></span>`;
+const stars = (html, n, px, rb) => !n || px < 28 ? html : `<span style="position:relative;display:inline-flex;flex:none">${html}<span style="position:absolute;left:-1px;bottom:-3px;display:flex;pointer-events:none${rb ? ';animation:starhue 2.4s linear infinite' : ''}">${`<img src="assets/ui/star.png" alt="" style="width:7px;height:7px;image-rendering:pixelated;margin-right:1px">`.repeat(n)}</span></span>`;
 const iic = (id, px) => stars(ic(ITEMS[id].ic, icol(id), px), matStar(id), px);
 const pic = (p, px) => stars(ic('potion/' + BOTTLE[p.t], p.c === 'all' ? (p.ct === 4 ? 'rainbow' : '#f4f6fb') : DIRS[p.m].c, px), potStar(p), px, p.c === 'all' && p.ct === 4);
 const fic = (id, px) => FOODS[id] ? ic(FOODS[id].ic, FOODS[id].c, px) : iic(id, px);
