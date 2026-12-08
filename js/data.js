@@ -228,6 +228,7 @@ const JNEED = { w: '백색급 재료', m: '섞인 작물', p: '중급 포션' };
 const DETOX = { k: 'detox', n: '해독 환', fx: 'detox', ic: 'junk/pill', c: '#9be0b0', d: '몸에 밴 약기운을 씻어 낸다' };
 // 구역 장비: 조건을 채우면 야시장 돗자리 좌판에 깔린다(조건은 main.js 의 ZCOND, 화면에 안 적는다). 1단계 수련·칩 / 2단계 만물상·허밍버드 / 3단계 벌컨·호감(중반에서 살짝 후반)
 const ZGEAR = [
+  { k: 'spoon', n: '서명 없는 계량 스푼', g: 2000, st: 'sk', v: 2, ic: 'gear/test-tubes', c: '#e8e2c8', d: '제작자 칸이 비어 있다' },   // 방주환 30 조건. 처음부터 깔려 있다
   { k: 'orb', n: '수련용 마력 구슬', g: 3500, st: 'max', v: 12, ic: 'gear/crystal-ball', c: '#9cd0ff', d: '각원 수련실에서 쓰다 흘러나온 것' },
   { k: 'dice', n: '황금 주사위', g: 3500, st: 'max', v: 12, ic: 'gear/perspective-dice-six', c: '#ffd978', d: '얼리 골드의 단골에게만 돈다는 물건' },
   { k: 'relic', n: '이름 없는 성유물', g: 8000, st: 'sk', v: 4, ic: 'gear/gem-chain', c: '#d6a4ff', d: '13구역에서 건너온 것. 쓰임새는 아무도 모른다' },

@@ -64,6 +64,11 @@ img.icn{display:block;flex:none}
 .chipc{width:10px;height:10px;flex:none;border-radius:50%;background:radial-gradient(circle,#fff 0 2px,#e0463c 2px 4px,#fff 4px 5px,#e0463c 5px)}
 @keyframes fxshake{0%,100%{transform:translate(0,0)}25%{transform:translate(-3px,1px)}50%{transform:translate(2px,-2px)}75%{transform:translate(-2px,2px)}}
 @keyframes fxbump{0%,100%{transform:translateY(0)}40%{transform:translateY(3px)}}
+.tov{position:absolute;inset:0;pointer-events:none;background:#000;opacity:0;transition:opacity .5s}.tov.dk{opacity:.92}.tov.flash{background:#fff;animation:tflash .5s}.tov.fade{animation:tfade 1.1s}
+@keyframes tflash{0%{opacity:.9}100%{opacity:0}}@keyframes tfade{0%,35%{opacity:1}100%{opacity:0}}
+.tov.rain{opacity:.5;background:repeating-linear-gradient(100deg,transparent 0 9px,#9cc0ff 9px 10px,transparent 10px 23px);background-size:46px 80px;animation:train .35s linear infinite}@keyframes train{to{background-position:-14px 80px}}
+.tstage.gray{filter:grayscale(1)}.tbox.glitch{animation:tgl .18s steps(2) infinite}@keyframes tgl{0%{transform:translateX(-2px);filter:hue-rotate(40deg)}100%{transform:translateX(2px)}}
+.ttext .nar{color:#9fb3d1}
 .fx-shake{animation:fxshake .25s}.fx-bump{animation:fxbump .12s}.fx-big{animation:fxshake .2s 4}
 .slotm{position:relative;width:276px;height:336px;margin:6px auto 0;flex:none}
 .slotm>img{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;z-index:2;pointer-events:none}
@@ -190,7 +195,7 @@ textarea{width:100%;height:70px;background:#0e1626;border:2px solid #2b3a57;colo
 </div>
 <script>
 // 깃허브 페이지는 js 파일을 10분쯤 기억해 두라고 한다. 폰에서 새로고침해도 예전 파일이 뜨던 것을 막으려고 주소 끝에 그때그때 다른 값을 붙여 부른다
-['data', 'dishes', 'tastes', 'mapdata', 'people', 'talk', 'talk2', 'talk3', 'pl-files', 'places', 'main', 'mini'].forEach(function (n) { document.write('<script src="js/' + n + '.js?' + Date.now() + '"><\/script>'); });
+['data', 'dishes', 'tastes', 'mapdata', 'people', 'talk', 'talk2', 'talk3', 'story', 'pl-files', 'places', 'main', 'mini'].forEach(function (n) { document.write('<script src="js/' + n + '.js?' + Date.now() + '"><\/script>'); });
 </script>
 </body>
 </html>
