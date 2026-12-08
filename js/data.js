@@ -27,7 +27,7 @@ const RIFTMAT = {
 };
 // 백색급 채집: 장면이 없는 구역 여섯에 하루 두세 개가 뜬다. 구역마다 나오는 재료가 정해져 있다. 숫자는 임시
 const WHITE = { 3: 'hotsting', 4: 'mistfeather', 5: 'mossscale', 7: 'ashwing', 8: 'barkshell', 12: 'rustcog' };
-const GATHER = { rate: .3, min: 10, n: [2, 3], cp: .3, max: .3, seed: .25, rare: .1 };   // 마력 비율, 재료 개수, 오르는 능력치, 진한 씨앗·부산물이 나올 확률
+const GATHER = { rate: .3, min: 10, n: [2, 3], cp: .3, max: .3, deep: .1, rare: .1 };   // 마력 비율, 재료 개수, 오르는 능력치, 진한 작물(완제)·부산물이 나올 확률. 씨앗은 백색급에서 안 나온다
 const GROWNEED = { d: [2, 2], g: [3, 4] };   // 작물 종류: [생장 포션 등급, 물만으로 자라는 칸 단계] (임시)
 const ITEMS = {
   // 불

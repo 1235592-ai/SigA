@@ -479,7 +479,7 @@ function gather(z) {
   const e = spend(trainCost()), id = WHITE[z], n = Math.max(1, Math.round((GATHER.n[0] + ri(GATHER.n[1] - GATHER.n[0] + 1)) * e)), got = [[id, n, iic(id, 30), ITEMS[id].n]];
   give(S.inv, id, n);
   const dirs = ITEMS[id].v.map((v, i) => v ? i : -1).filter(i => i >= 0), pick = f => { const c = Object.keys(ITEMS).filter(k => f(ITEMS[k]) && dirs.includes(ITEMS[k].d)); return c[ri(c.length)]; };
-  if (Math.random() < GATHER.seed) { const k = pick(it => it.k === 'd'); give(S.seed, k, 1); got.push([k, 1, sic(k, 30), ITEMS[k].n + ' 씨앗']); }
+  if (Math.random() < GATHER.deep) { const k = pick(it => it.k === 'd'); give(S.inv, k, 1); got.push([k, 1, iic(k, 30), ITEMS[k].n]); }   // 드물게 진한 작물이 완제로 나온다. 씨앗은 안 나온다
   if (Math.random() < GATHER.rare) { const k = pick(it => it.rift); give(S.inv, k, 1); got.push([k, 1, iic(k, 30), ITEMS[k].n]); }
   const gc = r1(GATHER.cp * e), gm = r1(GATHER.max * e); S.cp = r1(S.cp + gc); S.max = r1(S.max + gm);
   if (!S.gone || S.gone.d !== S.day) S.gone = { d: S.day, z: {} }; S.gone.z[z] = 1;
@@ -1339,9 +1339,11 @@ function box(x, y, w, h, c) { cx.strokeStyle = c || '#1a1216'; cx.lineWidth = 1;
 const O = (p, x, b) => [IMG['objects/' + p], x, b];
 const set = a => { const s = new Set(a); return (x, y) => s.has(x + ',' + y); };
 // 밭에서 보이는 모습: 씨앗(심은 날) → 새싹 → 어린 것 → 다 자란 것
+// 심긴 씨앗의 도트: 모양은 등급(일반·섞인 것·진한 것), 색은 방향. 황금순만 제 그림을 쓴다(tools/seed_tint.py)
+const seedSpr = it => it.k === 'g' ? 'seed-' + it.sd : 'seed-' + it.k + '-' + it.d;
 function cropImg(pl) {
   const it = ITEMS[pl.id], d = days(pl.id);
-  const n = pl.st >= d ? it.crop + '-2' : pl.st === 0 ? 'seed-' + it.sd : pl.st <= (d - 1) / 2 ? 'sprout-' + it.sp : it.crop + '-1';
+  const n = pl.st >= d ? it.crop + '-2' : pl.st === 0 ? seedSpr(it) : pl.st <= (d - 1) / 2 ? 'sprout-' + it.sp : it.crop + '-1';
   return IMG['objects/crops/' + n];
 }
 function hueShift(img, [lo, hi, add]) {
@@ -1625,7 +1627,7 @@ skins();
 const FILES = ['tiles/grass', 'tiles/path', 'tiles/wood', 'tiles/wall', 'tiles/soil', 'tiles/soil-wet', 'jinwi/walk',
   'objects/house/window', 'objects/room/door', 'objects/room/bookshelf', 'objects/room/potion-shelf', 'objects/room/drawer', 'objects/room/workbench', 'objects/room/cauldron', 'objects/room/bed',
   'objects/farm/tree', 'objects/farm/bush', 'objects/farm/crate', 'objects/farm/fence-gate', 'objects/farm/fence-h', 'objects/farm/well', 'objects/farm/scarecrow', 'objects/farm/watering-can',
-  ...[...new Set(Object.values(ITEMS).filter(i => i.crop).flatMap(i => ['objects/crops/' + i.crop + '-1', 'objects/crops/' + i.crop + '-2', 'objects/crops/seed-' + i.sd, 'objects/crops/sprout-' + i.sp]))]];
+  ...[...new Set(Object.values(ITEMS).filter(i => i.crop).flatMap(i => ['objects/crops/' + i.crop + '-1', 'objects/crops/' + i.crop + '-2', 'objects/crops/' + seedSpr(i), 'objects/crops/sprout-' + i.sp]))]];
 // 창이 뜨기 전부터 대고 있던 손가락을 뗄 때 생기는 누름은 버린다(아래 키를 누른 채 지도가 뜨면 손을 떼는 순간 그 자리의 단추가 눌리던 것)
 const downWin = {}; let swallowT = 0;
 document.addEventListener('pointerdown', e => { downWin[e.pointerId] = win; }, true);
