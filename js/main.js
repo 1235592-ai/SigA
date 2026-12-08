@@ -42,7 +42,7 @@ const hungry = p => { const n = p.id && GROWNEED[ITEMS[p.id].k]; return n && p.l
 const yieldOf = p => { const k = ITEMS[p.id].k; return (k === 'g' ? 1 : k === 'd' ? 1 + (p.lv >> 1) : YIELD + KIND[k].y + p.lv) * (1 + p.mul); };
 const seedG = id => KIND[ITEMS[id].k].seed;
 function load() {
-  try { const t = localStorage.getItem(keyOf(saveN)); if (t) { const o = JSON.parse(t); S = Object.assign(fresh(), o); if (o.rs === undefined) S.rs = 0; fixPlots(); fixOpen(); return; } } catch (e) { }
+  try { const t = localStorage.getItem(keyOf(saveN)); if (t) { const o = JSON.parse(t); S = Object.assign(fresh(), o); if (o.rs === undefined) S.rs = 0; cutBack(); fixPlots(); fixOpen(); return; } } catch (e) { }
   S = fresh(); newDay();
 }
 function newDay() {
@@ -230,14 +230,17 @@ function meetKeep(id) {
   const off = (S.day - 1) % 7 === REST[id], T = KTALK[id];
   if (id === 'humming' && !off) return humTalk();
   if (S.met[id] !== S.day) { S.met[id] = S.day; save(); }   // 말을 걸면 이름을 듣는다(상태창에 이름이 뜬다)
-  const ab = Object.keys(T.about || {}).filter(k => hereWith(id).includes(k));
-  talk(id, KEEP[id].n, [ab.length && Math.random() < .4 ? T.about[pickOf(ab)] : off ? pickOf(T.off) : Math.random() < .25 ? pickOf(T.rest) : pickOf(T.hi)]);
+  const ab = aboutLeft(id, T);
+  talk(id, KEEP[id].n, [ab.length && Math.random() < .4 ? aboutSay(id, T, pickOf(ab)) : off ? pickOf(T.off) : Math.random() < .25 ? pickOf(T.rest) : pickOf(T.hi)]);
 }
 // 조연: 한 번에 한 줄. 가진 대사를 차례로 돌려 말하고, 옆에 아는 메인·서브가 와 있으면 가끔 그 사람 얘기를 한다
+// 옆에 있는 사람 얘기는 하루에 한 사람당 한 번만 한다
+const aboutLeft = (id, T) => Object.keys(T.about || {}).filter(k => hereWith(id).includes(k) && !(S.cab && S.cab.d === S.day && S.cab.k[id + ':' + k]));
+const aboutSay = (id, T, k) => { if (!S.cab || S.cab.d !== S.day) S.cab = { d: S.day, k: {} }; S.cab.k[id + ':' + k] = 1; return T.about[k]; };
 function meetCast(id) {
-  const T = CTALK[id], ab = Object.keys(T.about || {}).filter(k => hereWith(id).includes(k)); if (!S.cn) S.cn = {};
+  const T = CTALK[id], ab = aboutLeft(id, T); if (!S.cn) S.cn = {};
   const n = S.cn[id] || 0; let line;
-  if (ab.length && n && Math.random() < .4) line = T.about[pickOf(ab)]; else { line = T.hi[n % T.hi.length]; S.cn[id] = n + 1; }
+  if (ab.length && n && Math.random() < .4) line = aboutSay(id, T, pickOf(ab)); else { line = T.hi[n % T.hi.length]; S.cn[id] = n + 1; }
   S.met[id] = S.day; save(); talk(id, CAST[id].n, [line]);
 }
 // 말 걸기: 하루 첫 대화에 호감이 오르고 인사 하나와 대사 하나를 말한다. 그 뒤로는 종료 대사만 나온다
@@ -347,7 +350,7 @@ function failOut() { const e = $('#win'); win = 'fading'; e.className = 'solid';
   requestAnimationFrame(() => requestAnimationFrame(() => { const d = e.firstChild; if (d) d.style.opacity = 1; })); setTimeout(() => { failHome(); settle(); }, 1100); }
 let meBack = null;   // 메뉴 상태창 목록에서 사람을 열었을 때 그 목록의 스크롤 자리
 let mapBack = null;   // 지도에서 탐색·토벌·마주침으로 들어갔으면, 끝나고 창을 닫을 때 그 구역 지도를 다시 연다
-function close() { meBack = null; mapPick = null; if (win === 'codex' && C.back) { C.back = 0; return W.cook(); } if (!win) return;
+function close() { meBack = null; mapPick = null; if (win === 'talk') cutBack(); if (win === 'codex' && C.back) { C.back = 0; return W.cook(); } if (!win) return;
   if (win === 'fading') return;
   if (win === 'hunted' && S.fail === S.day) { mapBack = null; return failOut(); }   // 토벌에 실패한 날은 여기서 끝난다
   if (mapBack !== null && win !== 'map' && win !== 'hunting') { const z = mapBack; mapBack = null; talkS = null; $('#mm').style.display = ''; W.map(z); return; }
@@ -428,17 +431,20 @@ function storyPlay(id, lv, stat) {   // stat: 상태창을 연 채로 시작한�
   // 컷씬 들어가기: 화면이 어두워졌다가, 밝아지면서 위아래 검은 띠가 내려온다. 그동안은 눌러도 반응이 없다
   cutOn(1); later(() => { if (talkS !== ts || win !== 'talk') return cutOn(0); storyNext(); if (stat) { ts.stat = 1; talkDraw(); } cutOn(0); later(() => { ts.lock = 0; }, 450); }, 330);
 }
+// 컷씬 안에서만 장소를 옮긴다. 원래 자리는 S.cutb 에 적어 두고 스토리가 끝나면(중간에 닫아도) 돌아온다. 옮겨 간 곳에는 사람을 세우지 않는다
+function cutGo(sc, x, y, d) { if (!S.cutb) S.cutb = [S.scene, S.px, S.py, S.dir]; S.scene = sc; S.px = x; S.py = y; S.dir = d; anim = null; }
+function cutBack() { if (!S.cutb) return; [S.scene, S.px, S.py, S.dir] = S.cutb; delete S.cutb; anim = null; }
 const later = (f, ms) => typeof NOWAIT !== 'undefined' ? f() : setTimeout(f, ms);   // 검사 도구에서는 기다리지 않는다
 const cutOn = on => { const c = $('#cut'); if (c) c.classList.toggle('on', !!on); };
 // 컷씬 나가기: 띠가 걷히고, 어두워졌다 밝아지면 원래 자리다
 function storyOut() {
   const ts = talkS; if (!ts || ts.lock) return; ts.lock = 1; ts.bar = 'out'; talkDraw();
-  later(() => { if (talkS !== ts || win !== 'talk') return; cutOn(1); later(() => { if (talkS === ts && win === 'talk') { talkS = null; close(); } cutOn(0); }, 330); }, 380);
+  later(() => { if (talkS !== ts || win !== 'talk') return; cutOn(1); later(() => { if (talkS === ts && win === 'talk') { talkS = null; cutBack(); close(); } cutOn(0); }, 330); }, 380);
 }
 function storyFx(code) {
   code.split(' ').forEach(c => {
     if (c === 'shake') fxOn('#app', 'fx-shake'); else if (c === 'thud') { sfx('anvil', 0, .8); fxOn('#app', 'fx-big'); } else if (c === 'zap') { sfx('zap', 0, .6); talkS.once = 'flash'; }
-    else if (c === 'flash' || c === 'fade') talkS.once = c; else if (c === 'dark1' || c === 'dark0') talkS.dk = c === 'dark1'; else if (c === 'gray1' || c === 'gray0') talkS.gray = c === 'gray1';
+    else if (c === 'gym') cutGo('gym', 7, 7, 3); else if (c === 'flash' || c === 'fade') talkS.once = c; else if (c === 'dark1' || c === 'dark0') talkS.dk = c === 'dark1'; else if (c === 'gray1' || c === 'gray0') talkS.gray = c === 'gray1';
     else if (c === 'glitch1' || c === 'glitch0') { talkS.gl = c === 'glitch1'; if (talkS.gl) sfx('zap', 0, .35); } else if (c === 'rain') talkS.rain = 1; else if (c.slice(0, 4) === 'fast') talkS.typ = +c[4];
     else if (c.slice(0, 5) === 'name:') talkS.nm = c.slice(5) || null; else if (c.slice(0, 6) === 'stand:') talkS.img = c.slice(6) || null;
     else if (c === 'mpfull') { S.mp = S.max; hud(); } else if (c === 'openname') openUp('bore', 'name'); else if (c === 'realname') tfOf('daniel').real = 1; else if (c === 'recipe') storyRecipe(talkS.who);
@@ -629,11 +635,11 @@ function plotFx(p, pl) {
 function spray(i, k) {
   const p = pp(k), pl = S.plots[i], out = [];
   if (p.m === 3 && pl.id && !ripe(pl)) { const h = hungry(pl);
-    if (h && p.t < h) out.push('꿈쩍도 않는다. 더 센 것이 든다.');
+    if (h && p.t < h) out.push('꿈쩍도 않는다. 더 센 것이 필요하다.');
     else { pl.st = !h && p.t >= 2 ? days(pl.id) : pl.st + 1; out.push('쑥 자랐다.'); } }
   if (p.c) {
     const was = S.known[p.c]; S.known[p.c] = 1;
-    if (p.c === '34') { if (pl.lv < 4 && p.ct >= pl.lv + 1) { pl.lv++; out.push(`칸이 기름져졌다. ${pl.lv}단계.`); } else out.push('이 칸에는 더 센 것이 든다.'); }
+    if (p.c === '34') { if (pl.lv < 4 && p.ct >= pl.lv + 1) { pl.lv++; out.push(`칸이 기름져졌다. ${pl.lv}단계.`); } else out.push('이 칸에는 더 센 것이 필요하다.'); }
     else if (p.c === '35') { pl.mul = p.ct; out.push('다음 수확이 불어난다.'); }
     else if (!was) out.push('흙에는 아무 일도 없다.');
     if (!was) out.push(`<b>${COMBO[p.c][0]}</b> — ${COMBO[p.c][1]}`);
@@ -728,7 +734,7 @@ function hunt() {
   [600, 1500, 2400].forEach(t => setTimeout(() => fxOn('.partyfx', 'fx-bump'), t));
   setTimeout(() => open('hunted', `${ttl(zname(z) + ' ' + o.col + '색급 균열')}<div class="box" style="text-align:center;padding:14px 0"><div style="font-size:20px;letter-spacing:4px;color:${won ? '#fff0c4' : '#8ba3c7'}">${won ? '토벌 성공' : '토벌 실패'}</div></div>
 ${won ? `<div class="sub">가져온 것</div>${got.map(g => `<div class="row">${g[2]}<span class="g">${g[3]}</span><b class="num">${g[1]}</b></div>`).join('')}
-<div class="box"><div class="line"><span>전투력</span><b class="num">+${gc}</b></div><div class="line"><span>레이트</span><b class="num">+${h.rate}</b></div></div>` : `<div class="sub" style="padding:8px 0;line-height:1.8">탈출 스크롤로 빠져나왔다.<br>오늘은 더 움직일 수 없다.</div>`}${c && TALK[c][won ? 'won' : 'lost'] ? `<div class="box" style="font-size:13px;line-height:1.6"><b style="color:#fff0c4">${nameOf(c)}</b><br>${pickOf(TALK[c][won ? 'won' : 'lost'])}</div>` : ''}${won ? '' : `<button class="box gold big" data-a="close">${K}돌아간다</button>`}`), 2900);
+<div class="box"><div class="line"><span>전투력</span><b class="num">+${gc}</b></div><div class="line"><span>레이트</span><b class="num">+${h.rate}</b></div></div>` : `<div class="sub" style="padding:8px 0;line-height:1.8">탈출 스크롤로 빠져나왔다.<br>${rw('geiz') ? '가이츠가 어깨를 잡고 흔들어 깨웠다.' : '오늘은 더 움직일 수 없다.'}</div>`}${c && TALK[c][won ? 'won' : 'lost'] ? `<div class="box" style="font-size:13px;line-height:1.6"><b style="color:#fff0c4">${nameOf(c)}</b><br>${pickOf(TALK[c][won ? 'won' : 'lost'])}</div>` : ''}${won ? '' : `<button class="box gold big" data-a="close">${K}돌아간다</button>`}`), 2900);
 }
 // ---------- 마주치기: 장면 없는 구역에 사람 표식이 뜬다. 가면 그날 어디에도 안 나온 메인·서브 하나를 만난다(마력 안 듦). 누가 어디에 뜨는지는 날짜로 정해진다
 function encToday() {
@@ -1055,7 +1061,7 @@ ${pl.id && !ripe(pl) ? (pl.d === S.day && pl.st === 0 ? `<button class="btn" dat
       const btn = (x, ok) => `<button class="btn y" data-a="req" data-x="${x}" ${ok ? '' : 'disabled'}>납품</button>`;
       b = S.req.map((q, i) => { const ok = potFit(q)[0], ty = q.ty || 'g';
         const head = ty === 'gov' ? '헌터 관리청' : ty === 'ms' ? PEOPLE[q.id].n : q.nick;
-        return `<div class="row"><span class="g"><b>${head}</b>${ty === 'ms' ? `<small>${q.say}</small>` : ''}<small>${qLabel(q)} 한 병</small></span>${pay(q.g, q.rate)}${btn(i, ok)}</div>`; }).join('') || '<div class="box">오늘 의뢰는 다 끝냈다.</div>';
+        return `<div class="row"><span class="g"><b>${head}</b>${ty === 'ms' ? `<small>${q.say}</small>` : ''}<small>${qLabel(q)} 한 병</small></span>${pay(q.g, q.rate && Math.round(q.rate * (rw('sosia') ? 1.5 : 1)))}${btn(i, ok)}</div>`; }).join('') || '<div class="box">오늘 의뢰는 다 끝냈다.</div>';
       vilWeek(); const bn = potFit(wk.bulk).reduce((a, k) => a + S.pot[k], 0), dk = wk.dish.k, made = S.cook[dk];
       b += '<div class="sub" style="margin-top:4px">이번 주</div>'
         + (wk.bulk.done ? '' : `<div class="row"><span class="g"><b>대량 납품</b><small>${qLabel(wk.bulk)} ${wk.bulk.n}병</small></span>${pay(wk.bulk.g)}${btn('bulk', bn >= wk.bulk.n)}</div>`)
@@ -1488,7 +1494,7 @@ const A = {
   wbuy(x) { const [m, t] = x.split(',').map(Number), p = { m, t, c: null, ct: 0 }, g = wprice(p); if (S.gold < g) return SND.no(); S.gold -= g; give(S.pot, pk(p), 1); cnt('shop', 1); hud(); save(); W.witch('p'); },
   wsell(k) { if (!S.pot[k]) return; S.gold += Math.round(val(pp(k)) * WITCH.buy); give(S.pot, k, -1); hud(); save(); W.witch('s'); },
   exp() { const t = $('#code'); t.value = btoa(unescape(encodeURIComponent(JSON.stringify(S)))); t.select(); say('코드를 만들었다. 복사해 둔다.'); },
-  imp() { try { const o = JSON.parse(decodeURIComponent(escape(atob($('#code').value.trim())))); S = Object.assign(fresh(), o); if (o.rs === undefined) S.rs = 0; fixPlots(); fixOpen(); save(); close(); say('불러왔다.'); } catch (e) { say('코드가 맞지 않다.'); } },
+  imp() { try { const o = JSON.parse(decodeURIComponent(escape(atob($('#code').value.trim())))); S = Object.assign(fresh(), o); if (o.rs === undefined) S.rs = 0; cutBack(); fixPlots(); fixOpen(); save(); close(); say('불러왔다.'); } catch (e) { say('코드가 맞지 않다.'); } },
   slotgo(n) { n = +n; if (n === saveN) return; save(); saveN = n; try { localStorage.setItem('siga-slot', n); } catch (e) { } const had = !!peek(n); load(); if (!had) save();
     C.s = []; C.f = []; sel = null; anim = null; talkS = null; gas = null; huntS = null; lastGold = S.gold; hud(); close(); say(had ? n + '번 저장을 불러왔다.' : n + '번에서 새로 시작한다.'); },
   desk(t) { W.desk(t); },
@@ -1651,7 +1657,7 @@ Object.assign(ACTS, {
 const shut = n => ACTS[n] && ACTS[n][2] !== undefined && (S.day - 1) % 7 === ACTS[n][2];
 const actOf = a => a[2] !== undefined && (S.day - 1) % 7 === a[2] ? ['닫힌 가게', () => { sfx('locked'); say(a[3]); }] : a;
 function place(d, key) {
-  const npc = () => whoAt(key, S.day);   // 오늘 이 장면에 서는 사람
+  const npc = () => S.cutb ? [] : whoAt(key, S.day);   // 오늘 이 장면에 서는 사람
   const sol = new Set(d.solid || []), lk = {}, ac = {}, ov = new Map(); let built = false;
   (d.links || []).forEach(l => l[0].forEach(([x, y]) => { lk[x + ',' + y] = l; sol.add(x + ',' + y); }));
   (d.acts || []).forEach(a => a[0].forEach(([x, y]) => { ac[x + ',' + y] = ACTS[a[1]]; sol.add(x + ',' + y); }));
