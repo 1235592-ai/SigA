@@ -930,14 +930,17 @@ ${pl.id && !ripe(pl) ? (pl.d === S.day && pl.st === 0 ? `<button class="btn" dat
   },
   stat(id) {
     win = 'stat'; $('#mm').classList.remove('on'); $('#mm').style.display = 'none'; held = null; if (!(history.state && history.state.w)) history.pushState({ w: 1 }, '');
-    const e = $('#win'); e.className = 'talk statw'; e.innerHTML = `<div class="tstage">${STAND[id] ? `<img class="px" src="assets/stand/${id}.png" alt="">` : ''}${statHtml(id)}</div>`; e.style.display = 'flex';
+    const e = $('#win'); e.className = 'talk statw'; e.innerHTML = `<div class="tstage">${STAND[id] ? `<img class="px" src="assets/stand/${id}.png" alt="">` : `<img class="px dot" src="assets/people/${id}.png" alt="" onerror="this.remove()">`}${statHtml(id)}</div>`; e.style.display = 'flex';
   },
   me() {
     const eff = [resistLv() ? ['', '약한 독 내성', '독 내성', '강한 독 내성'][resistLv()] : '', zealNow() ? '투지' : ''].filter(Boolean);
-    const ids = Object.keys(S.read || {}).filter(id => STAT[id]);
+    const lab = id => PEOPLE[id] ? shown(id) : S.max >= STATG[STAT[id][0]] ? nameOf(id) : '???';
+    const srt = a => a.map(id => [id, lab(id)]).sort((x, y) => (x[1] === '???') - (y[1] === '???') || x[1].localeCompare(y[1], 'ko'));   // 가나다순, 이름 모르는 사람은 끝
+    const rd = Object.keys(S.read || {}).filter(id => STAT[id]), ms = srt(rd.filter(id => PEOPLE[id])), ex = srt(rd.filter(id => !PEOPLE[id]));
+    const btn = ([id, n]) => `<button class="row" data-a="statof" data-x="${id}" style="width:100%;text-align:left"><span class="g">${n}</span></button>`;
     open('me', `${ttl('상태창')}<div class="stat" style="position:static;width:auto;transform:none;max-height:none;flex:none;overflow:visible"><div class="sname">진위</div><div class="line"><span>소속</span><b>무소속</b></div><div class="line"><span>등급</span><b>${RANKS[S.rank || 0]}급 서포터(연금술사)</b></div><div class="line"><span>능력</span><b>상태창</b></div>
 <div class="line"><span>마력량</span><b class="num">${S.max}</b></div><div class="line"><span>전투력</span><b class="num">${S.cp}</b></div><div class="line"><span>기술력</span><b class="num">${S.sk}</b></div><div class="line"><span>레이트</span><b class="num">${S.rate || 0}</b></div>${eff.length ? `<div class="line"><span>상태</span><b>${eff.join(', ')}</b></div>` : ''}</div>
-${ids.length ? '<div class="sub">살펴본 사람</div>' + ids.map(id => `<button class="row" data-a="statof" data-x="${id}" style="width:100%;text-align:left"><span class="g">${PEOPLE[id] ? shown(id) : S.max >= STATG[STAT[id][0]] ? nameOf(id) : '???'}</span></button>`).join('') : ''}`);
+${rd.length ? '<div class="sub">살펴본 사람</div>' + ms.map(btn).join('') + (ms.length && ex.length ? '<div class="sep"></div>' : '') + ex.map(btn).join('') : ''}`);
   },
   codex(t) {
     if (win !== 'codex') sfx('book');
