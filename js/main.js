@@ -280,6 +280,7 @@ function meetKeep(id) {
 const aboutLeft = (id, T) => Object.keys(T.about || {}).filter(k => hereWith(id).includes(k) && !(S.cab && S.cab.d === S.day && S.cab.k[id + ':' + k]));
 const aboutSay = (id, T, k) => { if (!S.cab || S.cab.d !== S.day) S.cab = { d: S.day, k: {} }; S.cab.k[id + ':' + k] = 1; if (id === 'humming' && k === 'zen') S.flag.zen = 1; return T.about[k]; };   // 허밍버드의 젠 얘기를 들으면 젠 30이 열린다
 function meetCast(id) {
+  if (id === 'unha' && overTalk) { if (S.met[id] !== S.day) { S.met[id] = S.day; save(); } return W.desk(); }   // 서운하: 창구 너머로 걸면 민원 창구, 옆으로 돌아가 걸면 여느 대사
   const T = CTALK[id], ab = aboutLeft(id, T); if (!S.cn) S.cn = {};
   const n = S.cn[id] || 0; let line;
   if (ab.length && n && Math.random() < .4) line = aboutSay(id, T, pickOf(ab)); else { line = T.hi[n % T.hi.length]; S.cn[id] = n + 1; }
@@ -402,7 +403,7 @@ function close() { meBack = null; mapPick = null; if (win === 'talk') cutBack();
   win = null; sel = null; $('#mm').style.display = ''; $('#win').style.display = 'none'; hud(); save(); setTimeout(() => { if (!win && history.state && history.state.w) history.back(); }, 0); }
 // 대화 화면: 장면을 가라앉히고 그 위에 스탠딩을 세운다. 그림은 assets/stand (한 칸이 화면 1픽셀). STAND 에 없는 사람은 스탠딩 없이 대사만 뜬다
 const STAND = { daniel: '박다니엘', geiz: '가이츠', theo: '테오도르', jaun: '허자운', sosia: '소시아',
-  juhwan: '방주환', akasha: '헌터 아카샤', noah: '노아', enjeo: '엔저', sion: '시온', ain: '아인', juho: '박주호', bore: '연보레', zen: '젠', humming: '허밍버드' };
+  juhwan: '방주환', akasha: '헌터 아카샤', noah: '노아', enjeo: '엔저', sion: '시온', ain: '아인', juho: '박주호', bore: '연보레', zen: '젠', humming: '허밍버드', unha: '서운하' };
 const standOn = id => !!STAND[id] && !(KEEP[id] && (S.day - 1) % 7 === REST[id]);   // 가게 주인은 쉬는 날에 스탠딩이 안 뜬다(허밍버드)
 let talkS = null;
 function talk(who, name, lines, menu, ask) { if (PEOPLE[who] && !(who === 'sosia' && dzOn())) name = null; talkS = { who, name, q: lines.slice(), menu: PEOPLE[who] ? menu : 0, ask: ask || null }; win = 'talk'; $('#mm').classList.remove('on'); $('#mm').style.display = 'none'; held = null; if (!(history.state && history.state.w)) history.pushState({ w: 1 }, ''); talkNext(); }

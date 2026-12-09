@@ -218,6 +218,17 @@ def raven_wall(line=(232, 190, 92)):
     out[near] = (*line, 255)
     return Image.fromarray(out)
 
+# ---------- 관리청 로비 물건(2026-12-09). 격자대로 따서 넘긴 것을 사용자가 다듬어 돌려준 10배 그림. 덩어리를 왼쪽 위부터 차례로 읽는다
+ls = np.array(Image.open(SRC + 'lobby-set.png').convert('RGBA'))[5::10, 5::10]; lon = ls[..., 3] > 0
+llab, _ = ndimage.label(ndimage.binary_dilation(lon, iterations=2))
+LB = ['counter-glass', 'counter-glass-b', 'counter-desk', 'desk-small', 'plaque', 'bench', 'carpet', 'clock', 'board', 'umbrella', 'board-b', 'chairs-side', 'rope', 'rope-s', 'cooler', 'umbrella-l', 'cabinet', 'cooler-s']
+lsl = ndimage.find_objects(llab); assert len(lsl) == len(LB), len(lsl)
+for k, sl in enumerate(lsl):
+    c = ls[sl].copy(); c[(llab[sl] != k + 1) | ~lon[sl]] = 0; ys, xs = np.where(c[..., 3] > 0); c = c[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    if LB[k].startswith('counter-glass'):      # 유리는 비치게 한다(뒤에 선 사람이 보이도록. 임시)
+        f = c.astype(int); gl = (f[..., 2] > f[..., 0] + 40) & (f[..., 2] > f[..., 1] + 40) & (f[..., :3].sum(2) > 420); c[gl, 3] = 70
+    got['lb-' + LB[k]] = Image.fromarray(c) if LB[k] not in ('bench', 'board') else snap.rescale(Image.fromarray(c), 3, 4); print(   # 큰 의자와 큰 게시판은 4분의 3으로 줄여 쓴다(사용자)
+        '%-14s %-16s %3dx%-3d' % ('lobby-set', LB[k], c.shape[1], c.shape[0]))
 got['raven-wall'] = raven_wall()
 rv = raven_px()
 got['raven-sign'] = raven_sign(rv, (196, 150, 96), (20, 14, 22), (20, 14, 22), (70, 42, 24))   # 나무 판에 검은 그림자(사용자가 표에서 고름)

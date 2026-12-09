@@ -36,8 +36,10 @@ const PLACES = {
   lobby: {
     name: '관리청 로비', at: 2, wall: 3, w: 16,
     bg: [['pl-floor-lobby', 0, 48, 256, 192], ['pl-wall-in', 0, 0, 256, 48], ['#shade', 0, 48, 256, 51], ['#mat', 112, 186, 144, 192]],
-    objs: [[P('screen'), 14, 42, { w: 1 }], [P('elevator'), 200, 50, { w: 1 }], [P('counter'), 150, 100, { act: 'desk' }], [P('ticket'), 126, 100], [P('sign'), 72, 104], [P('checkup'), 10, 106],
-      [P('desk'), 14, 162], [P('chairs'), 184, 158], [P('plant'), 232, 190], [P('plant'), 4, 190]],
+    // 2026-12-09 임시 배치: 쓸 수 있는 곳은 사람이 선 창구 하나. 나머지는 벽과 가장자리에 붙인 장식이다. 전광판은 뒤에 랭킹 보는 데 쓴다
+    objs: [[P('screen'), 14, 42, { w: 1 }], [P('lb-clock'), 82, 28, { w: 1 }], [P('lb-plaque'), 110, 30, { w: 1 }], [P('lb-board'), 147, 36, { w: 1 }], [P('elevator'), 200, 50, { w: 1 }],
+      [P('lb-carpet'), 127, 130, { walk: 1 }], [P('lb-counter-desk'), 141, 100, { act: 'desk', over: 9 }], [P('lb-rope-s'), 96, 124],
+      [P('lb-cooler-s'), 3, 96], [P('lb-cabinet'), 19, 96], [P('lb-chairs-side'), 3, 150], [P('lb-bench'), 186, 158], [P('lb-umbrella'), 150, 190], [P('plant'), 232, 190], [P('plant'), 4, 190]],
     out: ['plaza', 9, 3, 0], outx: [7, 8], enter: [7, 10, 3]
   },
   park: {

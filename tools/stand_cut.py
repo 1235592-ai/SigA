@@ -16,7 +16,7 @@ FLIP=['bore']   # 좌우로 뒤집어 쓰는 그림(사용자 지시)
 KEEP={'juhwan':[29],'ain':[23]}   # 방주환 오른눈 흰자, 아인 소매 끝
 # 머리카락 색들, 손대지 않을 얼굴 상자(원래 도트 좌표), 눌러 칠할 색
 HAIRFIX={'jaun':([(90,54,38),(12,7,6),(106,64,44),(72,43,30),(53,32,22),(33,20,14),(132,80,55)],(92,40,166,122),(12,7,6))}
-READY_=['humming','theo','geizoff','sosiacoat']   # 맨 아래 READY 와 같다. 이 사람들은 배경 따기를 건너뛴다
+READY_=['humming','theo','geizoff','sosiacoat','unha']   # 맨 아래 READY 와 같다. 이 사람들은 배경 따기를 건너뛴다
 out=sys.argv[1] if len(sys.argv)>1 else 'assets/stand'
 for n in BG:
     if n in READY_: continue
@@ -87,7 +87,7 @@ for n in BG:
         else: print('   !! 덧칠 그림 크기가 안 맞음',pt.shape,rgba.shape)
     Image.fromarray(rgba).save('%s/%s.png'%(out,n)); print('  ',rgba.shape[1],'x',rgba.shape[0])
 # 사용자가 이미 투명하게 따서 준 그림: 한 칸 4픽셀을 원래 도트 크기로 줄이고 빈 둘레만 잘라 낸다. 다른 손질은 안 한다
-READY=['humming','theo','geizoff','sosiacoat']   # 테오도르는 2026-12-08 에 사용자가 투명하게 딴 새 그림(파란 셔츠)으로 바꿨다. geizoff 방독면 벗은 가이츠, sosiacoat 가운 입은 소시아(2026-12-09, 스토리용)
+READY=['humming','theo','geizoff','sosiacoat','unha']   # unha 서운하(2026-12-09). 테오도르는 2026-12-08 에 사용자가 투명하게 딴 새 그림(파란 셔츠)으로 바꿨다. geizoff 방독면 벗은 가이츠, sosiacoat 가운 입은 소시아(2026-12-09, 스토리용)
 for n in READY:
     a=np.array(Image.open('assets/src/stand/%s.png'%n).convert('RGBA')); H,W=a.shape[0]//4,a.shape[1]//4
     c=a[:H*4,:W*4].reshape(H,4,W,4,4)[:,1,:,1].copy(); c[c[...,3]<128]=0
