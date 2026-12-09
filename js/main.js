@@ -1133,7 +1133,7 @@ ${o.m ? `<div class="ings">${sel.split('+').map(id => fic(id, 20) + `<span style
     const B = S.sbox || [], ids = Object.keys(S.seed).filter(id => S.seed[id]).sort(matSort);
     const inb = B.length ? B.map(([id, n], k) => `<div class="row">${sic(id, 30)}<span class="g">${ITEMS[id].n} 씨앗<small>${n}알</small></span><button class="btn sm" data-a="sbout" data-x="${k}">꺼낸다</button></div>`).join('') : '<div class="sub" style="padding:8px 0">비어 있다.</div>';
     const bag = ids.map(id => `<div class="row">${sic(id, 30)}<span class="g">${ITEMS[id].n} 씨앗<small>${S.seed[id]}알</small></span><button class="btn sm" data-a="sbin" data-x="${id},1">1</button><button class="btn sm" data-a="sbin" data-x="${id},5">5</button><button class="btn sm y" data-a="sbin" data-x="${id},all">전부</button></div>`).join('');
-    open('sbox', `${ttl('씨앗 상자')}${inb}${bag ? '<div class="sub" style="margin-top:6px">가방</div>' + bag : ''}`);
+    open('sbox', `${ttl('씨앗 상자')}<div class="sub">위쪽 씨앗부터 자동으로 심긴다.</div>${inb}${bag ? '<div class="sub" style="margin-top:6px">가방</div>' + bag : ''}`);
   },
   plot(i) {
     const pl = S.plots[i]; if (plowS !== i) plowS = -1;
