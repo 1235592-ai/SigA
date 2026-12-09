@@ -291,9 +291,15 @@ function meet(id) {
   if (KEEP[id]) return meetKeep(id);
   if (CAST[id]) return meetCast(id);
   if (id === 'sosia' && dzOn()) { const z = dzOn(); return talk(id, shown(z.as), [z.line]); }   // 변장 중: 그 사람의 대사 한 마디만 되풀이한다
-  if (id === 'enjeo' && S.scene === 'junk' && !overTalk && S.met[id] !== undefined) {   // 엔저: 계산대를 돌아 옆에서 말을 걸면 더 줄 게 없다고 한다. 첫날만 셋째부터 네 줄이 더 있고, 다음 날부터는 첫 줄만 되풀이한다
-    const E = TALK.enjeo, f = S.flag; if (!f.ensd) f.ensd = S.day; const today = f.ensd === S.day; if (today) f.ensn = (f.ensn || 0) + 1; save();
-    const k = f.ensn - 3; return talk(id, id, [!today || k < 0 ? E.side[0] : k < E.side2.length ? E.side2[k] : txt(pickOf(E.end.filter(x => typeof x === 'string')))], 1);
+  if (id === 'enjeo' && S.scene === 'junk' && S.met[id] !== undefined) { const E = TALK.enjeo;
+    // 선물도 줬고 의뢰 갈기도 다 썼는데 자꾸 말을 걸면: 그날 셋째부터 네 줄을 차례로 하고, 그 뒤는 여느 대사로 돌아간다
+    if (S.gifted[id] === S.day && S.rrq && S.rrq.d === S.day && S.rrq.n >= JUNK.reqmax) { const g = S.ennag && S.ennag.d === S.day ? S.ennag : (S.ennag = { d: S.day, n: 0 }); g.n++; save();
+      if (g.n >= 3 && g.n - 3 < E.nag.length) return talk(id, id, [E.nag[g.n - 3]], 1); }
+    if (!overTalk) {   // 계산대를 돌아 옆에서 말을 걸면: 옆 대사를 차례로 한 줄씩. 조건이 안 맞는 줄은 건너뛴다
+      let k = S.flag.ensi || 0, line = E.side[0][0];
+      for (let c = 0; c < E.side.length; c++, k++) { const x = E.side[k % E.side.length]; if (!x[1] || x[1]()) { line = x[0]; k++; break; } }
+      S.flag.ensi = k % E.side.length; save(); return talk(id, id, [line], 1);
+    }
   }
   const T = TALK[id], n = id, tf = tfOf(id), ever = S.met[id] !== undefined, first = S.met[id] !== S.day;
   if (stEnd(id)) return talk(id, n, [STORY[id][stEnd(id)].end], 1);   // 스토리를 본 날은 그 스토리의 종료 대사만
@@ -1140,7 +1146,7 @@ ${pl.id && !ripe(pl) ? (pl.d === S.day && pl.st === 0 ? `<button class="btn" dat
       return open('jscale', T + `<div class="box" style="text-align:center">${K}<div style="display:flex;align-items:center;justify-content:center;gap:10px;padding:6px 0">${jicon(k, id, 40)}<b class="num" style="color:#8ba3c7">→</b>${c.length ? c.map(o => `<span style="position:relative;display:inline-flex">${iic(o[0], 40)}<b class="num" style="position:absolute;right:-4px;bottom:-4px;font-size:12px">${o[1]}</b></span>`).join('<span class="sub">/</span>') : '<span class="sub">…</span>'}</div>
 <div style="font-size:13px">${nm}</div><div class="sub">${c.length ? c.map(o => ITEMS[o[0]].n + ' ' + o[1]).join(' 또는 ') : '저울이 기울지 않는다.'}</div></div>
 <div style="display:flex;gap:6px"><button class="btn y" style="flex:1" data-a="jswap" ${c.length && used < JUNK.scale ? '' : 'disabled'}>바꾼다</button><button class="btn" style="flex:1" data-a="jput" data-x="">내린다</button></div>`); }
-    open('jscale', T + (used >= JUNK.scale ? '<div class="sub" style="padding:8px 0">저울이 더는 움직이지 않는다.</div>' : jrows((k, id) => `<button class="btn y" data-a="jput" data-x="${k}|${id}">올린다</button>`, 1)));
+    open('jscale', T + (used >= JUNK.scale ? '<div class="sub" style="padding:8px 0">저울이 더는 움직이지 않는다.</div>' : jrows((k, id) => `<button class="btn y" data-a="jput" data-x="${k}|${id}">올린다</button>`, ['inv'])));
   },
   // 만물상 유리 진열장: 내야 할 물건이 정해진 물물교환 창구
   jcase() {
@@ -1154,7 +1160,7 @@ ${pl.id && !ripe(pl) ? (pl.d === S.day && pl.st === 0 ? `<button class="btn" dat
   // 만물상 잡동사니 상자: 넣으면 다른 것이 아무렇게나 나온다
   jbox() {
     const got = jboxL ? `<div class="box"><div class="sub">나온 것</div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px">${jboxL.map(g => `<span style="display:inline-flex;align-items:center;gap:3px;font-size:12px">${g[2]}${g[3]} <b class="num">${g[1]}</b></span>`).join('')}</div></div>` : '';
-    open('jbox', `${ttl('만물상 · 잡동사니 상자')}${got}` + jrows((k, id, n) => `${n > 1 ? `<button class="btn" data-a="jboxin" data-x="${k}|${id}|a">전부</button>` : ''}<button class="btn y" data-a="jboxin" data-x="${k}|${id}|1">넣는다</button>`));
+    open('jbox', `${ttl('만물상 · 잡동사니 상자')}${got}` + jrows((k, id, n) => `${n > 1 ? `<button class="btn" data-a="jboxin" data-x="${k}|${id}|a">전부</button>` : ''}<button class="btn y" data-a="jboxin" data-x="${k}|${id}|1">넣는다</button>`, ['dish', 'food']));
   },
   train(k, g) {
     const T = TRAIN[k], c = trainCost();
@@ -1294,9 +1300,9 @@ const jbag = k => ({ inv: S.inv, pot: S.pot, dish: S.dish, food: S.food }[k]);
 const jname = (k, id) => k === 'inv' ? ITEMS[id].n : k === 'pot' ? pname(pp(id)) : k === 'dish' ? DISH[id].n : FOODS[id].n;
 const jicon = (k, id, px) => k === 'inv' ? iic(id, px) : k === 'pot' ? pic(pp(id), px) : k === 'dish' ? dic(id, px) : fic(id, px);
 // 가진 것을 종류별로 늘어놓는다(저울과 상자가 같이 쓴다). 값이 없는 것(황금순, 고유 재료)은 뺀다
-function jrows(btn, nopot) {   // nopot: 포션 줄을 뺀다(저울. 포션을 재료로 바꾸는 것은 방주환의 60 보상과 겹쳐서)
+function jrows(btn, ks) {   // ks: 받는 갈래. 저울은 재료만, 상자는 요리와 식재료만. 포션은 어디에도 못 넣는다(팔면 되고, 재료로 바꾸는 것은 방주환의 60 보상과 겹쳐서)
   const sec = (t, k, ids) => { ids = ids.filter(id => jval(k, id) > 0); return ids.length ? `<div class="sub" style="margin-top:4px">${t}</div>` + ids.map(id => `<div class="row">${jicon(k, id, 30)}<span class="g">${jname(k, id)}<small>${jbag(k)[id]}개</small></span>${btn(k, id, jbag(k)[id])}</div>`).join('') : ''; };
-  return sec('재료', 'inv', Object.keys(S.inv)) + (nopot ? '' : sec('포션', 'pot', Object.keys(S.pot))) + sec('요리', 'dish', Object.keys(S.dish)) + sec('식재료', 'food', Object.keys(S.food)) || '<div class="sub" style="padding:8px 0">올릴 것이 없다.</div>';
+  return [['재료', 'inv'], ['요리', 'dish'], ['식재료', 'food']].filter(x => ks.includes(x[1])).map(x => sec(x[0], x[1], Object.keys(jbag(x[1])))).join('') || '<div class="sub" style="padding:8px 0">올릴 것이 없다.</div>';
 }
 const jscUsed = () => S.jsc && S.jsc.d === S.day ? S.jsc.n : 0;
 const jpool = () => Object.keys(ITEMS).filter(id => matVal(id) && ITEMS[id].rf !== 'o' && !ITEMS[id].fx && !ITEMS[id].nocut);   // 받을 수 있는 재료. 묵린만 재료와 고유 재료는 안 나온다
@@ -1560,7 +1566,7 @@ const A = {
     if (!S.gear[k]) sel = null; sfx('potion-ok'); hud(); save(); W.bag('a'); say(o.fx === 'detox' ? '몸에 밴 약기운이 빠졌다.' : `${GOVST[o.st]} +${o.v}`); },
   selg(k) { sel = k; W.bag('a'); },
   zbuy(k) { const o = ZGEAR.find(x => x.k === k); if (!o || (S.zg && S.zg[k]) || !ZCOND[k]() || S.gold < o.g) return SND.no(); S.gold -= o.g; (S.zg = S.zg || {})[k] = 1; give(S.gear = S.gear || {}, k, 1); sfx('buy'); lastGold = S.gold; hud(); save(); close(); say(`${o.n}. 가방에 넣었다.`); },
-  jput(x) { jsel = x && x.slice(0, 4) !== 'pot|' ? x.split('|') : null; W.jscale(); },
+  jput(x) { jsel = x && x.slice(0, 4) === 'inv|' ? x.split('|') : null; W.jscale(); },
   jswap() { if (!jsel || jscUsed() >= JUNK.scale) return SND.no(); const [k, id] = jsel, c = jcand(k, id); if (!c.length || !jbag(k)[id]) return SND.no();
     const o = pickOf(c); give(jbag(k), id, -1); give(S.inv, o[0], o[1]); S.jsc = { d: S.day, n: jscUsed() + 1 }; cnt('junk', 1); jsel = null; sfx('coin'); save(); W.jscale(); say(`${ITEMS[o[0]].n} ${o[1]}`); },
   jcbuy(x) {
@@ -1569,7 +1575,7 @@ const A = {
     else { const o = JCASE.find(q => q.k === x); if (!o || jhave(o.need) < o.n) return SND.no(); jpay(o.need, o.n); if (ITEMS[x]) give(S.inv, x, 1); else give(S.gear = S.gear || {}, x, 1); }
     cnt('junk', 1); sfx('buy'); save(); W.jcase();
   },
-  jboxin(x) { const [k, id, m] = x.split('|'), bag = jbag(k); if (!bag[id]) return SND.no(); const n = m === 'a' ? bag[id] : 1, L = [];
+  jboxin(x) { const [k, id, m] = x.split('|'), bag = jbag(k); if (!['dish', 'food'].includes(k) || !bag[id]) return SND.no(); const n = m === 'a' ? bag[id] : 1, L = [];
     for (let i = 0; i < n; i++) { const [b, g] = jboxOut(k, id); give(b === 'inv' ? S.inv : b === 'seed' ? S.seed : S.food, g, 1); const nm = b === 'food' ? FOODS[g].n : ITEMS[g].n + (b === 'seed' ? ' 씨앗' : ''), q = L.find(e => e[0] === b + g); q ? q[1]++ : L.push([b + g, 1, b === 'food' ? fic(g, 22) : b === 'seed' ? sic(g, 22) : iic(g, 22), nm]); }
     give(bag, id, -n); jboxL = L; cnt('junk', 1); sfx('plop'); save(); W.jbox(); },
   // 의뢰 갱신: 엔저에게 수수료를 내면 일반 의뢰 둘이 새것으로 바뀐다. 이미 들어준 것이었어도 둘이 새로 온다
