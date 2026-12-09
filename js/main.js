@@ -789,6 +789,8 @@ function hunt() {
   const p = lead ? 1 : Math.min(1, HUNT.p[st] + nh * HUNT.potion) * e, won = lead || Math.random() < p, c = huntS.comp, got = [];   // 인솔은 반드시 성공한다
   if (!S.hunted || S.hunted.d !== S.day) S.hunted = { d: S.day, z: {} }; S.hunted.z[z] = 1;
   if (c) { if (!S.called || S.called.d !== S.day) S.called = { d: S.day, id: {} }; S.called.id[c] = 1; addAff(c, HUNT.affUp); tfOf(c).hunt = 1; }
+  // 포션을 가져갔으면 결과 창에서 맞게 가져갔는지 한 줄로 알려 준다(성공·실패 각각 둘 다 맞음 / 하나 맞음 / 안 맞음)
+  const potSay = usedPot.length ? HUNT.potsay[won ? 0 : 1][nh >= 2 ? 0 : nh ? 1 : 2] : '';
   let gc = 0;
   if (won) {
     const mul = (c && COMP.gather.includes(c) ? 1.5 : 1) * (lead ? 2 : 1) * (gak && c && COMP.fight.includes(c) ? 1.5 : 1), add = (id, n) => { n = Math.max(1, Math.round(n * mul)); give(S.inv, id, n); const q = got.find(g => g[0] === id); q ? q[1] += n : got.push([id, n, iic(id, 30), ITEMS[id].n]); };
@@ -808,7 +810,8 @@ function hunt() {
   [600, 1500, 2400].forEach(t => setTimeout(() => fxOn('.partyfx', 'fx-bump'), t));
   setTimeout(() => open('hunted', `${ttl(zname(z) + ' ' + o.col + '색급 균열')}<div class="box" style="text-align:center;padding:14px 0"><div style="font-size:20px;letter-spacing:4px;color:${won ? '#fff0c4' : '#8ba3c7'}">${won ? '토벌 성공' : '토벌 실패'}</div></div>
 ${won ? `<div class="sub">가져온 것</div>${got.map(g => `<div class="row">${g[2]}<span class="g">${g[3]}</span><b class="num">${g[1]}</b></div>`).join('')}
-<div class="box"><div class="line"><span>전투력</span><b class="num">+${gc}</b></div><div class="line"><span>실적</span><b class="num">+${h.rate}</b></div></div>` : `<div class="sub" style="padding:8px 0;line-height:1.8">탈출 스크롤로 빠져나왔다.<br>${rw('geiz') ? '가이츠가 어깨를 잡고 흔들어 깨웠다.' : '오늘은 더 움직일 수 없다.'}</div>`}${c && TALK[c][won ? 'won' : 'lost'] ? `<div class="box" style="font-size:13px;line-height:1.6"><b style="color:#fff0c4">${nameOf(c)}</b><br>${pickOf(TALK[c][won ? 'won' : 'lost'])}</div>` : ''}${won ? '' : `<button class="box gold big" data-a="close">${K}돌아간다</button>`}`), 2900);
+${potSay ? `<div class="sub" style="padding:6px 0">${potSay}</div>` : ''}
+<div class="box"><div class="line"><span>전투력</span><b class="num">+${gc}</b></div><div class="line"><span>실적</span><b class="num">+${h.rate}</b></div></div>` : `<div class="sub" style="padding:8px 0;line-height:1.8">탈출 스크롤로 빠져나왔다.<br>${rw('geiz') ? '가이츠가 어깨를 잡고 흔들어 깨웠다.' : '오늘은 더 움직일 수 없다.'}${potSay ? '<br>' + potSay : ''}</div>`}${c && TALK[c][won ? 'won' : 'lost'] ? `<div class="box" style="font-size:13px;line-height:1.6"><b style="color:#fff0c4">${nameOf(c)}</b><br>${pickOf(TALK[c][won ? 'won' : 'lost'])}</div>` : ''}${won ? '' : `<button class="box gold big" data-a="close">${K}돌아간다</button>`}`), 2900);
 }
 // ---------- 마주치기: 장면 없는 구역에 사람 표식이 뜬다. 가면 그날 어디에도 안 나온 메인·서브 하나를 만난다(마력 안 듦). 누가 어디에 뜨는지는 날짜로 정해진다
 function encToday() {
