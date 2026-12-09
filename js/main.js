@@ -1216,7 +1216,7 @@ ${dry && !S.up.water ? `<div class="line" style="color:#ff8f80"><span>물 안 �
     t = t || 'p'; const r = S.rank || 0, P = PROMO[r]; let b;
     if (t === 'p') {
       if (!P) b = '<div class="sub" style="padding:8px 0">더 오를 등급이 없다.</div>';
-      else if ((S.rate || 0) < P.rate) b = '<div class="sub" style="padding:8px 0">지금은 볼 일이 없다.</div>';
+      else if ((S.rate || 0) < P.rate) b = `<div class="sub" style="padding:8px 0">레이트 <b class="num">${S.rate || 0}</b> / 부족</div>`;   // 내 숫자만 보여 준다. 얼마가 필요한지는 안 알려 준다
       else { const pk0 = promoPick(P.need), full = pk0.every(Boolean);
         b = '<div class="sub">승급 심사 · 낸 것은 돌려받지 못한다</div>' + P.need.map((sl, i) => { const k = pk0[i], p = k && pp(k); return `<div class="row">${k ? pic(p, 30) : '<i class="q">?</i>'}<span class="g">${slotLabel(sl)}<small>${k ? pname(p) + ctext(p) : '가진 것 없음'}</small></span></div>`; }).join('')
           + `<div style="flex:1"></div><button class="box gold big stick" data-a="promo" ${full ? '' : 'disabled'}>${K}낸다</button>`; }
