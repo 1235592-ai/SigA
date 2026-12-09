@@ -78,18 +78,27 @@ function ensureWeek() {
 }
 const potFit = q => Object.keys(S.pot).filter(k => { const p = pp(k); return q.c ? p.c === q.c && p.ct >= (q.ct || 1) : p.m === q.d && p.t >= q.t; }).sort((a, b) => val(pp(a)) - val(pp(b)));
 const qLabel = q => q.c ? cname(q.c) + (OPP.includes(q.c) ? '' : ' ' + TIER[q.ct || 1] + ' 이상') : `${DIRS[q.d].e} 포션 ${TIER[q.t]} 이상`;
-// 허밍버드: 레이븐 바에서 직접 듣고 직접 건넨다. 건네면 귀띔을 하나 듣는다(호감이 가장 낮은 사람 것부터, 같으면 메인부터)
+// 허밍버드: 레이븐 바에서 직접 듣고 직접 건넨다. 건네면 귀띔을 하나 듣는다. 허밍버드가 이름을 말하니 이름 칸이 열린 사람 것만 나온다
+// 60 관문에 걸린 메인이 있으면 그 얘기가 먼저다. 아니면 사람을 무작위로 고른다(호감이 안 찬 사람 가운데 가장 높은 사람과 가장 낮은 사람은 두 배. 임시)
+// 사람마다 셋: b 가장 좋아하는 것(아직 안 줬을 때 30%) / l 좋아하는 쪽 / h 싫어하는 쪽(좋아하는 것을 다 줘 봤거나 호감이 꽉 찼을 때). 들은 줄은 다시 안 한다(S.ht)
 function humTip() {
-  const ids = Object.keys(PEOPLE).map((id, i) => [id, i]).sort((a, b) => affOf(a[0]) - affOf(b[0]) || (PEOPLE[a[0]].t === 'm' ? 0 : 1) - (PEOPLE[b[0]].t === 'm' ? 0 : 1) || a[1] - b[1]);
-  for (const [id] of ids) { const T = tasteOf(id), tr = S.tried[id] || {}, pool = T.like.map(k => [k, 'h']).concat((T.hate || []).map(k => [k, 'x'])).filter(([k]) => !tr[k] && DISH[k]);
-    if (!pool.length) continue; const [k, g] = pool[ri(pool.length)]; (S.tried[id] = tr)[k] = g;
-    return `${PEOPLE[id].n} 말이야. <b>${DISH[k].n}</b> ${g === 'h' ? '좋아한대' : '질색한대'}.`; }
-  return '더 아는 게 없어.';
+  const H = KTALK.humming, ht = S.ht = S.ht || {}, heard = (id, k) => !!(ht[id] && ht[id][k]), mark = (id, k) => { (ht[id] = ht[id] || {})[k] = 1; return k === 'g' ? H.gate[id] : H.tips[id]['blh'.indexOf(k)]; };
+  const ids = Object.keys(PEOPLE).filter(id => openOf(id).name && H.tips[id]), cap = id => PEOPLE[id].t === 'm' ? AFF.main : AFF.sub;
+  const stuck = ids.filter(id => GATE60[id] && affOf(id) >= AFF.gate60 && !GATE60[id]() && !heard(id, 'g'));
+  if (stuck.length) return mark(pickOf(stuck), 'g');
+  const kind = id => { const T = tasteOf(id), tr = S.tried[id] || {};
+    if (affOf(id) >= cap(id) || T.like.every(k => tr[k])) return heard(id, 'h') ? null : 'h';
+    const first = !S.best[id] && Math.random() < .3 ? 'b' : 'l', other = first === 'b' ? 'l' : S.best[id] ? null : 'b';
+    return !heard(id, first) ? first : other && !heard(id, other) ? other : null; };
+  const open = ids.map(id => [id, kind(id)]).filter(x => x[1]); if (!open.length) return '더 아는 게 없어.';
+  const low = open.filter(([id]) => affOf(id) < cap(id)).map(([id]) => affOf(id)), hi = Math.max(...low), lo = Math.min(...low), bag = [];
+  open.forEach(x => { bag.push(x); if (affOf(x[0]) < cap(x[0]) && (affOf(x[0]) === hi || affOf(x[0]) === lo)) bag.push(x); });
+  const [id, k] = pickOf(bag); return mark(id, k);
 }
 function humTalk() {
   ensureWeek(); const h = S.wk.hum, n = KEEP.humming.n; if (S.met.humming !== S.day) S.met.humming = S.day;
   if (h.done) { save(); return talk('humming', n, [KTALK.humming.next[1]]); }
-  if (!h.heard) { h.heard = 1; save(); return talk('humming', n, [KTALK.humming.ask[0], `${qLabel(h)} 한 병.`, KTALK.humming.ask2[0]]); }
+  if (!h.heard) { h.heard = 1; save(); return talk('humming', n, [KTALK.humming.ask[0], `${qLabel(h)} 한 병. ${KTALK.humming.ask2[0]}`]); }
   save(); W.hum();
 }
 function humGive() {
@@ -389,6 +398,7 @@ function close() { meBack = null; mapPick = null; if (win === 'talk') cutBack();
 // 대화 화면: 장면을 가라앉히고 그 위에 스탠딩을 세운다. 그림은 assets/stand (한 칸이 화면 1픽셀). STAND 에 없는 사람은 스탠딩 없이 대사만 뜬다
 const STAND = { daniel: '박다니엘', geiz: '가이츠', theo: '테오도르', jaun: '허자운', sosia: '소시아',
   juhwan: '방주환', akasha: '헌터 아카샤', noah: '노아', enjeo: '엔저', sion: '시온', ain: '아인', juho: '박주호', bore: '연보레', zen: '젠', humming: '허밍버드' };
+const standOn = id => !!STAND[id] && !(KEEP[id] && (S.day - 1) % 7 === REST[id]);   // 가게 주인은 쉬는 날에 스탠딩이 안 뜬다(허밍버드)
 let talkS = null;
 function talk(who, name, lines, menu, ask) { if (PEOPLE[who] && !(who === 'sosia' && dzOn())) name = null; talkS = { who, name, q: lines.slice(), menu: PEOPLE[who] ? menu : 0, ask: ask || null }; win = 'talk'; $('#mm').classList.remove('on'); $('#mm').style.display = 'none'; held = null; if (!(history.state && history.state.w)) history.pushState({ w: 1 }, ''); talkNext(); }
 function talkNext() {
@@ -404,7 +414,7 @@ function talkDraw() {
   let acts = '';
   const st = talkS.story, sp = st ? talkS.sp : null, own = !st || sp === PEOPLE[id].n || sp === '???' || sp === talkS.nm, nar = st && sp === '';
   const dzt = !st && id === 'sosia' && !!dzOn();
-  const img = nar || dzt ? '' : talkS.img || (st && !own ? SPK[sp] || '' : disg(id) && !talkS.und ? 'sion' : STAND[id] ? id : ''), nm = nar ? '' : dzt ? talkS.name : st && !own ? sp : talkS.nm || (sp === '???' || (disg(id) && !st) ? '???' : talkS.name || shown(id));
+  const img = nar || dzt ? '' : talkS.img || (st && !own ? SPK[sp] || '' : disg(id) && !talkS.und ? 'sion' : standOn(id) ? id : ''), nm = nar ? '' : dzt ? talkS.name : st && !own ? sp : talkS.nm || (sp === '???' || (disg(id) && !st) ? '???' : talkS.name || shown(id));
   // 선택지는 스탠딩 가슴팍(상태창이 뜨는 자리)에 뜬다. 선물·특수 단추·떠나기는 대화 상자 아래 그대로
   let pick = '';
   if (talkS.ch) pick = talkS.ch.o.map((o, i) => `<button class="btn" data-a="spick" data-x="${i}">${o[0]}</button>`).join('');
@@ -1142,7 +1152,7 @@ ${pl.id && !ripe(pl) ? (pl.d === S.day && pl.st === 0 ? `<button class="btn" dat
   },
   stat(id) {
     win = 'stat'; $('#mm').classList.remove('on'); $('#mm').style.display = 'none'; held = null; if (!(history.state && history.state.w)) history.pushState({ w: 1 }, '');
-    const e = $('#win'); e.className = 'talk statw'; e.innerHTML = `<div class="tstage">${STAND[id] ? `<img class="px" src="assets/stand/${id}.png" alt="">` : `<img class="px dot" src="assets/people/${id}.png" alt="" onerror="this.remove()">`}${statHtml(id)}</div>`; e.style.display = 'flex';
+    const e = $('#win'); e.className = 'talk statw'; e.innerHTML = `<div class="tstage">${standOn(id) ? `<img class="px" src="assets/stand/${id}.png" alt="">` : `<img class="px dot" src="assets/people/${id}.png" alt="" onerror="this.remove()">`}${statHtml(id)}</div>`; e.style.display = 'flex';
   },
   me() {
     const eff = [resistLv() ? ['', '약한 독 내성', '독 내성', '강한 독 내성'][resistLv()] : '', zealNow() ? '투지' : '', S.sw && S.day < S.sw.d + 7 ? SW[S.sw.k] : ''].filter(Boolean);
