@@ -1482,10 +1482,14 @@ function promoPick(need) {
   };
   rec(0, 0); return best;
 }
+const PROMOFX = { wait: 2200, snd: 'win-big1' };   // 심사 중 화면이 떠 있는 시간과 결과 징글(임시: 카지노 큰 당첨 소리)
 function promo() {
   const r = S.rank || 0, P = PROMO[r]; if (!P || (S.rate || 0) < P.rate) return SND.no();
   const pk0 = promoPick(P.need); if (!pk0.every(Boolean)) return SND.no();
-  pk0.forEach(k => give(S.pot, k, -1)); S.rank = r + 1; sfx('potion-ok'); save(); W.desk(); say(`<b>${RANKS[S.rank]}급</b>이 됐다.` + (S.rank === 2 ? ' 헌터 라이선스를 받았다.' : ''));
+  pk0.forEach(k => give(S.pot, k, -1)); S.rank = r + 1; save(); sfx('bottle'); sfx('book', .9); sfx(PROMOFX.snd, PROMOFX.wait / 1000);
+  // 낸 포션을 심사하는 동안 잠깐 기다렸다가 징글과 함께 결과가 뜬다
+  open('promoing', `<div style="height:100%;display:flex;flex-direction:column;gap:22px;align-items:center;justify-content:center;background:#060a12"><div style="display:flex;gap:10px">${pk0.map(k => pic(pp(k), 44)).join('')}</div><div class="unk" style="font-size:13px;letter-spacing:4px;color:#8ba3c7">심사 중…</div></div>`, true);
+  setTimeout(() => open('promoed', `${ttl('승급 심사')}<div class="box gold" style="text-align:center;padding:18px 0"><div style="font-size:20px;letter-spacing:4px;color:#fff0c4">승급 성공</div><div style="margin-top:10px;font-size:15px"><b class="num">${RANKS[r]}</b>급 → <b class="num" style="color:#ffd978">${RANKS[S.rank]}</b>급</div></div>${S.rank === 2 ? '<div class="sub" style="padding:8px 0">헌터 라이선스를 받았다.</div>' : ''}<button class="box gold big" data-a="desk">${K}확인</button>`), PROMOFX.wait);
 }
 
 // ---------- 가게 셈
