@@ -70,8 +70,20 @@ function genReqs() {
   for (let i = 0; i < 2 && free.length; i++) L.push(msReq(free.splice(ri(free.length), 1)[0]));
   S.req = L;
 }
+// ---------- 헌터 랭킹. 열 명의 실적은 주가 바뀔 때마다 0~RANK.up 씩 따로 오른다
+function rankTick() {
+  const w = Math.floor((S.day - 1) / 7); if (!S.rk) S.rk = { w, v: RANK.list.map(r => r[1]) };
+  for (; S.rk.w < w; S.rk.w++) S.rk.v = S.rk.v.map(v => v + ri(RANK.up / 5 + 1) * 5);
+}
+const rankRows = () => { rankTick(); const me = S.rate || 0, L = RANK.list.map((r, i) => ({ n: r[0], v: S.rk.v[i], id: r[2] })).sort((a, b) => b.v - a.v), at = L.findIndex(r => r.v < me);
+  if (at >= 0) L.splice(at, 0, { n: '진위', v: me, me: 1 }); return { L: L.slice(0, 10), at: at < 0 ? 0 : at + 1, me }; };
+// 넘은 사람이 처음 말을 걸었을 때 한 번 하는 말
+function rankSay(id) {
+  const i = RANK.list.findIndex(r => r[2] === id); if (i < 0 || (S.rkp && S.rkp[id])) return null; rankTick();
+  if ((S.rate || 0) <= S.rk.v[i]) return null; (S.rkp = S.rkp || {})[id] = 1; save(); return RANK.say[id];
+}
 function ensureWeek() {
-  const w = Math.floor((S.day - 1) / 7); if (S.wk && S.wk.w === w) return;
+  const w = Math.floor((S.day - 1) / 7); if (S.wk && S.wk.w === w) return; rankTick();
   const top = reqTop(), bd = ri(6), bt = top > 1 && Math.random() < .5 ? 2 : 1, n = REQ.bulkN[0] + ri(REQ.bulkN[1] - REQ.bulkN[0] + 1);
   S.wk = { w, bulk: { d: bd, t: bt, n, g: Math.round(reqG(bd, bt) * n * REQ.bulkPay) }, dish: { k: DISHES[ri(DISHES.length)].k, g: reqG(0, top) * REQ.dishPay },
     hum: { c: REQ.hum[ri(REQ.hum.length)], ct: 1, g: BASE[1] * REQ.humPay, heard: 0 } };
@@ -281,6 +293,7 @@ const aboutLeft = (id, T) => Object.keys(T.about || {}).filter(k => hereWith(id)
 const aboutSay = (id, T, k) => { if (!S.cab || S.cab.d !== S.day) S.cab = { d: S.day, k: {} }; S.cab.k[id + ':' + k] = 1; if (id === 'humming' && k === 'zen') S.flag.zen = 1; return T.about[k]; };   // 허밍버드의 젠 얘기를 들으면 젠 30이 열린다
 function meetCast(id) {
   if (id === 'unha' && overTalk) { if (S.met[id] !== S.day) { S.met[id] = S.day; save(); } return W.desk(); }   // 서운하: 창구 너머로 걸면 민원 창구, 옆으로 돌아가 걸면 여느 대사
+  { const r = S.met[id] !== undefined && rankSay(id); if (r) return talk(id, CAST[id].n, [r]); }
   const T = CTALK[id], ab = aboutLeft(id, T); if (!S.cn) S.cn = {};
   const n = S.cn[id] || 0; let line;
   if (ab.length && n && Math.random() < .4) line = aboutSay(id, T, pickOf(ab)); else { line = T.hi[n % T.hi.length]; S.cn[id] = n + 1; }
@@ -305,6 +318,7 @@ function meet(id) {
   if (stEnd(id)) return talk(id, n, [STORY[id][stEnd(id)].end], 1);   // 스토리를 본 날은 그 스토리의 종료 대사만
   if (disg(id)) { const again = S.dsg === S.day; S.dsg = S.day; save(); return talk(id, n, [again ? DISG2 : pickOf(DISG)]); }
   { const lv = storyReady(id); if (lv) { if (first) { S.met[id] = S.day; talkSnd(addAff(id, AFF.talk)); } return storyPlay(id, lv); } }
+  { const r = ever && rankSay(id); if (r) return talk(id, n, [r], 1); }   // 랭킹에서 진위에게 밀린 뒤 처음 걸면 한마디
   if (id === 'daniel' && tf.zap && !tf.zapfix) { tf.zapfix = 1; S.mp = Math.max(S.mp, S.zmp || 0); delete S.zmp; hud(); save(); return talk(id, n, T.zap, 1); }
   if (id === 'daniel' && rw2(id) && (S.day - 1) % 7 === 6 && S.scene === 'park' && S.swd !== S.day) { talk(id, n, ['왔냐. 하나 골라서 먹어라.']); talkS.sw = 1; return talkDraw(); }   // 박다니엘 120: 일요일 공원에서는 샌드위치부터 고른다. 다시 걸면 여느 대화다
   // 상태 대사는 덤이다: 상태창에서 상태를 본 뒤 말을 걸면 나오고, 맞는 포션을 받을 때까지 다시 걸 때마다 나온다. 늘 있는 상태(perm)는 한 번만 말한다
@@ -1331,6 +1345,13 @@ function jboxOut(k, id) {
   return pool.length ? pickOf(pool) : ['food', pickOf(cheap)];
 }
 // 조리법 쪽지: 하루 하나. 모르는 요리 하나의 조리법이 열린다. 다 열려 있으면 아무 요리나 다시 보여 주고 골드를 조금 준다
+function rankWin() {
+  const R = rankRows(), end = R.at ? `${R.at}위에 내 이름이 있다.` : R.me >= RANK.t50 ? '50위 정도에 내 이름이 보인다.' : R.me >= RANK.t100 ? '100위권에 내 이름이 보인다.' : '내 이름은 없다.';
+  sfx('book'); open('rank', `${ttl('헌터 랭킹')}<div class="box">${R.L.map((r, i) => `<div class="line"${r.me ? ' style="color:#ffd978"' : ''}><span><b class="num" style="display:inline-block;width:22px">${i + 1}</b>${r.n}</span><b class="num">${r.v}</b></div>`).join('')}</div><div class="sub" style="padding:8px 0">${end}</div>`);
+}
+function guildWin() {
+  sfx('book'); open('guild', `${ttl('이번 분기 길드 실적')}<div class="box">${RANK.guild.map((g, i) => `<div class="line"><span><b class="num" style="display:inline-block;width:22px">${i + 1}</b>${g}</span></div>`).join('')}</div>`);
+}
 function jnote() {
   if (S.jnote === S.day) return say('더는 손에 잡히는 것이 없다.');
   const lock = DISHES.filter(o => !knowD(o.k)), o = pickOf(lock.length ? lock : DISHES); S.jnote = S.day;
@@ -1719,6 +1740,7 @@ Object.assign(ACTS, {
   chipin: ['교환 기계', () => W.chipx('in')], chipout: ['교환 기계', () => W.chipx('out')], slot: ['슬롯머신', () => { slotS.last = null; W.slot(); }], prize: ['경품 진열대', () => W.prize()],
   jcase: ['유리 진열장', () => W.jcase()], jtrade: ['물물교환 저울', () => { jsel = null; W.jscale(); }], jbox: ['잡동사니 상자', () => { jboxL = null; W.jbox(); }], jnote: ['항아리 더미', () => jnote()],
   trainbag: [MINI.bag.n, () => W.train(MINI.bag.k, 'bag')], traindummy: [MINI.dummy.n, () => W.train(MINI.dummy.k, 'dummy')], traintarget: [MINI.target.n, () => W.train(MINI.target.k, 'target')], trainseq: [MINI.seq.n, () => W.train(MINI.seq.k, 'seq')], trainpair: [MINI.pair.n, () => W.train(MINI.pair.k, 'pair')], trainhold: [MINI.hold.n, () => W.train(MINI.hold.k, 'hold')],
+  rank: ['홀로그램 판넬', () => rankWin()], guild: ['전광판', () => guildWin()],
   bingo: ['빙고 탁자', () => W.bingo()], bj: ['블랙잭 탁자', () => W.bj()], wheel: ['돌림판', () => { wheelS.last = null; W.wheel(); }]
 });
 const shut = n => ACTS[n] && ACTS[n][2] !== undefined && (S.day - 1) % 7 === ACTS[n][2];
