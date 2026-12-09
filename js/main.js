@@ -203,7 +203,7 @@ const tasteOf = id => TASTE[id].same ? TASTE[TASTE[id].same] : TASTE[id];
 // 그 사람에게 이 요리가 어떤지: * 가장 좋아함, h 좋아함, - 그저 그럼, x 싫어함
 function grade(id, k) {
   const t = tasteOf(id);
-  if (k === 'burnt') return 'x'; if (k === 'mix') return '-'; if (PLAIN[k]) return (PLAIN[k].like || []).includes(id) ? 'h' : '-';
+  if (k === 'burnt') return 'x'; if (k === 'mix') return '-'; if (PLAIN[k]) return (PLAIN[k].like || []).includes(id) ? 'h' : (PLAIN[k].hate || []).includes(id) ? 'x' : '-';
   return t.best === k ? '*' : t.like.includes(k) ? 'h' : t.hate.includes(k) || (t.hate1 && !k.includes('+')) ? 'x' : '-';
 }
 const MARK = { '*': ['★', '#ffd978', '가장 좋아하는 것'], h: ['♥', '#ff6fa0', '좋아하는 것'], '-': ['–', '#8ba3c7', '그저 그런 것'], x: ['✕', '#ff8f80', '싫어하는 것'] };

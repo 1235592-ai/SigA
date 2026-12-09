@@ -152,7 +152,7 @@ const COOK = { slot: 3, fail: .25, skcut: .02, floor: .2, markup: 1.15, plus: 2,
 const PLAIN = {
   'g-bowl': { n: '평범한 덮밥', ic: 'food/bowl-of-rice', d: '밥에 이것저것 얹은 것' }, 'g-sand': { n: '평범한 빵 요리', ic: 'food/bread-slice', d: '빵에 이것저것 곁들인 것' },
   'g-stir': { n: '평범한 볶음요리', ic: 'food/wok', d: '이것저것 넣고 볶은 것' }, 'g-fry': { n: '평범한 튀김', ic: 'food/fried-fish', d: '기름에 튀긴 것' },
-  'g-stew': { n: '평범한 크림 요리', ic: 'food/soup', d: '우유를 붓고 끓인 것' }, 'g-salad': { n: '평범한 채소 요리', ic: 'food/cabbage', d: '채소를 손질해 섞은 것', like: ['sion'] },   // 시온은 채소 요리면 다 좋아한다(사용자)
+  'g-stew': { n: '평범한 크림 요리', ic: 'food/soup', d: '우유를 붓고 끓인 것' }, 'g-salad': { n: '평범한 채소 요리', ic: 'food/cabbage', d: '채소를 손질해 섞은 것', like: ['sion'], hate: ['sosia'] },   // 시온은 채소 요리면 다 좋아한다(사용자). 소시아는 생채소를 싫어한다
   'g-sweet': { n: '평범한 간식', ic: 'food/cookie', d: '달게 만든 것' }
 };
 Object.keys(PLAIN).forEach(k => { PLAIN[k].k = k; PLAIN[k].c = '#b8b2a2'; });
