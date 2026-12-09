@@ -189,6 +189,8 @@ const affOf = id => S.aff[id] || 0;
 // 오른 만큼을 돌려준다. 메인은 90에서 가장 좋아하는 음식을 준 적이 있어야 넘어가고, 소시아는 60에서 C급이어야 넘어간다(등급은 아직 없다)
 // 메인의 60 관문: 가이츠는 테오도르 호감 60, 박다니엘은 상태창에서 이름이 ???(박다니엘)로 바뀐 것을 본 적, 소시아는 C급, 허자운은 매혹 포션을 준 적
 const GATE60 = { geiz: () => affOf('theo') >= AFF.sub, daniel: () => !!tfOf('daniel').alias, sosia: () => S.rank >= 2, jaun: () => !!S.flag.charm };
+// 관문에 막힌 하트 자리(0부터). 조건을 못 채운 동안 그 관문 바로 다음 하트가 자물쇠로 뜬다. 닿기 전부터 뜨고 조건을 채우면 사라진다
+const affLock = id => PEOPLE[id].t !== 'm' ? [] : [GATE60[id] && !GATE60[id]() ? AFF.gate60 / 10 : -1, !S.best[id] ? AFF.gate90 / 10 : -1].filter(i => i >= 0);
 function addAff(id, n) {
   const cur = affOf(id); let v = Math.min(affCap(id), cur + n);
   if (PEOPLE[id].t === 'm') { if (!S.best[id]) v = Math.min(v, Math.max(cur, AFF.gate90)); if (GATE60[id] && !GATE60[id]()) v = Math.min(v, Math.max(cur, AFF.gate60)); }
@@ -625,7 +627,7 @@ function statHtml(id) {
   if (id === 'sosia' && seen) name = '소지하';   // 이름 칸에는 본명이 뜬다(대화 이름표는 활동명 그대로)
   if (id === 'daniel' && tfOf(id).real) name = '박태정(박다니엘)'; else if (id === 'daniel' && seen && S.max >= STATE.alias) { name = '???(박다니엘)'; if (!tfOf(id).alias) { tfOf(id).alias = 1; save(); } }   // 본명이 따로 있다는 것만 보인다. 이것을 봐야 60을 넘는다   // 등급이 높으면 이름도 안 보인다. 말을 걸어 이름을 들으면 뜬다
   let hearts = '', food = '';
-  if (P) { const cap = affCap(id) / 10, v = Math.floor(affOf(id) / 5); for (let i = 0; i < cap; i++) hearts += `<i class="ht ${v >= i * 2 + 2 ? 'f' : v >= i * 2 + 1 ? 'h' : ''}"></i>`;
+  if (P) { const cap = affCap(id) / 10, v = Math.floor(affOf(id) / 5); const lk = affLock(id); for (let i = 0; i < cap; i++) hearts += `<i class="ht ${lk.includes(i) ? 'lk' : v >= i * 2 + 2 ? 'f' : v >= i * 2 + 1 ? 'h' : ''}"></i>`;
     const t = S.tried[id] || {}, row = g => Object.keys(t).filter(k => t[k] === g && DISH[k]).map(k => DISH[k].n).join(', ');
     food = ['*', 'h', 'x'].filter(row).map(g => `<div class="sfood">${mark(g)}<span>${row(g)}</span></div>`).join('') || q;
     hearts = `<div class="shearts" role="img" aria-label="호감 하트 ${cap}개 중 ${v / 2}개">${hearts}</div>`; }
