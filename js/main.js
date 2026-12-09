@@ -794,7 +794,7 @@ function hunt() {
   [600, 1500, 2400].forEach(t => setTimeout(() => fxOn('.partyfx', 'fx-bump'), t));
   setTimeout(() => open('hunted', `${ttl(zname(z) + ' ' + o.col + '색급 균열')}<div class="box" style="text-align:center;padding:14px 0"><div style="font-size:20px;letter-spacing:4px;color:${won ? '#fff0c4' : '#8ba3c7'}">${won ? '토벌 성공' : '토벌 실패'}</div></div>
 ${won ? `<div class="sub">가져온 것</div>${got.map(g => `<div class="row">${g[2]}<span class="g">${g[3]}</span><b class="num">${g[1]}</b></div>`).join('')}
-<div class="box"><div class="line"><span>전투력</span><b class="num">+${gc}</b></div><div class="line"><span>레이트</span><b class="num">+${h.rate}</b></div></div>` : `<div class="sub" style="padding:8px 0;line-height:1.8">탈출 스크롤로 빠져나왔다.<br>${rw('geiz') ? '가이츠가 어깨를 잡고 흔들어 깨웠다.' : '오늘은 더 움직일 수 없다.'}</div>`}${c && TALK[c][won ? 'won' : 'lost'] ? `<div class="box" style="font-size:13px;line-height:1.6"><b style="color:#fff0c4">${nameOf(c)}</b><br>${pickOf(TALK[c][won ? 'won' : 'lost'])}</div>` : ''}${won ? '' : `<button class="box gold big" data-a="close">${K}돌아간다</button>`}`), 2900);
+<div class="box"><div class="line"><span>전투력</span><b class="num">+${gc}</b></div><div class="line"><span>실적</span><b class="num">+${h.rate}</b></div></div>` : `<div class="sub" style="padding:8px 0;line-height:1.8">탈출 스크롤로 빠져나왔다.<br>${rw('geiz') ? '가이츠가 어깨를 잡고 흔들어 깨웠다.' : '오늘은 더 움직일 수 없다.'}</div>`}${c && TALK[c][won ? 'won' : 'lost'] ? `<div class="box" style="font-size:13px;line-height:1.6"><b style="color:#fff0c4">${nameOf(c)}</b><br>${pickOf(TALK[c][won ? 'won' : 'lost'])}</div>` : ''}${won ? '' : `<button class="box gold big" data-a="close">${K}돌아간다</button>`}`), 2900);
 }
 // ---------- 마주치기: 장면 없는 구역에 사람 표식이 뜬다. 가면 그날 어디에도 안 나온 메인·서브 하나를 만난다(마력 안 듦). 누가 어디에 뜨는지는 날짜로 정해진다
 function encToday() {
@@ -1178,7 +1178,7 @@ ${pl.id && !ripe(pl) ? (pl.d === S.day && pl.st === 0 ? `<button class="btn" dat
     const rd = Object.keys(S.read || {}).filter(id => STAT[id]), ms = srt(rd.filter(id => PEOPLE[id])), ex = srt(rd.filter(id => !PEOPLE[id]));
     const btn = ([id, n]) => `<button class="row" data-a="statof" data-x="${id}" style="width:100%;text-align:left"><span class="g">${n}</span></button>`;
     open('me', `${ttl('상태창')}<div class="stat" style="position:static;width:auto;transform:none;max-height:none;flex:none;overflow:visible"><div class="sname">진위</div><div class="line"><span>소속</span><b>무소속</b></div><div class="line"><span>등급</span><b>${RANKS[S.rank || 0]}급 서포터(연금술사)</b></div><div class="line"><span>능력</span><b>상태창</b></div>
-<div class="line"><span>마력량</span><b class="num">${S.max}</b></div><div class="line"><span>전투력</span><b class="num">${S.cp}</b></div><div class="line"><span>기술력</span><b class="num">${S.sk}</b></div><div class="line"><span>레이트</span><b class="num">${S.rate || 0}</b></div>${eff.length ? `<div class="line"><span>상태</span><b>${eff.join(', ')}</b></div>` : ''}</div>
+<div class="line"><span>마력량</span><b class="num">${S.max}</b></div><div class="line"><span>전투력</span><b class="num">${S.cp}</b></div><div class="line"><span>기술력</span><b class="num">${S.sk}</b></div><div class="line"><span>실적</span><b class="num">${S.rate || 0}</b></div>${eff.length ? `<div class="line"><span>상태</span><b>${eff.join(', ')}</b></div>` : ''}</div>
 ${rd.length ? '<div class="sub">살펴본 사람</div>' + ms.map(btn).join('') + (ms.length && ex.length ? '<div class="sep"></div>' : '') + ex.map(btn).join('') : ''}`);
   },
   codex(t) {
@@ -1216,7 +1216,7 @@ ${dry && !S.up.water ? `<div class="line" style="color:#ff8f80"><span>물 안 �
     t = t || 'p'; const r = S.rank || 0, P = PROMO[r]; let b;
     if (t === 'p') {
       if (!P) b = '<div class="sub" style="padding:8px 0">더 오를 등급이 없다.</div>';
-      else if ((S.rate || 0) < P.rate) b = `<div class="sub" style="padding:8px 0">레이트 <b class="num">${S.rate || 0}</b> / 부족</div>`;   // 내 숫자만 보여 준다. 얼마가 필요한지는 안 알려 준다
+      else if ((S.rate || 0) < P.rate) b = `<div class="sub" style="padding:8px 0">실적 <b class="num">${S.rate || 0}</b> / 부족</div>`;   // 내 숫자만 보여 준다. 얼마가 필요한지는 안 알려 준다
       else { const pk0 = promoPick(P.need), full = pk0.every(Boolean);
         b = '<div class="sub">승급 심사 · 낸 것은 돌려받지 못한다</div>' + P.need.map((sl, i) => { const k = pk0[i], p = k && pp(k); return `<div class="row">${k ? pic(p, 30) : '<i class="q">?</i>'}<span class="g">${slotLabel(sl)}<small>${k ? pname(p) + ctext(p) : '가진 것 없음'}</small></span></div>`; }).join('')
           + `<div style="flex:1"></div><button class="box gold big stick" data-a="promo" ${full ? '' : 'disabled'}>${K}낸다</button>`; }
