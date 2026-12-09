@@ -26,6 +26,8 @@ const RIFTMAT = {
   venompearl: { n: '독진주', d: 5, v: [0, 0, 6, 0, 0, 6], ic: 'rift/oyster-pearl', rf: 'o', ds: '독조개의 진주.' }
 };
 // 백색급 채집: 장면이 없는 구역 여섯에 하루 두세 개가 뜬다. 구역마다 나오는 재료가 정해져 있다. 숫자는 임시
+// 마주치기에서 건네는 것의 비율(%): mat 가게 일반 재료 / crop 기본·섞인 것 작물 / white 백색급 재료(구역 상관없이) / deep 진한 작물 / by 한 방향 부산물
+const ENCGIVE = [['mat', 40], ['crop', 35], ['white', 10], ['deep', 10], ['by', 5]];
 const WHITE = { 3: 'hotsting', 4: 'mistfeather', 5: 'mossscale', 7: 'ashwing', 8: 'barkshell', 12: 'rustcog' };
 const GATHER = { rate: .3, min: 10, n: [2, 3], cp: .3, max: .3, deep: .1, rare: .1 };   // 마력 비율, 재료 개수, 오르는 능력치, 진한 작물(완제)·부산물이 나올 확률. 씨앗은 백색급에서 안 나온다
 const GROWNEED = { d: [2, 2], g: [3, 4] };   // 작물 종류: [생장 포션 등급, 물만으로 자라는 칸 단계] (임시)
@@ -38,9 +40,9 @@ const ITEMS = {
   salt: { n: '끓는 소금', d: 0, v: [3, 0, 2, 0, 0, 0], ic: 'fire/salt-shaker', g: 30 },
   flamesac: { n: '화염낭', d: 0, v: [8, 0, 0, 0, 0, 0], ic: 'fire/burning-embers', g: 90, rift: 1 },
   // 바람
-  lavender: { n: '바람라벤더', d: 1, v: [0, 3, 1, 0, 0, 0], ic: 'wind/vanilla-flower', crop: 'lavender', k: 'b', sd: 3, sp: 7, g: 12 },
+  cloud: { n: '구름버섯', d: 1, v: [0, 3, 1, 0, 0, 0], ic: 'wind/mushroom', crop: 'cloud', k: 'b', sd: 2, sp: 10, g: 12 },
   breath: { n: '숨결꽃', d: 1, v: [0, 3, 2, 0, 0, 0], ic: 'wind/dandelion-flower', crop: 'breath', k: 'm', sd: 5, sp: 3, g: 20 },
-  cloud: { n: '구름버섯', d: 1, v: [0, 6, 0, 0, 0, 0], ic: 'wind/mushroom', crop: 'cloud', k: 'd', sd: 2, sp: 10, g: 45 },
+  lavender: { n: '바람라벤더', d: 1, v: [0, 6, 0, 0, 0, 0], ic: 'wind/vanilla-flower', crop: 'lavender', k: 'd', sd: 3, sp: 7, g: 45 },
   feather: { n: '깃털', d: 1, v: [1, 4, 0, 0, 0, 0], ic: 'wind/feather', g: 16 },
   pollen: { n: '꽃가루 주머니', d: 1, v: [0, 3, 0, 2, 0, 0], ic: 'wind/swap-bag', g: 30 },
   gustquill: { n: '돌풍 깃', d: 1, v: [0, 8, 0, 0, 0, 0], ic: 'wind/feathered-wing', g: 90, rift: 1 },
@@ -52,16 +54,16 @@ const ITEMS = {
   clay: { n: '젖은 점토', d: 2, v: [0, 0, 3, 0, 2, 0], ic: 'water/powder', g: 30 },
   scale: { n: '수정 비늘', d: 2, v: [0, 0, 8, 0, 0, 0], ic: 'water/fish-scales', g: 90, rift: 1 },
   // 식물
-  vine: { n: '감김덩굴', d: 3, v: [0, 0, 1, 3, 0, 0], ic: 'plant/vine-leaf', crop: 'vine', k: 'b', sd: 4, sp: 6, g: 12 },
-  succulent: { n: '겹잎다육', d: 3, v: [0, 0, 0, 3, 2, 0], ic: 'plant/cactus', crop: 'succulent', k: 'm', sd: 4, sp: 9, g: 20 },
-  bamboo: { n: '마디죽순', d: 3, v: [0, 0, 0, 6, 0, 0], ic: 'plant/bamboo', crop: 'bamboo', k: 'd', sd: 1, sp: 2, g: 45 },
+  wheat: { n: '이삭밀', d: 3, v: [0, 0, 1, 3, 0, 0], ic: 'earth/wheat', crop: 'wheat', k: 'b', sd: 4, sp: 10, g: 12, col: DIRS[4].c },
+  succulent: { n: '겹잎다육', d: 3, v: [0, 0, 0, 6, 0, 0], ic: 'plant/cactus', crop: 'succulent', k: 'd', sd: 4, sp: 9, g: 45 },
+  bamboo: { n: '마디죽순', d: 3, v: [0, 0, 0, 3, 2, 0], ic: 'plant/bamboo', crop: 'bamboo', k: 'm', sd: 1, sp: 2, g: 20 },
   moss: { n: '이끼 뭉치', d: 3, v: [0, 0, 0, 4, 1, 0], ic: 'plant/herbs-bundle', g: 16 },
   sap: { n: '가시 진액', d: 3, v: [0, 0, 0, 3, 0, 2], ic: 'poison/thorny-vine', g: 30 },
   spore: { n: '포자 덩이', d: 3, v: [0, 0, 0, 8, 0, 0], ic: 'plant/mushrooms-cluster', g: 90, rift: 1 },
   // 대지
   turnip: { n: '돌순무', d: 4, v: [0, 0, 0, 1, 3, 0], ic: 'earth/beet', crop: 'turnip', k: 'b', sd: 2, sp: 3, g: 12 },
   gourd: { n: '바위박', d: 4, v: [0, 0, 0, 0, 3, 2], ic: 'earth/pumpkin', crop: 'gourd', k: 'm', sd: 2, sp: 8, g: 20 },
-  wheat: { n: '쇠밀', d: 4, v: [0, 0, 0, 0, 6, 0], ic: 'earth/wheat', crop: 'wheat', k: 'd', sd: 4, sp: 10, g: 45 },
+  vine: { n: '감김뿌리', d: 4, v: [0, 0, 0, 0, 6, 0], ic: 'earth/plant-roots', crop: 'vine', k: 'd', sd: 4, sp: 6, g: 45 },
   ore: { n: '광석 조각', d: 4, v: [0, 0, 0, 0, 4, 1], ic: 'earth/ore', g: 16 },
   ash: { n: '화산재', d: 4, v: [2, 0, 0, 0, 3, 0], ic: 'earth/volcano', g: 30 },
   carapace: { n: '갑각 조각', d: 4, v: [0, 0, 0, 0, 8, 0], ic: 'earth/turtle-shell', g: 90, rift: 1 },

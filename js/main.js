@@ -825,12 +825,18 @@ function encToday() {
   return out;
 }
 const encOpen = z => encToday()[z] && !(S.enc && S.enc.d === S.day && S.enc.z[z]);
+// 건네는 재료: 구역과 상관없이 ENCGIVE 비율로 갈래를 고르고 그 안에서 하나
+function encItem() {
+  let r = Math.random() * 100, kind = ENCGIVE[0][0]; for (const [k, w] of ENCGIVE) { if (r < w) { kind = k; break; } r -= w; }
+  const I = Object.keys(ITEMS), f = { mat: i => !i.crop && !i.rift && !i.rf && !i.fx, crop: i => i.k === 'b' || i.k === 'm', white: i => i.rf === 'w', deep: i => i.k === 'd', by: i => i.rift }[kind];
+  const a = I.filter(i => f(ITEMS[i])); return a[ri(a.length)];
+}
 function encounter(z) {
   if (!encOpen(z)) return; const id = encToday()[z]; mapBack = +z;
   if (!S.enc || S.enc.d !== S.day) S.enc = { d: S.day, z: {} }; S.enc.z[z] = 1;
   const T = TALK[id], ever = S.met[id] !== undefined; if (!ever) openUp(id, T.fo);
   if (S.met[id] !== S.day) { S.met[id] = S.day; talkSnd(addAff(id, AFF.talk)); }   // 호감은 대화와 똑같이 오른다
-  const k = id === 'zen' && Math.random() < .2 ? 'venomquill' : WHITE[z]; give(S.inv, k, 1); save();   // 젠은 가끔 독깃을 준다
+  const k = id === 'zen' && Math.random() < .2 ? 'venomquill' : encItem(); give(S.inv, k, 1); save();   // 젠은 가끔 독깃을 준다
   win = null; talk(id, PEOPLE[id].n, (ever ? [pickOf(T.enc)] : T.first.slice()).concat(itLine(pickOf(T.hand), ITEMS[k].n)), 'enc');   // 탐색 중 만남: 선물은 못 주고 돌아가기만
   talkS.dark = 1; talkDraw();   // 지금 선 장면이 아니라 다른 구역이라 배경은 검게 민다
 }
