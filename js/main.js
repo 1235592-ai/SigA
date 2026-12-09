@@ -933,10 +933,11 @@ ${sel && (FOODS[sel] || ITEMS[sel]) ? `<div class="row"><div class="g"><b>${fnam
   },
   gift(id) {
     const done = S.gifted[id] === S.day, xdone = S.extra[id] === S.day, tr = S.tried[id] || {};
-    const ds = Object.keys(S.dish).map(k => `<div class="row">${dic(k, 30)}<span class="g">${DISH[k].n}<small>${DISH[k].d} · ${S.dish[k]}개</small></span>${mark(tr[k])}<button class="btn y" data-a="give" data-x="${id},d:${k}" ${done ? 'disabled' : ''}>주기</button></div>`).join('');
+    const last = k => k === 'mix' || k === 'burnt' ? 1 : 0;   // 잡탕과 탄 요리는 늘 요리 맨 아래
+    const ds = Object.keys(S.dish).sort((a, b) => last(a) - last(b)).map(k => `<div class="row">${dic(k, 30)}<span class="g">${DISH[k].n}<small>${DISH[k].d} · ${S.dish[k]}개</small></span>${mark(tr[k])}<button class="btn y" data-a="give" data-x="${id},d:${k}" ${done ? 'disabled' : ''}>주기</button></div>`).join('');
     const ps = Object.keys(S.pot).map(k => { const p = pp(k); return `<div class="row">${pic(p, 30)}<span class="g">${pname(p)}${ctext(p)}<small>${S.pot[k]}병</small></span><b class="mark"></b><button class="btn y" data-a="give" data-x="${id},${k}" ${done ? 'disabled' : ''}>주기</button></div>`; }).join('');
     const as = Object.keys(S.art).map(a => `<div class="row">${aic(a, 30)}<span class="g">${ARTS[a].n}<small>${S.art[a]}개</small></span><button class="btn y" data-a="xgive" data-x="${id},${a}" ${xdone ? 'disabled' : ''}>주기</button></div>`).join('');
-        open('gift', `${ttl(PEOPLE[id].n + '에게 선물')}<div class="sub">선물</div>${ds + ps || '<div style="font-size:12px;color:#8ba3c7">줄 만한 요리나 포션이 없다.</div>'}
+        open('gift', `${ttl(PEOPLE[id].n + '에게 선물')}<div class="sub">선물</div>${ds + (ds && ps ? '<div class="gcut"></div>' : '') + ps || '<div style="font-size:12px;color:#8ba3c7">줄 만한 요리나 포션이 없다.</div>'}
 <div class="sub" style="margin-top:4px">장신구</div>${as || '<div style="font-size:12px;color:#8ba3c7">비어 있다.</div>'}`);
   },
   jewel() {
@@ -1234,7 +1235,7 @@ ${dry && !S.up.water ? `<div class="line" style="color:#ff8f80"><span>물 안 �
     const slot = i => { const k = huntS.pot[i], p = k && pp(k); return `<div class="row"><div class="g">${o.sit[i][0]}<small>${k ? pname(p) + ctext(p) : '준비한 것 없음'}</small></div><button class="btn" data-a="huntpick" data-x="${i}">${k ? '바꾼다' : '포션'}</button></div>`; };
     open('hunt', T + `<div class="box" style="text-align:center;background:#060a12">${K}<div style="display:flex;justify-content:center;padding:6px 0;filter:drop-shadow(0 0 5px ${col}) drop-shadow(0 0 1px ${col})">${ic('mob/' + o.mob, '#0b0f18', 132)}</div>${party(partyOf(huntS.comp), 2)}<div style="font-size:15px;letter-spacing:3px;color:${wc};padding-top:6px">${word}</div><div class="num" style="font-size:12px;color:${st < 0 ? '#ff6a5a' : '#8ba3c7'};padding-top:3px">전투력 ${r1(huntCp())} / ${h.cp}</div></div>
 <div class="mrows" style="margin-top:0">${slot(0)}${slot(1)}<div class="row"><div class="g">동행<small>${huntS.comp ? nameOf(huntS.comp) : '없음'}</small></div><button class="btn" data-a="huntpick" data-x="c">연락하기</button></div></div>
-${st < 0 ? '<div class="sub" style="padding:8px 0;text-align:center">지원할 수 없다.</div>' : `<button class="box gold big" data-a="hunt">${K}들어간다<small class="num">MP ${h.mp} · ${Math.round(effNow(h.mp) * 100)}%</small></button>`}`, true);
+${st < 0 ? '<div class="sub" style="padding:8px 0;text-align:center">지원할 수 없다.</div>' : `<button class="box gold big" data-a="hunt">${K}들어간다<small class="num">MP ${h.mp} · 효율 ${Math.round(effNow(h.mp) * 100)}%</small></button>`}`, true);
   },
   map(sel) {
     const at = atNow(); if (sel === undefined) sel = at;
@@ -1243,7 +1244,7 @@ ${st < 0 ? '<div class="sub" style="padding:8px 0;text-align:center">지원할 �
     if (mapPick) h = +sel && huntOpen(sel) ? `<div class="row"><div class="g" style="color:${RIFTC[huntsToday()[sel].col]}">${huntsToday()[sel].col}색급 균열</div><button class="btn y" data-a="rwgo" data-x="${mapPick}|${sel}">고른다</button></div>` : '<div class="sub" style="padding:8px 0">여기에는 고를 균열이 없다.</div>';
     else if (n.sea) h = huntOpen(0) ? `<div class="row"><div class="g" style="color:${RIFTC[SEA.col]}">수면 ${SEA.col}색급 균열<small class="num" style="color:${S.cp < HUNT[SEA.col].cp ? '#ff6a5a' : '#8ba3c7'}">전투력 ${r1(S.cp)} / ${HUNT[SEA.col].cp}</small></div><button class="btn y" data-a="huntsee" data-x="0">살핀다</button></div>` : '<div class="sub" style="padding:8px 0">지금은 갈 수 없다.</div>';
     else if (n.t === 'r') { const c = trainCost();
-      h = riftOpen(sel) ? `<div class="row"><div class="g">백색급 균열</div><button class="btn y" data-a="gather" data-x="${sel}">들어간다<br><span class="num" style="font-size:10px">MP ${c} · ${Math.round(effNow(c) * 100)}%</span></button></div>`
+      h = riftOpen(sel) ? `<div class="row"><div class="g">백색급 균열</div><button class="btn y" data-a="gather" data-x="${sel}">들어간다<br><span class="num" style="font-size:10px">MP ${c} · 효율 ${Math.round(effNow(c) * 100)}%</span></button></div>`
         : riftsToday().includes(+sel) ? '<div class="sub" style="padding:8px 0">균열이 닫혔다.</div>' : '';
       if (huntOpen(sel)) { const hc = huntsToday()[sel].col; h += `<div class="row"><div class="g" style="color:${RIFTC[hc]}">${hc}색급 균열<small class="num" style="color:${S.cp < HUNT[hc].cp ? '#ff6a5a' : '#8ba3c7'}">전투력 ${r1(S.cp)} / ${HUNT[hc].cp}</small></div><button class="btn y" data-a="huntsee" data-x="${sel}">살핀다</button></div>`; }
       if (encOpen(sel)) h += '<div class="row"><div class="g">누군가 있다</div><button class="btn y" data-a="encounter" data-x="' + sel + '">가 본다</button></div>';
