@@ -79,13 +79,14 @@ function ensureWeek() {
 const potFit = q => Object.keys(S.pot).filter(k => { const p = pp(k); return q.c ? p.c === q.c && p.ct >= (q.ct || 1) : p.m === q.d && p.t >= q.t; }).sort((a, b) => val(pp(a)) - val(pp(b)));
 const qLabel = q => q.c ? cname(q.c) + (OPP.includes(q.c) ? '' : ' ' + TIER[q.ct || 1] + ' 이상') : `${DIRS[q.d].e} 포션 ${TIER[q.t]} 이상`;
 // 허밍버드: 레이븐 바에서 직접 듣고 직접 건넨다. 건네면 귀띔을 하나 듣는다. 허밍버드가 이름을 말하니 이름 칸이 열린 사람 것만 나온다
-// 60 관문에 걸린 메인이 있으면 그 얘기가 먼저다. 아니면 사람을 무작위로 고른다(호감이 안 찬 사람 가운데 가장 높은 사람과 가장 낮은 사람은 두 배. 임시)
+// 60 관문에 걸린 메인이나 30 스토리 조건을 못 채운 사람이 있으면 그 얘기가 먼저다. 아니면 사람을 무작위로 고른다(호감이 안 찬 사람 가운데 가장 높은 사람과 가장 낮은 사람은 두 배. 임시)
 // 사람마다 셋: b 가장 좋아하는 것(아직 안 줬을 때 30%) / l 좋아하는 쪽 / h 싫어하는 쪽(좋아하는 것을 다 줘 봤거나 호감이 꽉 찼을 때). 들은 줄은 다시 안 한다(S.ht)
 function humTip() {
-  const H = KTALK.humming, ht = S.ht = S.ht || {}, heard = (id, k) => !!(ht[id] && ht[id][k]), mark = (id, k) => { (ht[id] = ht[id] || {})[k] = 1; return k === 'g' ? H.gate[id] : H.tips[id]['blh'.indexOf(k)]; };
+  const H = KTALK.humming, ht = S.ht = S.ht || {}, heard = (id, k) => !!(ht[id] && ht[id][k]), mark = (id, k) => { (ht[id] = ht[id] || {})[k] = 1; return k === 'g' ? H.gate[id] : k === 's' ? H.s30[id] : H.tips[id]['blh'.indexOf(k)]; };
   const ids = Object.keys(PEOPLE).filter(id => openOf(id).name && H.tips[id]), cap = id => PEOPLE[id].t === 'm' ? AFF.main : AFF.sub;
-  const stuck = ids.filter(id => GATE60[id] && affOf(id) >= AFF.gate60 && !GATE60[id]() && !heard(id, 'g'));
-  if (stuck.length) return mark(pickOf(stuck), 'g');
+  const stuck = ids.filter(id => GATE60[id] && affOf(id) >= AFF.gate60 && !GATE60[id]() && !heard(id, 'g')).map(id => [id, 'g'])
+    .concat(Object.keys(H.s30).filter(id => (openOf(id).name || H.s30n.includes(id)) && affOf(id) >= 30 && !stLv(id, 30) && !(SCOND[id + '30'] && SCOND[id + '30']()) && !heard(id, 's')).map(id => [id, 's']));   // 호감이 30을 넘었는데 30 스토리 조건을 못 채운 사람
+  if (stuck.length) { const [id, k] = pickOf(stuck); return mark(id, k); }
   const kind = id => { const T = tasteOf(id), tr = S.tried[id] || {};
     if (affOf(id) >= cap(id) || T.like.every(k => tr[k])) return heard(id, 'h') ? null : 'h';
     const first = !S.best[id] && Math.random() < .3 ? 'b' : 'l', other = first === 'b' ? 'l' : S.best[id] ? null : 'b';
@@ -264,17 +265,20 @@ function zapCheck(id) {
   if (id !== 'daniel' || S.met.daniel === undefined || tfOf(id).zap) return false;
   tfOf(id).zap = 1; S.zmp = S.mp; S.mp = 0; hud(); save(); sfx('zap', 0, .8); fxOn('#app', 'fx-big'); return true;
 }
+let overTalk = false;   // 방금 건 말이 카운터 너머로 건 것인지
 function meetKeep(id) {
   const off = (S.day - 1) % 7 === REST[id], T = KTALK[id];
-  if (id === 'humming' && !off) return humTalk();
+  const side = id === 'humming' && !off && !overTalk;   // 허밍버드: 카운터 너머로 걸면 의뢰, 카운터를 돌아 들어가 걸면 여느 대화
+  if (id === 'humming' && !off && !side) return humTalk();
   if (S.met[id] !== S.day) { S.met[id] = S.day; save(); }   // 말을 걸면 이름을 듣는다(상태창에 이름이 뜬다)
-  const ab = aboutLeft(id, T);
-  talk(id, KEEP[id].n, [ab.length && Math.random() < .4 ? aboutSay(id, T, pickOf(ab)) : off ? pickOf(T.off) : Math.random() < .25 ? pickOf(T.rest) : pickOf(T.hi)]);
+  const ab = aboutLeft(id, T), zen = id === 'humming' && ab.includes('zen') && !S.flag.zen;   // 젠 얘기는 아직 안 했으면 반드시 한다
+  const line = zen ? aboutSay(id, T, 'zen') : ab.length && Math.random() < .4 ? aboutSay(id, T, pickOf(ab)) : off ? pickOf(T.off) : Math.random() < .25 ? pickOf(T.rest) : pickOf(side ? T.back : T.hi);
+  save(); talk(id, KEEP[id].n, [line]);
 }
 // 조연: 한 번에 한 줄. 가진 대사를 차례로 돌려 말하고, 옆에 아는 메인·서브가 와 있으면 가끔 그 사람 얘기를 한다
 // 옆에 있는 사람 얘기는 하루에 한 사람당 한 번만 한다
 const aboutLeft = (id, T) => Object.keys(T.about || {}).filter(k => hereWith(id).includes(k) && !(S.cab && S.cab.d === S.day && S.cab.k[id + ':' + k]));
-const aboutSay = (id, T, k) => { if (!S.cab || S.cab.d !== S.day) S.cab = { d: S.day, k: {} }; S.cab.k[id + ':' + k] = 1; return T.about[k]; };
+const aboutSay = (id, T, k) => { if (!S.cab || S.cab.d !== S.day) S.cab = { d: S.day, k: {} }; S.cab.k[id + ':' + k] = 1; if (id === 'humming' && k === 'zen') S.flag.zen = 1; return T.about[k]; };   // 허밍버드의 젠 얘기를 들으면 젠 30이 열린다
 function meetCast(id) {
   const T = CTALK[id], ab = aboutLeft(id, T); if (!S.cn) S.cn = {};
   const n = S.cn[id] || 0; let line;
@@ -446,7 +450,7 @@ const SCOND = {
   jaun30: () => S.scene === 'shops' && (S.day - 1) % 7 !== REST.gwak, jaun60: () => cnt('shop') >= 5,
   juhwan30: () => !!(S.zg && S.zg.spoon), juhwan60: () => S.sk >= 10, akasha30: () => !!tfOf('akasha').cure, noah30: () => S.scene === 'gym', noah60: () => !!tfOf('noah').cure,
   sion30: () => !!potFind(p => p.c === '12'), sion60: () => S.mp < 1, juho30: () => !!(S.read && S.read.daniel), juho60: () => cnt('hwin') >= 1, theo30: () => ((S.cn && S.cn.pino) || 0) >= 2, theo60: () => !!stLv('geiz', 30),
-  zen30: () => cnt('hum') >= 1, zen60: () => !!potFind(p => !p.c && p.m === 2 && p.t >= 2), bore30: () => S.met.garam !== undefined, bore60: () => !!tfOf('bore')['see:wash'] && !!potFind(p => stHit(TALK.bore.st.wash.ans, p)),
+  zen30: () => !!S.flag.zen, zen60: () => !!potFind(p => !p.c && p.m === 2 && p.t >= 2), bore30: () => S.met.garam !== undefined, bore60: () => !!tfOf('bore')['see:wash'] && !!potFind(p => stHit(TALK.bore.st.wash.ans, p)),
   ain30: () => S.scene === 'tavern', ain60: () => cnt('hwin') >= 3, enjeo30: () => !!S.jsc, enjeo60: () => cnt('junkd') >= 13
 };
 // 지금 볼 수 있는 스토리의 단계(없으면 0). 앞 단계를 본 다음 날부터 다음 단계가 열린다. 집 앞에서는 안 한다
@@ -1726,7 +1730,7 @@ function place(d, key) {
     who(x, y) { if (!built) build(); const p = npc().find(p => p.x === x && (p.y === y || (p.y === y - 1 && ov.has(x + ',' + y)))); return p && p.id; },
     act(x, y) {
       if (!built) build();
-      const p = npc().find(p => p.x === x && (p.y === y || (p.y === y - 1 && ov.has(x + ',' + y)))); if (p) return [shown(p.as || p.id), () => meet(p.id)];   // 카운터 너머의 사람에게도 말을 건다
+      const p = npc().find(p => p.x === x && (p.y === y || (p.y === y - 1 && ov.has(x + ',' + y)))); if (p) return [shown(p.as || p.id), () => { overTalk = p.y !== y; meet(p.id); }];   // 카운터 너머의 사람에게도 말을 건다
       const l = lk[x + ',' + y]; if (l) return [l[5], () => go(l[1], l[2], l[3], l[4])];
       if (!built) build(); if (ac[x + ',' + y]) return actOf(ac[x + ',' + y]);
     }

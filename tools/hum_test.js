@@ -21,6 +21,10 @@ const test = `
   out['가중(맨 앞이 가장 낮음, 맨 뒤가 가장 높음)'] = ids.map(id => Math.round(cnt2[id] / 14) / 10 + '%').join(' ');
   base(); ids.forEach(id => openUp(id, 'name')); let n = 0; while (humTip() !== null && n < 200) n++; out['다 떨어질 때까지 들은 수'] = n;
   { ensureWeek(); const h = S.wk.hum, k = h.c ? '0.4.' + h.c + '.4' : h.d + '.4'; S.pot[k] = 1; const g0 = S.gold; humGive(); out['귀띔이 없으면 골드를 한 번 더(' + h.g + ')'] = S.gold - g0 === h.g * 2 && talkS.q.concat(talkS.line).join('').includes('들어온 정보가 없네') || [S.gold - g0, h.g, talkS.line]; }
+  base(); S.flag = {}; S.aff = { bore: 30, juhwan: 30, daniel: 30, noah: 30 }; openUp('daniel', 'name'); { const got = [humTip(), humTip(), humTip(), humTip()], L = Object.values(KTALK.humming.s30); out['30 조건 귀띔: 연보레·방주환은 이름 없이도, 노아는 없음'] = got.filter(t => L.includes(t)).length === 3 && !L.includes(got[3]) && got.includes(KTALK.humming.s30.bore); }
+  base(); S.flag = {}; S.day = 6; S.scene = 'tavern'; const z0 = SCOND.zen30(); overTalk = true; meetKeep('humming'); const o1 = win === 'talk' && KTALK.humming.ask.concat(KTALK.humming.next).some(t => (talkS.line || '').includes(t.slice(0, 5))) || win; talkS = null; win = null;
+  overTalk = false; meetKeep('humming'); const zl = talkS && talkS.line; out['토요일 카운터 안쪽: 젠 얘기를 반드시 하고 젠 30이 열린다'] = !z0 && zl === KTALK.humming.about.zen && SCOND.zen30() || [z0, zl, hereWith('humming')]; talkS = null; win = null;
+  S.day = 4; S.cab = null; overTalk = false; meetKeep('humming'); out['목요일 카운터 안쪽: 여느 대사'] = KTALK.humming.back.concat(KTALK.humming.rest).includes(talkS.line) || talkS.line; talkS = null; win = null;
   S.day = 3; out['수요일 스탠딩'] = standOn('humming') + ' / 다른 날 ' + (S.day = 4, standOn('humming')) + ' / 박다니엘 ' + standOn('daniel');
   console.log(JSON.stringify(out, null, 1)); })();`;
 new Function(src + test)();
