@@ -15,7 +15,7 @@ L=lambda t: {x.strip() for x in t.split(',') if x.strip()}
 POISON0=pick(lambda n: has(n,'얼룩버섯')); SPICY=pick(lambda n: has(n,'불씨열매')); LEMON=pick(lambda n: has(n,'레몬')); TOMATO=pick(lambda n: has(n,'토마토'))
 SOUR=LEMON|pick(lambda n: d(n,'새콤'))|L('순무 절임')
 # 허자운: 레몬은 입에도 못 댄다. 그 밖에는 확실히 신 것만(새콤달콤한 딸기 디저트 같은 애매한 것은 뺀다)
-HSOUR=LEMON|pick(lambda n: d(n,'새콤') and not d(n,'새콤달콤|매콤새콤') and not has(n,'딸기'))|L('순무 절임')-L('구운 토마토, 마르게리타, 미네스트로네, 토마토 리소토, 브루스케타, 깍두기')
+HSOUR=(LEMON|pick(lambda n: d(n,'새콤') and not d(n,'새콤달콤|매콤새콤') and not has(n,'딸기'))|L('순무 절임'))-L('구운 토마토, 마르게리타, 미네스트로네, 토마토 리소토, 브루스케타, 깍두기')
 # 시온: 딱 봐도 혈당이 오를 것. 과일이 든 것은 애매해서 뺀다
 SUGARY=pick(lambda n: has(n,'설탕','초콜릿') and not has(n,'딸기','레몬','토마토','불씨열매','고기','쌀','바위박'))
 # 헌터 아카샤: 설명에 맵다고 적힌 것만
