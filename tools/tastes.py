@@ -19,7 +19,7 @@ HSOUR=(LEMON|pick(lambda n: d(n,'새콤') and not d(n,'새콤달콤|매콤새콤
 # 시온: 딱 봐도 혈당이 오를 것. 과일이 든 것은 애매해서 뺀다
 SUGARY=pick(lambda n: has(n,'설탕','초콜릿') and not has(n,'딸기','레몬','토마토','불씨열매','고기','쌀','바위박'))
 # 헌터 아카샤: 설명에 맵다고 적힌 것만
-HOT=pick(lambda n: has(n,'불씨열매') and d(n,'매운|맵게|맵고|얼큰|매콤한'))-POISON0
+HOT=pick(lambda n: has(n,'불씨열매') and d(n,'매운|맵게|맵고|얼큰|매콤(?!새콤)'))-POISON0
 MEALSWEET=L('고기감자조림, 토마토 달걀볶음, 하야시라이스, 떡볶이, 닭강정')          # 밥인데 단맛
 SWEET=pick(lambda n: has(n,'설탕','초콜릿') or d(n,'디저트|달콤|달게|단 '))-L('떡볶이, 닭강정')                    # 딱 봐도 단것
 FRUITY=pick(lambda n: has(n,'레몬','딸기') and (has(n,'설탕','우유','초콜릿','이삭밀','빵') or SL[n]==1))-L('리코타 치즈')|L('설탕 토마토, 리코타 치즈')   # 상큼한 디저트
