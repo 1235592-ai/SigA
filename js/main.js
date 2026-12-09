@@ -31,6 +31,8 @@ function fixPlots() {
   // 예전 이름을 새 이름으로. 없어진 재료는 버린다
   const ren = o => { if (!o) return; Object.keys(o).forEach(k => { const n = OLDID[k] || k; if (n !== k) { o[n] = (o[n] || 0) + o[k]; delete o[k]; } else if (!ITEMS[k]) delete o[k]; }); };
   ren(S.inv); ren(S.seed);
+  Object.keys(PLOLD).forEach(o => { const n = PLOLD[o]; if (S.dish && S.dish[o]) { S.dish[n] = (S.dish[n] || 0) + S.dish[o]; delete S.dish[o]; } if (S.plain) Object.keys(S.plain).forEach(k => { if (S.plain[k] === o) S.plain[k] = n; });
+    (S.list || []).forEach(l => { if (l.k === 'd:' + o) l.k = 'd:' + n; }); Object.values(S.tried || {}).forEach(t => { if (t[o]) { t[n] = t[o]; delete t[o]; } }); });
   if (S.seen) Object.keys(S.seen).forEach(k => { if (OLDID[k]) { S.seen[OLDID[k]] = S.seen[k]; delete S.seen[k]; } });
   S.plots.forEach(p => { if (p.id && OLDID[p.id]) p.id = OLDID[p.id]; if (p.id && !ITEMS[p.id]) { p.id = null; p.st = 0; } });
 }
@@ -201,7 +203,7 @@ const tasteOf = id => TASTE[id].same ? TASTE[TASTE[id].same] : TASTE[id];
 // 그 사람에게 이 요리가 어떤지: * 가장 좋아함, h 좋아함, - 그저 그럼, x 싫어함
 function grade(id, k) {
   const t = tasteOf(id);
-  if (k === 'burnt') return 'x'; if (k === 'mix' || PLAIN[k]) return '-';
+  if (k === 'burnt') return 'x'; if (k === 'mix') return '-'; if (PLAIN[k]) return (PLAIN[k].like || []).includes(id) ? 'h' : '-';
   return t.best === k ? '*' : t.like.includes(k) ? 'h' : t.hate.includes(k) || (t.hate1 && !k.includes('+')) ? 'x' : '-';
 }
 const MARK = { '*': ['★', '#ffd978', '가장 좋아하는 것'], h: ['♥', '#ff6fa0', '좋아하는 것'], '-': ['–', '#8ba3c7', '그저 그런 것'], x: ['✕', '#ff8f80', '싫어하는 것'] };
