@@ -327,7 +327,7 @@ function meet(id) {
   { const lv = storyReady(id); if (lv) { if (first) { S.met[id] = S.day; talkSnd(addAff(id, AFF.talk)); } return storyPlay(id, lv); } }
   { const r = ever && rankSay(id); if (r) return talk(id, n, [r], 1); }   // 랭킹에서 진위에게 밀린 뒤 처음 걸면 한마디
   if (id === 'daniel' && tf.zap && !tf.zapfix) { tf.zapfix = 1; S.mp = Math.max(S.mp, S.zmp || 0); delete S.zmp; hud(); save(); return talk(id, n, T.zap, 1); }
-  if (id === 'daniel' && rw2(id) && (S.day - 1) % 7 === 6 && S.scene === 'park' && S.swd !== S.day) { talk(id, n, ['왔냐. 하나 골라서 먹어라.']); talkS.sw = 1; return talkDraw(); }   // 박다니엘 120: 일요일 공원에서는 샌드위치부터 고른다. 다시 걸면 여느 대화다
+  if (id === 'daniel' && rw2(id) && (S.day - 1) % 7 === 6 && S.scene === 'park' && S.swd !== S.day) { talk(id, n, ['왔냐. 하나 골라서 먹어라.']); talkS.sw = 1; talkS.chw = 1; return talkDraw(); }   // 박다니엘 120: 일요일 공원에서는 샌드위치부터 고른다. 다시 걸면 여느 대화다
   // 상태 대사는 덤이다: 상태창에서 상태를 본 뒤 말을 걸면 나오고, 맞는 포션을 받을 때까지 다시 걸 때마다 나온다. 늘 있는 상태(perm)는 한 번만 말한다
   const cur = stateNow(id), stl = cur && stSeen(id) && !(S.stcure && S.stcure.d === S.day && S.stcure.id[id]), pm = Object.keys(T.st || {}).find(k => stPerm(id, k) && tf['see:' + k] && !tf['said:' + k]);
   const stLine = () => { if (pm) { tf['said:' + pm] = 1; return pickOf(T.st[pm].say); } return pickOf(T.st[cur].say); };
@@ -442,11 +442,12 @@ let talkS = null;
 function talk(who, name, lines, menu, ask) { if (PEOPLE[who] && !(who === 'sosia' && dzOn())) name = null; talkS = { who, name, q: lines.slice(), menu: PEOPLE[who] ? menu : 0, ask: ask || null }; win = 'talk'; $('#mm').classList.remove('on'); $('#mm').style.display = 'none'; held = null; if (!(history.state && history.state.w)) history.pushState({ w: 1 }, ''); talkNext(); }
 function talkNext() {
   if (talkS && talkS.lock) return;
+  if (talkS && talkS.chw) { talkS.chw = 0; return talkDraw(); }   // 선택지는 대사를 먼저 읽고 한 번 더 눌러야 뜬다(사용자, 2026-12-10)
   if (talkS && (talkS.ch || talkS.sw)) return;
   if (talkS && talkS.ask && talkS.line !== undefined && !talkS.q.length) return;   // 선택지가 떠 있으면 골라야 넘어간다
   if (talkS && talkS.story) return talkS.q.length ? storyNext() : storyOut();
   if (!talkS || !talkS.q.length) { talkS = null; return close(); }
-  talkS.line = talkS.q.shift(); talkS.stat = 0; talkDraw();
+  talkS.line = talkS.q.shift(); talkS.stat = 0; if (talkS.ask && !talkS.q.length) talkS.chw = 1; talkDraw();
 }
 function talkDraw() {
   const e = $('#win'), id = talkS.who, line = talkS.line, last = !talkS.q.length; e.className = 'talk';
@@ -456,7 +457,8 @@ function talkDraw() {
   const img = nar || dzt ? '' : talkS.img || (st && !own ? SPK[sp] || '' : disg(id) && !talkS.und ? 'sion' : standOn(id) ? id : ''), nm = nar ? '' : dzt ? talkS.name : st && !own ? sp : talkS.nm || (sp === '???' || (disg(id) && !st) ? '???' : talkS.name || shown(id));
   // 선택지는 스탠딩 가슴팍(상태창이 뜨는 자리)에 뜬다. 선물·특수 단추·떠나기는 대화 상자 아래 그대로
   let pick = '';
-  if (talkS.ch) pick = talkS.ch.o.map((o, i) => `<button class="btn" data-a="spick" data-x="${i}">${o[0]}</button>`).join('');
+  if (talkS.chw) acts = '';
+  else if (talkS.ch) pick = talkS.ch.o.map((o, i) => `<button class="btn" data-a="spick" data-x="${i}">${o[0]}</button>`).join('');
   else if (st && !last) acts = '';
   else if (talkS.sw) pick = Object.keys(SW).map(k => `<button class="btn" data-a="sw" data-x="${k}">${SW[k]}</button>`).join('');
   else if ((disg(id) || dzt) && !st) acts = `<div class="tacts"><button class="btn" data-a="talkend">떠나기</button></div>`;
@@ -541,12 +543,13 @@ function storyNext() {
   talkS.sp = it[0]; talkS.line = it[1]; talkS.stat = 0; const nx = talkS.q[0];
   if (nx && nx.o && !nx.by) talkS.ch = talkS.q.shift();
   else if (nx && nx.fx === 'cut') { talkS.q.shift(); const zs = huntsLeft(); if (zs.length) talkS.ch = { cut: zs, o: zs.map(z => [zname(z) + ' ' + huntsToday()[z].col + '색급', null]) }; }
+  if (talkS.ch) talkS.chw = 1;
   if (!talkS.q.length && !talkS.ch) storyDone();
   talkDraw();
 }
 // 선택지: 호감은 안 움직인다. 고른 것에 따라 바로 다음 창 하나만 다르다
 function storyPick(i) {
-  const c = talkS && !talkS.lock && talkS.ch; if (!c) return; talkS.ch = null;
+  const c = talkS && !talkS.lock && !talkS.chw && talkS.ch; if (!c) return; talkS.ch = null;
   if (c.cut) { const z = c.cut[+i]; if (!S.hunted || S.hunted.d !== S.day) S.hunted = { d: S.day, z: {} }; S.hunted.z[z] = 1; }
   else { if (c.key) (S.sv = S.sv || {})[c.key] = +i; talkS.q.unshift(c.o[+i][1]); if (c.o[+i][2]) talkS.q.unshift({ fx: c.o[+i][2] }); }
   save(); storyNext();
