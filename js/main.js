@@ -695,9 +695,9 @@ function harvest(i) {
   SND.pick(); say('거뒀다: ' + out.join(', ')); save();
 }
 function water(i) { (S.up.multi ? live() : [S.plots[i]]).forEach(p => { if (p.id) p.wet = true; }); SND.water(); say('물을 줬다.'); save(); }
-function sow(i, id) {
-  let n = 0;
-  (S.up.multi ? live() : [S.plots[i]]).forEach(p => { if (!p.id && S.seed[id]) { p.id = id; p.st = 0; p.wet = false; p.d = S.day; p.j = swOn('jam') ? 1 : 0; give(S.seed, id, -1); n++; } });   // d: 심은 날. 그날 안에는 씨앗을 도로 거둘 수 있다
+function sow(i, id, m) {   // m: 심을 칸 수(1, 5, 'all'). 한 번에 심기를 샀을 때만 여러 칸. 누른 칸부터 번호 순으로 빈 칸을 채운다
+  let n = 0; const P = live(), lim = !S.up.multi ? 1 : m === 'all' ? P.length : Math.max(1, +m || 1);
+  P.map((p, k) => P[(i + k) % P.length]).forEach(p => { if (n < lim && !p.id && S.seed[id]) { p.id = id; p.st = 0; p.wet = false; p.d = S.day; p.j = swOn('jam') ? 1 : 0; give(S.seed, id, -1); n++; } });   // d: 심은 날. 그날 안에는 씨앗을 도로 거둘 수 있다
   close(); SND.plant(); say(`${ITEMS[id].n}을(를) ${n}칸에 심었다.`);
 }
 // 오늘 뿌린 씨앗은 도로 거둔다. 그 전에 심은 것은 갈아엎어야 하고 씨앗은 못 건진다(두 번 눌러야 한다)
@@ -1124,8 +1124,16 @@ ${o.m ? `<div class="ings">${sel.split('+').map(id => fic(id, 20) + `<span style
   },
   seed(i) {
     const ids = Object.keys(S.seed).filter(id => S.seed[id]).sort(matSort);
-    open('seed', `${ttl('심기')}${ids.length ? ids.map(id => `<button class="row" data-a="sow" data-x="${i},${id}" style="text-align:left;color:inherit">${sic(id, 30)}<span class="g">${ITEMS[id].n} 씨앗<small>${S.seed[id]}알</small></span>${tag(ITEMS[id].d, ITEMS[id].v[ITEMS[id].d])}</button>`).join('') : '<div class="box">씨앗이 없다.</div>'}
-${S.up.multi ? '<div class="sub">빈 칸에 한꺼번에 심는다</div>' : ''}`);
+    const row = id => S.up.multi ? `<div class="row">${sic(id, 30)}<span class="g">${ITEMS[id].n} 씨앗<small>${S.seed[id]}알</small></span>${tag(ITEMS[id].d, ITEMS[id].v[ITEMS[id].d])}<button class="btn sm" data-a="sow" data-x="${i},${id},1">심기</button><button class="btn sm" data-a="sow" data-x="${i},${id},5">5칸</button><button class="btn sm y" data-a="sow" data-x="${i},${id},all">전부</button></div>`
+      : `<button class="row" data-a="sow" data-x="${i},${id},1" style="text-align:left;color:inherit">${sic(id, 30)}<span class="g">${ITEMS[id].n} 씨앗<small>${S.seed[id]}알</small></span>${tag(ITEMS[id].d, ITEMS[id].v[ITEMS[id].d])}</button>`;
+    open('seed', `${ttl('심기')}${ids.length ? ids.map(row).join('') : '<div class="box">씨앗이 없다.</div>'}`);
+  },
+  // 씨앗 상자(심기 자동을 사면 밭에 생긴다): 넣어 둔 씨앗만, 넣은 순서대로, 자고 일어날 때 빈 칸에 심긴다
+  sbox() {
+    const B = S.sbox || [], ids = Object.keys(S.seed).filter(id => S.seed[id]).sort(matSort);
+    const inb = B.length ? B.map(([id, n], k) => `<div class="row">${sic(id, 30)}<span class="g">${ITEMS[id].n} 씨앗<small>${n}알</small></span><button class="btn sm" data-a="sbout" data-x="${k}">꺼낸다</button></div>`).join('') : '<div class="sub" style="padding:8px 0">비어 있다.</div>';
+    const bag = ids.map(id => `<div class="row">${sic(id, 30)}<span class="g">${ITEMS[id].n} 씨앗<small>${S.seed[id]}알</small></span><button class="btn sm" data-a="sbin" data-x="${id},1">1</button><button class="btn sm" data-a="sbin" data-x="${id},5">5</button><button class="btn sm y" data-a="sbin" data-x="${id},all">전부</button></div>`).join('');
+    open('sbox', `${ttl('씨앗 상자')}${inb}${bag ? '<div class="sub" style="margin-top:6px">가방</div>' + bag : ''}`);
   },
   plot(i) {
     const pl = S.plots[i]; if (plowS !== i) plowS = -1;
@@ -1529,7 +1537,11 @@ function settle() {
     if (!ripe(p)) return;
     const id = p.id, n = yieldOf(p); give(S.inv, id, n); got.push(ITEMS[id].n + ' ' + n);
     p.id = null; p.st = 0; p.mul = 0;
-    p.j = 0; if (S.up.plant && S.seed[id]) { p.id = id; p.j = swOn('jam', S.day + 1) ? 1 : 0; give(S.seed, id, -1); }
+    p.j = 0;
+  });
+  if (S.up.plant && S.sbox) live().forEach(p => {   // 씨앗 상자: 넣은 순서대로 빈 칸을 앞에서부터 채운다. 자동 수확으로 방금 빈 칸에도 들어간다
+    const e = S.sbox[0]; if (p.id || !e) return;
+    p.id = e[0]; p.st = 0; p.wet = false; p.d = 0; p.j = swOn('jam', S.day + 1) ? 1 : 0; if (--e[1] <= 0) S.sbox.shift();
   });
   L.push(['밭', `${grew}칸 자람 · ${nripe}칸 다 자람`]);
   if (got.length) L.push(['거둔 것', got.join(', ')]);
@@ -1565,7 +1577,9 @@ const A = {
   out(i) { C.s.splice(+i, 1); W.pot(); }, brewn(d) { C.n = (C.n || 1) + +d; W.pot(); },
   scanpv: c => scan(c, W.pot), scanbag: c => scan(c, () => W.bag('p')),
   selm(id) { sel = id; W.bag('m'); }, selp(k) { sel = k; W.bag('p'); }, drink,
-  sow(x) { const [i, id] = x.split(','); sow(+i, id); }, unsow(i) { unsow(+i); }, plow(i) { plow(+i); },
+  sow(x) { const [i, id, m] = x.split(','); sow(+i, id, m); },
+  sbin(x) { const [id, m] = x.split(','), n = Math.min(S.seed[id] || 0, m === 'all' ? Infinity : +m); if (!S.up.plant || !n) return SND.no(); const B = S.sbox = S.sbox || [], last = B[B.length - 1]; give(S.seed, id, -n); if (last && last[0] === id) last[1] += n; else B.push([id, n]); SND.plant(); save(); W.sbox(); },
+  sbout(k) { const B = S.sbox || [], e = B[+k]; if (!e) return SND.no(); give(S.seed, e[0], e[1]); B.splice(+k, 1); SND.plant(); save(); W.sbox(); }, unsow(i) { unsow(+i); }, plow(i) { plow(+i); },
   spray(x) { const j = x.indexOf(','); spray(+x.slice(0, j), x.slice(j + 1)); },
   list(k) { if (S.list.length >= nshelf()) return SND.no(); lgive(k, -1); S.list.push({ k, g: lval(k) }); save(); W.market('s'); },
   listall(k) { let n = isD(k) ? S.dish[k.slice(2)] : S.pot[k]; while (n-- > 0 && S.list.length < nshelf()) { lgive(k, -1); S.list.push({ k, g: lval(k) }); } save(); W.market('s'); },   // 같은 것을 남은 진열 칸만큼
@@ -1669,7 +1683,7 @@ const yardSolid = set(['10,7', '1,5', '8,4']);
 // 초대장으로 부른 사람은 그날 집 앞 이 칸에 서 있다
 const GUEST = [7, 6], guest = () => S.invite && S.invite.d === S.day && PEOPLE[S.invite.id] ? S.invite.id : null, atGuest = (x, y) => guest() && x === GUEST[0] && y === GUEST[1];
 const roomSolid = set(['3,6', '4,6', '3,7', '4,7', '9,5', '10,5', '9,6', '10,6', '9,7', '10,7']);
-const farmSolid = set(['0,1', '1,1', '0,9', '1,9', '2,9', '0,10', '1,10', '2,10', '17,3', '17,6']);
+const farmSolid = set(['0,1', '1,1', '0,9', '1,9', '2,9', '0,10', '1,10', '2,10', '17,3', '18,3']);
 const SC = {
   yard: {
     bg() {
@@ -1720,17 +1734,17 @@ const SC = {
       });
     },
     objs() {
-      const L = [O('farm/tree', 0, 30), O('farm/well', 4, 174), O('farm/scarecrow', 266, 63), O('farm/watering-can', 273, 110)];
+      const L = [O('farm/tree', 0, 30), O('farm/well', 4, 174), O('farm/scarecrow', 266, 63), O('farm/watering-can', 284, 63)]; if (S.up.plant) L.push(O('farm/crate', 269, 111));   // 물뿌리개는 허수아비 팔 아래에 붙였다. 원래 있던 자리에는 심기 자동을 사면 씨앗 상자가 생긴다
       for (let x = 44; x < 308; x += 24) L.push(O('farm/fence-h', x, 15));
       live().forEach((p, i) => { if (p.id) { const im = cropImg(p); L.push([im, PLOTS[i][0] * 16 + 8 - (im.width >> 1), PLOTS[i][1] * 16 + 14]); } });
       return L;
     },
-    solid: (x, y) => y < 1 || farmSolid(x, y) || plotAt(x, y) >= 0,
+    solid: (x, y) => y < 1 || farmSolid(x, y) || plotAt(x, y) >= 0 || (S.up.plant && x === 17 && y === 6),
     auto() { },
     exit(x, y) { if (x > 19 && (y === 8 || y === 9)) return ['yard', 0, y, 2]; },
     act(x, y, k) {
       const i = plotAt(x, y);
-      if (i < 0) return x < 3 && y > 8 ? ['우물', () => say('물이 맑다.')] : null;
+      if (i < 0) return x < 3 && y > 8 ? ['우물', () => say('물이 맑다.')] : S.up.plant && x === 17 && y === 6 ? ['씨앗 상자', () => W.sbox()] : null;
       if (i >= nplot()) return ['빈 땅', () => say('아직 일구지 않은 땅이다.')];
       const p = S.plots[i];
       if (!p.id) return ['심기', () => W.seed(i)];
