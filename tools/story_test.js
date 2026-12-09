@@ -13,7 +13,7 @@ const test = `
       try { storyPlay(id, +lv);
         while (win === 'talk' && talkS && g++ < 80) { const l = talkS.line; n++; if (talkS.sp === '') nar++;
           if (!l || /undefined|\\[효과|\\(지문\\)|^\\(/.test(l)) errs.push([id, lv, pick, String(l)]);
-          if (talkS.ch) storyPick(String(Math.min(pick, talkS.ch.o.length - 1))); else talkNext(); }
+          if (talkS.ch && !talkS.chw) storyPick(String(Math.min(pick, talkS.ch.o.length - 1))); else talkNext(); }
         if (g >= 80) errs.push([id, lv, pick, '안 끝남']); if (!stLv(id, +lv)) errs.push([id, lv, pick, '본 것으로 안 적힘']);
       } catch (e) { errs.push([id, lv, pick, String(e)]); }
       win = null; talkS = null; cnt.push(n + '(' + nar + ')'); }
