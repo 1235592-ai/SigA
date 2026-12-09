@@ -1574,8 +1574,12 @@ const A = {
     give(bag, id, -n); jboxL = L; cnt('junk', 1); sfx('plop'); save(); W.jbox(); },
   // 의뢰 갱신: 엔저에게 수수료를 내면 일반 의뢰 둘이 새것으로 바뀐다. 이미 들어준 것이었어도 둘이 새로 온다
   rereq() { if (!talkS || talkS.who !== 'enjeo') return; if (!S.flag.rereq) { S.flag.rereq = 1; save(); talkS.q = [TALK.enjeo.rehow[0]]; return talkNext(); }   // 처음 누르면 돈을 안 받고 무엇인지 말해 준다
+    const E = TALK.enjeo, r = S.rrq && S.rrq.d === S.day ? S.rrq : (S.rrq = { d: S.day, n: 0 });   // 하루 다섯 번까지(의뢰가 끝없는 돈벌이가 되지 않게)
+    if (r.n >= JUNK.reqmax) { SND.no(); talkS.q = [E.remax[1]]; return talkNext(); }
     if (S.gold < JUNK.req) { SND.no(); return say('골드가 모자라다.'); }
-    S.gold -= JUNK.req; S.req = [genG(), genG()].concat(S.req.filter(q => (q.ty || 'g') !== 'g')); sfx('coin'); lastGold = S.gold; hud(); save(); talkS.q = [pickOf(TALK.enjeo.rereq)]; talkNext(); },
+    S.gold -= JUNK.req; r.n++; S.req = [genG(), genG()].concat(S.req.filter(q => (q.ty || 'g') !== 'g')); sfx('coin'); lastGold = S.gold; hud();
+    talkS.q = r.n < JUNK.reqmax ? [pickOf(E.rereq)] : S.flag.remax ? [E.remax[1]] : E.remax.slice(); if (r.n >= JUNK.reqmax) S.flag.remax = 1;   // 다섯째를 처음 채운 날에만 두 줄을 다 한다
+    save(); talkNext(); },
   invite(id) { if ((S.rank || 0) < INVITE.r || S.invd === S.day || S.gold < INVITE.g || !PEOPLE[id] || PEOPLE[id].fix) return SND.no(); S.gold -= INVITE.g; S.invd = S.day; S.invite = { d: S.day + 1, id }; sfx('buy'); lastGold = S.gold; hud(); save(); W.desk('s'); },
   aid() { if (S.flag.aid || S.gold > AID.under) return SND.no(); S.flag.aid = 1; S.gold += AID.g; sfx('coins'); lastGold = S.gold; hud(); save(); W.desk(); },
   reset() { if (A.reset.ok) { S = fresh(); newDay(); C.s = []; save(); close(); say('처음부터 시작한다.'); A.reset.ok = 0; } else { A.reset.ok = 1; say('한 번 더 누르면 전부 지운다.'); } }

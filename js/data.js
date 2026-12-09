@@ -220,7 +220,7 @@ Object.assign(ITEMS, JUNKMAT);
 // scale 저울을 하루에 쓰는 횟수, top 저울이 값 높은 재료 몇 개 가운데서 둘을 뽑는지, o 마주 보는 균열 재료를 올렸을 때 치는 값
 // box 상자에서 나오는 물건 값의 범위(넣은 값의 몇 배), rich·rare 이 값 이상을 넣으면 이 확률로 고유 재료, cheap 탄 요리·잡탕을 넣었을 때 나오는 식재료 값의 위쪽 한도
 // req 의뢰 갱신 수수료, note 조리법이 다 열린 뒤 쪽지에서 나오는 골드, shelf 마켓 진열 칸을 늘릴 때 내는 장신구(차례대로)
-const JUNK = { scale: 2, top: 6, o: 300, box: [.4, 1], rich: 60, rare: .08, cheap: 5, req: 10, note: 5, shelf: ['pin', 'pendant', 'brooch', 'ring'] };
+const JUNK = { scale: 2, top: 6, o: 300, box: [.4, 1], rich: 60, rare: .08, cheap: 5, req: 10, reqmax: 5, note: 5, shelf: ['pin', 'pendant', 'brooch', 'ring'] };
 // 물물교환 창구(유리 진열장). need: w 백색급 재료 / m 섞인 작물 / p 중급 이상 한 방향 포션, n 개
 const JCASE = [
   { k: 'erasedust', need: 'w', n: 2 }, { k: 'flipshard', need: 'm', n: 3 }, { k: 'hazegem', need: 'p', n: 1 }, { k: 'detox', need: 'p', n: 2 }
