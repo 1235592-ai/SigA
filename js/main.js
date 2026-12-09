@@ -1140,7 +1140,7 @@ ${pl.id && !ripe(pl) ? (pl.d === S.day && pl.st === 0 ? `<button class="btn" dat
       return open('jscale', T + `<div class="box" style="text-align:center">${K}<div style="display:flex;align-items:center;justify-content:center;gap:10px;padding:6px 0">${jicon(k, id, 40)}<b class="num" style="color:#8ba3c7">→</b>${c.length ? c.map(o => `<span style="position:relative;display:inline-flex">${iic(o[0], 40)}<b class="num" style="position:absolute;right:-4px;bottom:-4px;font-size:12px">${o[1]}</b></span>`).join('<span class="sub">/</span>') : '<span class="sub">…</span>'}</div>
 <div style="font-size:13px">${nm}</div><div class="sub">${c.length ? c.map(o => ITEMS[o[0]].n + ' ' + o[1]).join(' 또는 ') : '저울이 기울지 않는다.'}</div></div>
 <div style="display:flex;gap:6px"><button class="btn y" style="flex:1" data-a="jswap" ${c.length && used < JUNK.scale ? '' : 'disabled'}>바꾼다</button><button class="btn" style="flex:1" data-a="jput" data-x="">내린다</button></div>`); }
-    open('jscale', T + (used >= JUNK.scale ? '<div class="sub" style="padding:8px 0">저울이 더는 움직이지 않는다.</div>' : jrows((k, id) => `<button class="btn y" data-a="jput" data-x="${k}|${id}">올린다</button>`)));
+    open('jscale', T + (used >= JUNK.scale ? '<div class="sub" style="padding:8px 0">저울이 더는 움직이지 않는다.</div>' : jrows((k, id) => `<button class="btn y" data-a="jput" data-x="${k}|${id}">올린다</button>`, 1)));
   },
   // 만물상 유리 진열장: 내야 할 물건이 정해진 물물교환 창구
   jcase() {
@@ -1294,9 +1294,9 @@ const jbag = k => ({ inv: S.inv, pot: S.pot, dish: S.dish, food: S.food }[k]);
 const jname = (k, id) => k === 'inv' ? ITEMS[id].n : k === 'pot' ? pname(pp(id)) : k === 'dish' ? DISH[id].n : FOODS[id].n;
 const jicon = (k, id, px) => k === 'inv' ? iic(id, px) : k === 'pot' ? pic(pp(id), px) : k === 'dish' ? dic(id, px) : fic(id, px);
 // 가진 것을 종류별로 늘어놓는다(저울과 상자가 같이 쓴다). 값이 없는 것(황금순, 고유 재료)은 뺀다
-function jrows(btn) {
+function jrows(btn, nopot) {   // nopot: 포션 줄을 뺀다(저울. 포션을 재료로 바꾸는 것은 방주환의 60 보상과 겹쳐서)
   const sec = (t, k, ids) => { ids = ids.filter(id => jval(k, id) > 0); return ids.length ? `<div class="sub" style="margin-top:4px">${t}</div>` + ids.map(id => `<div class="row">${jicon(k, id, 30)}<span class="g">${jname(k, id)}<small>${jbag(k)[id]}개</small></span>${btn(k, id, jbag(k)[id])}</div>`).join('') : ''; };
-  return sec('재료', 'inv', Object.keys(S.inv)) + sec('포션', 'pot', Object.keys(S.pot)) + sec('요리', 'dish', Object.keys(S.dish)) + sec('식재료', 'food', Object.keys(S.food)) || '<div class="sub" style="padding:8px 0">올릴 것이 없다.</div>';
+  return sec('재료', 'inv', Object.keys(S.inv)) + (nopot ? '' : sec('포션', 'pot', Object.keys(S.pot))) + sec('요리', 'dish', Object.keys(S.dish)) + sec('식재료', 'food', Object.keys(S.food)) || '<div class="sub" style="padding:8px 0">올릴 것이 없다.</div>';
 }
 const jscUsed = () => S.jsc && S.jsc.d === S.day ? S.jsc.n : 0;
 const jpool = () => Object.keys(ITEMS).filter(id => matVal(id) && ITEMS[id].rf !== 'o' && !ITEMS[id].fx && !ITEMS[id].nocut);   // 받을 수 있는 재료. 묵린만 재료와 고유 재료는 안 나온다
@@ -1560,7 +1560,7 @@ const A = {
     if (!S.gear[k]) sel = null; sfx('potion-ok'); hud(); save(); W.bag('a'); say(o.fx === 'detox' ? '몸에 밴 약기운이 빠졌다.' : `${GOVST[o.st]} +${o.v}`); },
   selg(k) { sel = k; W.bag('a'); },
   zbuy(k) { const o = ZGEAR.find(x => x.k === k); if (!o || (S.zg && S.zg[k]) || !ZCOND[k]() || S.gold < o.g) return SND.no(); S.gold -= o.g; (S.zg = S.zg || {})[k] = 1; give(S.gear = S.gear || {}, k, 1); sfx('buy'); lastGold = S.gold; hud(); save(); close(); say(`${o.n}. 가방에 넣었다.`); },
-  jput(x) { jsel = x ? x.split('|') : null; W.jscale(); },
+  jput(x) { jsel = x && x.slice(0, 4) !== 'pot|' ? x.split('|') : null; W.jscale(); },
   jswap() { if (!jsel || jscUsed() >= JUNK.scale) return SND.no(); const [k, id] = jsel, c = jcand(k, id); if (!c.length || !jbag(k)[id]) return SND.no();
     const o = pickOf(c); give(jbag(k), id, -1); give(S.inv, o[0], o[1]); S.jsc = { d: S.day, n: jscUsed() + 1 }; cnt('junk', 1); jsel = null; sfx('coin'); save(); W.jscale(); say(`${ITEMS[o[0]].n} ${o[1]}`); },
   jcbuy(x) {
