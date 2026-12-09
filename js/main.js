@@ -373,13 +373,15 @@ function pixIcon(path, color) {
 const ic = (path, color, px) => `<img class="icn" src="${pixIcon(path, color)}" alt="" style="width:${px}px;height:${px}px">`;
 const dvec = (i, px) => `<svg viewBox="0 0 24 24" width="${px}" height="${px}" fill="none" stroke="${DIRS[i].c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none">${DVEC[DIRS[i].k]}</svg>`;
 const icol = id => ITEMS[id].col || DIRS[ITEMS[id].d].c;
-const sic = (id, px) => stars(ic('misc/plant-seed', icol(id), px), matStar(id), px);
+const sic = (id, px) => stars(ic('misc/plant-seed', ITEMS[id].k === 'g' ? icol(id) : DIRS[ITEMS[id].d].c, px), matStar(id), px);   // 씨앗은 늘 방향 색(이삭밀은 열매만 누렇다)
 // 성급(별): 아이콘 왼쪽 아래에 뜬다. 도트가 아니라 매끈한 별이다(7픽셀, 사이를 따로 안 띄운다. 별 모양이라 붙여도 틈이 보인다). 초반에 방향을 잡아 주는 표시라 대강 나눈다(사용자, 2026-12-08). 너무 작은 아이콘(28 미만)에는 안 붙인다
 // 재료와 씨앗 1~4: 1 일반 작물·백색급·가게 한 방향짜리 / 2 섞인 작물·가게 두 방향짜리 / 3 진한 작물·균열 부산물 / 4 묵린만 재료·삼각 재료. 황금순은 5. 고유 재료는 별이 없다
 const matStar = id => { const it = ITEMS[id]; return it.fx ? 0 : it.k === 'g' ? 5 : it.rf === 'o' || it.rf === 't' ? 4 : it.rift || it.k === 'd' ? 3 : it.rf === 'w' ? 1 : it.crop ? (it.k === 'm' ? 2 : 1) : it.g >= 30 ? 2 : 1; };
 // 포션 1~5: 하급·중급·상급·최상급 = 1~4, 극 = 5. 만능은 제 등급보다 하나 더, 엘릭서는 무지개 별 다섯. 조합 포션은 낮은 쪽 등급을 따른다
 const potStar = p => p.c === 'all' ? (p.ct === 4 ? 5 : p.ct + 1) : p.c ? (OPP.includes(p.c) ? 5 : p.ct) : p.t;
 const stars = (html, n, px, rb) => !n || px < 28 ? html : `<span style="position:relative;display:inline-flex;flex:none">${html}<span style="position:absolute;left:-1px;bottom:-3px;display:flex;pointer-events:none${rb ? ';animation:starhue 2.4s linear infinite' : ''}">${`<svg viewBox="0 0 24 24" style="width:7px;height:7px;flex:none"><path fill="#ffb700" d="M12 1.2l3.2 6.9 7.5.9-5.5 5.2 1.4 7.4L12 18l-6.6 3.6 1.4-7.4L1.3 9l7.5-.9z"/></svg>`.repeat(n)}</span></span>`;
+// 가방 정렬: 솥의 방향 순서(불부터 시계 방향)가 먼저, 같은 방향 안에서는 별이 적은 것부터. 방향이 없는 것(황금순, 만물상 것)은 맨 뒤
+const matDir = id => ITEMS[id].fx || ITEMS[id].k === 'g' ? 9 : ITEMS[id].d, matSort = (a, b) => matDir(a) - matDir(b) || matStar(a) - matStar(b);
 const iic = (id, px) => stars(ic(ITEMS[id].ic, icol(id), px), matStar(id), px);
 const bottle = p => { if (p.c === 'all') return 'b23'; if (p.c && OPP.includes(p.c)) return 'b22'; const t = (p.c ? p.ct : p.t) || 1; return t >= 4 ? 'b21' : 'b' + (!p.c ? 1 : p.c.length === 3 ? 4 : 3) + t; };
 const pic = (p, px) => stars(ic('potion/' + bottle(p), p.c === 'all' ? (p.ct === 4 ? 'rainbow' : '#f4f6fb') : DIRS[p.m].c, px), potStar(p), px, p.c === 'all' && p.ct === 4);
@@ -1080,13 +1082,13 @@ ${play ? '' : betRow() + `<div style="flex:1"></div><button class="box gold big 
   },
   bag(t) {
     t = t || 'm';
-    const ids = Object.keys(ITEMS).filter(id => S.inv[id]), ps = Object.keys(S.pot);
+    const ids = Object.keys(ITEMS).filter(id => S.inv[id]).sort(matSort), ps = Object.keys(S.pot);
     let g, d = '';
     if (t === 'm') {
       g = ids.map(id => `<button class="cell" data-a="selm" data-x="${id}" aria-label="${ITEMS[id].n}">${id === sel ? K : ''}${iic(id, 40)}<b class="num">${S.inv[id]}</b></button>`).join('');
       if (sel && ITEMS[sel]) d = `<div class="box"><b>${ITEMS[sel].n}</b>${ITEMS[sel].ds ? ` <small style="color:#8ba3c7">${ITEMS[sel].ds}</small>` : ''} <div style="margin-top:6px">${itags(sel)}</div></div>`;
     } else if (t === 's') {
-      g = Object.keys(S.seed).map(id => `<div class="cell" aria-label="${ITEMS[id].n} 씨앗">${sic(id, 40)}<b class="num">${S.seed[id]}</b></div>`).join('');
+      g = Object.keys(S.seed).filter(id => S.seed[id]).sort(matSort).map(id => `<div class="cell" aria-label="${ITEMS[id].n} 씨앗">${sic(id, 40)}<b class="num">${S.seed[id]}</b></div>`).join('');
       d = '';
     } else if (t === 'f') {
       g = Object.keys(FOODS).filter(id => S.food[id]).map(id => `<button class="cell" data-a="self" data-x="${id}" aria-label="${fname(id)}">${id === sel ? K : ''}${fic(id, 40)}<b class="num">${S.food[id]}</b></button>`).join('');

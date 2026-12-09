@@ -40,8 +40,8 @@ const ITEMS = {
   salt: { n: '끓는 소금', d: 0, v: [3, 0, 2, 0, 0, 0], ic: 'fire/salt-shaker', g: 30 },
   flamesac: { n: '화염낭', d: 0, v: [8, 0, 0, 0, 0, 0], ic: 'fire/burning-embers', g: 90, rift: 1 },
   // 바람
-  cloud: { n: '구름버섯', d: 1, v: [0, 3, 1, 0, 0, 0], ic: 'wind/mushroom', crop: 'cloud', k: 'b', sd: 2, sp: 10, g: 12 },
-  breath: { n: '숨결꽃', d: 1, v: [0, 3, 2, 0, 0, 0], ic: 'wind/dandelion-flower', crop: 'breath', k: 'm', sd: 5, sp: 3, g: 20 },
+  breath: { n: '숨결꽃', d: 1, v: [0, 3, 1, 0, 0, 0], ic: 'wind/dandelion-flower', crop: 'breath', k: 'b', sd: 5, sp: 3, g: 12 },
+  cloud: { n: '구름버섯', d: 1, v: [0, 3, 2, 0, 0, 0], ic: 'wind/mushroom', crop: 'cloud', k: 'm', sd: 2, sp: 10, g: 20 },
   lavender: { n: '바람라벤더', d: 1, v: [0, 6, 0, 0, 0, 0], ic: 'wind/vanilla-flower', crop: 'lavender', k: 'd', sd: 3, sp: 7, g: 45 },
   feather: { n: '깃털', d: 1, v: [1, 4, 0, 0, 0, 0], ic: 'wind/feather', g: 16 },
   pollen: { n: '꽃가루 주머니', d: 1, v: [0, 3, 0, 2, 0, 0], ic: 'wind/swap-bag', g: 30 },
