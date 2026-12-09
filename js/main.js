@@ -419,7 +419,7 @@ function failOut() { const e = $('#win'); win = 'fading'; e.className = 'solid';
   requestAnimationFrame(() => requestAnimationFrame(() => { const d = e.firstChild; if (d) d.style.opacity = 1; })); setTimeout(() => { failHome(); settle(); }, 1100); }
 let meBack = null;   // 메뉴 상태창 목록에서 사람을 열었을 때 그 목록의 스크롤 자리
 let mapBack = null;   // 지도에서 탐색·토벌·마주침으로 들어갔으면, 끝나고 창을 닫을 때 그 구역 지도를 다시 연다
-function close() { meBack = null; mapPick = null; if (win === 'talk') cutBack(); if (win === 'codex' && C.back) { C.back = 0; return W.cook(); } if (!win) return;
+function close() { meBack = null; mapPick = null; if (win === 'talk') cutBack(); if (win === 'codex' && C.back) { const b = C.back; C.back = 0; return b === 2 ? W.pot() : W.cook(); } if (!win) return;
   if (win === 'fading') return;
   if (win === 'hunted' && S.fail === S.day) { mapBack = null; return failOut(); }   // 토벌에 실패한 날은 여기서 끝난다
   if (mapBack !== null && win !== 'map' && win !== 'hunting') { const z = mapBack; mapBack = null; talkS = null; $('#mm').style.display = ''; W.map(z); return; }
@@ -927,7 +927,7 @@ ${fx && fx !== 'fail' ? `<div class="fly">${pic(fx, 40)}</div>` : ''}
 ${C.s.length ? [-18, 0, 14].map((x, i) => `<span style="left:calc(50% + ${x}px);top:${134 - i % 2 * 4}px;background:${col};animation-delay:${i * .8}s"></span>`).join('') : ''}
 ${hexSVG(r.net)}</div>${potTabs('p')}
 <div class="box gold">${K}<div style="display:flex;gap:8px;align-items:center"><div style="flex:1"><div class="sub" style="color:#c9a65a">이대로 달이면</div>${pv}</div>
-${r.c && !S.known[r.c] ? `<button class="btn" data-a="scanpv" data-x="${r.c}">분석<br><span class="num" style="font-size:10px">MP ${COST.scan}</span></button>` : ''}</div></div>
+${r.c && !S.known[r.c] ? `<button class="btn" data-a="scanpv" data-x="${r.c}">분석<br><span class="num" style="font-size:10px">MP ${COST.scan}</span></button>` : ''}<button class="btn" data-a="formula">조합식<br><span class="num" style="font-size:10px">${FORM.filter(c => S.known[c]).length}/${FORM.length}</span></button></div></div>
 <div style="display:grid;grid-template-columns:34px repeat(4,1fr) 52px;gap:6px;align-items:center;flex:none"><div class="sub">솥 안</div>${slots}${'<span></span>'.repeat(4 - Math.min(4, ns + 1))}<button class="btn" data-a="close" style="min-width:0;height:100%;padding:0;font-size:11px">나가기</button></div>
 <div class="ttl">가방</div><div class="grid">${bag || '<div style="grid-column:1/-1;font-size:12px;color:#8ba3c7">비어 있다.</div>'}</div>
 ${sel && ITEMS[sel] ? `<div class="row" style="border-left:3px solid ${DIRS[ITEMS[sel].d].c}"><div class="g"><b>${ITEMS[sel].n}</b></div>${itags(sel)}</div>` : ''}
@@ -1198,7 +1198,7 @@ ${rd.length ? '<div class="sub">살펴본 사람</div>' + ms.map(btn).join('') +
   codex(t) {
     if (win !== 'codex') sfx('book');
     t = t || 'c';
-    const tb = `<div class="tabs"><button class="${t === 'c' ? 'on' : ''}" data-a="codex" data-x="c">조합 기록</button><button class="${t === 'd' ? 'on' : ''}" data-a="codex" data-x="d">요리 도감</button></div>`;
+    const tb = `<div class="tabs"><button class="${t === 'c' ? 'on' : ''}" data-a="codex" data-x="c">조합식</button><button class="${t === 'd' ? 'on' : ''}" data-a="codex" data-x="d">요리 도감</button></div>`;
     if (t === 'd') {
       let h = '', last = null;
       DISHES.forEach(o => {
@@ -1208,7 +1208,8 @@ ${rd.length ? '<div class="sub">살펴본 사람</div>' + ms.map(btn).join('') +
       });
       return open('codex', `${ttl('책장 · 요리 도감')}${tb}<div class="sub">만들어 본 요리 <span class="num" style="color:#ffd978">${Object.keys(S.cook).length}</span> / ${DISHES.length}</div>${h}`);
     }
-    open('codex', `${ttl('책장 · 조합 기록')}${tb}` + PAIRS.concat(OPP, TRI).filter(c => PAIRS.includes(c) || S.known[c]).map(c => `<div class="row">${[...c].map(i => `<span style="color:${DIRS[+i].c}">${DIRS[+i].n}</span>`).join('+')}<span class="g">${S.known[c] ? `<b>${COMBO[c][0]}</b><small>${COMBO[c][1]}</small>` : '<span class="unk num">? ? ?</span>'}</span></div>`).join(''));
+    open('codex', `${ttl('책장 · 조합식')}${tb}<div class="sub">밝혀낸 조합 <span class="num" style="color:#ffd978">${FORM.filter(c => S.known[c]).length}</span> / ${FORM.length}</div>` + FORM.map(c => { const ok = S.known[c];
+      return `<div class="row"${ok ? ' style="border-color:#6f5a2a"' : ''}><span style="display:flex;align-items:center;gap:3px;flex:none">${[...c].map(i => dvec(+i, 20)).join('<span class="num" style="color:#8ba3c7">+</span>')}<span class="num" style="color:#8ba3c7;margin:0 2px">=</span></span><span class="g">${ok ? `<b>${COMBO[c][0]}</b><small>${COMBO[c][1]}</small>` : '<b style="color:#7f93b3">???</b>'}</span></div>`; }).join(''));
   },
   sleep() {
     const dry = live().filter(p => p.id && !ripe(p) && !p.wet).length;
@@ -1462,6 +1463,7 @@ const BGA = {
 
 // ---------- 승급 납품: 칸마다 가진 포션을 하나씩 맞춘다. 되도록 많은 칸을 채우고, 같으면 싼 것부터 낸다
 const slotOk = (sl, p) => sl.t ? p.t >= sl.t : (sl.c ? p.c === sl.c : sl.in.includes(p.c)) && p.ct >= (sl.ct || 1);
+const FORM = PAIRS.concat(OPP, TRI);   // 조합식에 줄이 있는 것: 두 방향 열둘, 극 셋, 삼각 둘
 const cname = c => c === 'all' ? '만능 포션' : S.known[c] ? COMBO[c][0] : [...c].map(i => dvec(+i, 14)).join('<span style="margin:0 2px">+</span>');
 const slotLabel = sl => (sl.t ? TIER[sl.t] + ' 이상 포션' : sl.c ? cname(sl.c) + (sl.ct ? ' · ' + TIER[sl.ct] + ' 이상' : '') : (sl.in === ADJ ? '이웃한 두 방향을 함께 채운 포션' : '한 칸 건넌 두 방향을 함께 채운 포션') + (sl.ct ? ' · ' + TIER[sl.ct] + ' 이상' : '')) + (sl.g ? ' <small style="display:inline;color:#8ba3c7">겹치지 않게</small>' : '');
 function promoPick(need) {
@@ -1529,7 +1531,7 @@ const A = {
   },
   close, bag: t => { if (!t) sel = null; W.bag(t); }, market: t => W.market(t), menu: () => W.menu(), brew, settle,
   potmode(m) { C.mode = m; sel = null; m === 'c' ? W.cook() : W.pot(); },
-  cook, codex: t => W.codex(t), dex() { C.back = 1; W.codex('d'); },
+  cook, codex: t => W.codex(t), dex() { C.back = 1; W.codex('d'); }, formula() { C.back = 2; W.codex('c'); },
   fput(id) { sel = id; if (C.f.length < COOK.slot && !C.f.includes(id) && fleft(id) > 0) { C.f.push(id); SND.put(); } else SND.no(); W.cook(); },
   fout(i) { C.f.splice(+i, 1); W.cook(); },
   gift(id) { talkS = null; W.gift(id); },
