@@ -191,3 +191,8 @@ https://game-icons.net 의 아이콘이다. CC BY 3.0 (https://creativecommons.o
 | junk | chest | delapouite |
 | junk | scroll-unfurled | lorc |
 | gear | test-tubes | lorc |
+| gear | gladius | skoll |
+| gear | price-tag | delapouite |
+| gear | circuitry | lorc |
+| gear | police-badge | andymeneely |
+| gear | eyedropper | lorc |

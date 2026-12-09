@@ -319,6 +319,8 @@ function meet(id) {
   const T = TALK[id], n = id, tf = tfOf(id), ever = S.met[id] !== undefined, first = S.met[id] !== S.day;
   if (stEnd(id)) return talk(id, n, [STORY[id][stEnd(id)].end], 1);   // 스토리를 본 날은 그 스토리의 종료 대사만
   if (disg(id)) { const again = S.dsg === S.day; S.dsg = S.day; save(); return talk(id, n, [again ? DISG2 : pickOf(DISG)]); }
+  if (G90[id] && S.story && S.story[id] && S.story[id][90] < S.day && !(S.g90 && S.g90[id])) {   // 메인 90 장비: 90 스토리를 본 다음 날부터 처음 걸 때 한 번
+    const o = G90[id]; (S.g90 = S.g90 || {})[id] = 1; give(S.gear = S.gear || {}, o.k, 1); save(); talk(id, n, o.say, 1); sfx('gift-best'); say(`<b>${o.n}</b>을(를) 받았다.`); return; }
   { const lv = storyReady(id); if (lv) { if (first) { S.met[id] = S.day; talkSnd(addAff(id, AFF.talk)); } return storyPlay(id, lv); } }
   { const r = ever && rankSay(id); if (r) return talk(id, n, [r], 1); }   // 랭킹에서 진위에게 밀린 뒤 처음 걸면 한마디
   if (id === 'daniel' && tf.zap && !tf.zapfix) { tf.zapfix = 1; S.mp = Math.max(S.mp, S.zmp || 0); delete S.zmp; hud(); save(); return talk(id, n, T.zap, 1); }
@@ -931,7 +933,7 @@ const W = {
     let slots = '';
     for (let i = 0; i < ns; i++) slots += C.s[i] ? `<button class="cell" data-a="out" data-x="${i}" style="border-color:#d5e6ff" aria-label="${ITEMS[C.s[i]].n} 빼기">${iic(C.s[i], 40)}</button>` : '<div class="cell" style="border-style:dashed"></div>';
     if (ns < 4) slots += `<div class="cell" style="border-style:dashed;flex-direction:column;font-size:10px;color:#7f93b3"><span>잠김</span></div>`;
-    const ids = Object.keys(ITEMS).filter(id => S.inv[id]);
+    const ids = Object.keys(ITEMS).filter(id => S.inv[id]).sort(matSort);
     const bag = ids.map(id => `<button class="cell" data-a="put" data-x="${id}" aria-label="${ITEMS[id].n}">${id === sel ? K : ''}${iic(id, 40)}<b class="num">${left(id)}</b></button>`).join('');
     open('pot', `<div class="pot"><div class="wall"></div><div class="floor"></div><div class="dim"></div>
 <img src="assets/jinwi/1.png" alt="" style="left:calc(50% + 56px);top:158px;width:48px;height:57px">
@@ -995,12 +997,12 @@ ${sel && (FOODS[sel] || ITEMS[sel]) ? `<div class="row"><div class="g"><b>${fnam
     const tb = `<div class="sub">가진 골드 <span class="num" style="color:#ffd978">${S.gold}</span></div><div class="tabs">${[['s', '씨앗'], ['f', '농작물']].map(([k, n]) => `<button class="${t === k ? 'on' : ''}" data-a="farmshop" data-x="${k}">${n}</button>`).join('')}</div>`;
     if (t === 'f') return open('farmshop', ttl('곽상길의 농자재상') + tb + FARMSELL.map(id => `<div class="row">${fic(id, 30)}<span class="g">${fname(id)}<small>가진 것 ${S.food[id] || 0}</small></span>
 <button class="btn y" data-a="fbuy" data-x="${id},1" ${S.gold < dc(FOODG[id]) ? 'disabled' : ''}>${dc(FOODG[id])}</button><button class="btn y" data-a="fbuy" data-x="${id},5" ${S.gold < dc(FOODG[id]) * 5 ? 'disabled' : ''}>×5</button></div>`).join(''));
-    open('farmshop', `${ttl('곽상길의 농자재상')}${tb}` + Object.keys(ITEMS).filter(id => ITEMS[id].crop && seedG(id) && ITEMS[id].k !== 'd').map(id => `<div class="row">${sic(id, 30)}<span class="g">${ITEMS[id].n} 씨앗<small>${days(id)}일 · 가진 것 ${S.seed[id] || 0}</small></span>${tag(ITEMS[id].d, ITEMS[id].v[ITEMS[id].d])}
+    open('farmshop', `${ttl('곽상길의 농자재상')}${tb}` + Object.keys(ITEMS).filter(id => ITEMS[id].crop && seedG(id) && ITEMS[id].k !== 'd').sort(matSort).map(id => `<div class="row">${sic(id, 30)}<span class="g">${ITEMS[id].n} 씨앗<small>${days(id)}일 · 가진 것 ${S.seed[id] || 0}</small></span>${tag(ITEMS[id].d, ITEMS[id].v[ITEMS[id].d])}
 <button class="btn y" data-a="buy" data-x="s,${id},1" ${S.gold < dc(seedG(id)) ? 'disabled' : ''}>${dc(seedG(id))}</button><button class="btn y" data-a="buy" data-x="s,${id},5" ${S.gold < dc(seedG(id)) * 5 ? 'disabled' : ''}>×5</button></div>`).join(''));
   },
   witch(t) {
     t = t || 'm'; let b;
-    if (t === 'm') b = Object.keys(ITEMS).filter(id => ITEMS[id].g && !ITEMS[id].rift && !ITEMS[id].crop && ITEMS[id].d >> 1 === WITCHDAY[(S.day - 1) % 7]).map(id => `<div class="row">${iic(id, 30)}<span class="g">${ITEMS[id].n}<small>가진 것 ${S.inv[id] || 0}</small></span>${itags(id)}
+    if (t === 'm') b = Object.keys(ITEMS).filter(id => ITEMS[id].g && !ITEMS[id].rift && !ITEMS[id].crop && ITEMS[id].d >> 1 === WITCHDAY[(S.day - 1) % 7]).sort(matSort).map(id => `<div class="row">${iic(id, 30)}<span class="g">${ITEMS[id].n}<small>가진 것 ${S.inv[id] || 0}</small></span>${itags(id)}
 <button class="btn y" data-a="buy" data-x="m,${id},1" ${S.gold < dc(ITEMS[id].g) ? 'disabled' : ''}>${dc(ITEMS[id].g)}</button><button class="btn y" data-a="buy" data-x="m,${id},5" ${S.gold < dc(ITEMS[id].g) * 5 ? 'disabled' : ''}>×5</button></div>`).join('') + WITCHFOOD.map(id => `<div class="row">${fic(id, 30)}<span class="g">${fname(id)}<small>가진 것 ${S.food[id] || 0}</small></span>
 <button class="btn y" data-a="fbuy" data-x="${id},1" ${S.gold < dc(FOODG[id]) ? 'disabled' : ''}>${dc(FOODG[id])}</button><button class="btn y" data-a="fbuy" data-x="${id},5" ${S.gold < dc(FOODG[id]) * 5 ? 'disabled' : ''}>×5</button></div>`).join('');
     else if (t === 'p') b = [1, 2, 3].map(tr => `<div class="sub" style="margin-top:4px">${TIER[tr]}</div>` + DIRS.map((d, m) => { const p = { m, t: tr, c: null, ct: 0 }, g = wprice(p); return `<div class="row">${pic(p, 30)}<span class="g">${pname(p)}<small>가진 것 ${S.pot[pk(p)] || 0}</small></span><button class="btn y" data-a="wbuy" data-x="${m},${tr}" ${S.gold < g ? 'disabled' : ''}>${g}</button></div>`; }).join('')).join('');
@@ -1008,7 +1010,7 @@ ${sel && (FOODS[sel] || ITEMS[sel]) ? `<div class="row"><div class="g"><b>${fnam
     open('witch', `${ttl('마녀의 포션 가게')}<div class="sub">가진 골드 <span class="num" style="color:#ffd978">${S.gold}</span></div><div class="tabs">${[['m', '재료'], ['p', '포션 사기'], ['s', '포션 팔기']].map(([k, n]) => `<button class="${t === k ? 'on' : ''}" data-a="witch" data-x="${k}">${n}</button>`).join('')}</div>${b}`);
   },
   rift() {
-    const L = riftToday();
+    const L = riftToday().sort(matSort);
     open('rift', `${ttl('야시장 · 부산물 좌판')}<div class="sub">가진 골드 <span class="num" style="color:#ffd978">${S.gold}</span></div>` + L.map(id => `<div class="row">${iic(id, 30)}<span class="g">${ITEMS[id].n}<small>가진 것 ${S.inv[id] || 0}</small></span>${itags(id)}
 <button class="btn y" data-a="buy" data-x="m,${id},1" ${S.gold < dc(ITEMS[id].g) ? 'disabled' : ''}>${dc(ITEMS[id].g)}</button></div>`).join(''));
   },
@@ -1024,7 +1026,7 @@ ${sel && (FOODS[sel] || ITEMS[sel]) ? `<div class="row"><div class="g"><b>${fnam
     if (t === 'b') b = pawnToday().map((o, i) => { const out = S.pwbuy && S.pwbuy.d === S.day && S.pwbuy.i[i];
       return `<div class="row">${o[0] === 'art' ? aic(o[1], 30) : o[0] === 'seed' ? sic(o[1], 30) : iic(o[1], 30)}<span class="g">${o[0] === 'art' ? ARTS[o[1]].n : ITEMS[o[1]].n + (o[0] === 'seed' ? ' 씨앗' : '')}</span><button class="btn y" data-a="pwbuy" data-x="${i}" ${out ? 'disabled' : ''}>${out ? '품절' : o[2]}</button></div>`; }).join('');
     else { const row = (k, id, icn, n, cnt) => `<div class="row">${icn}<span class="g">${n}<small>${cnt}개</small></span><button class="btn y" data-a="pwsell" data-x="${k},${id}">${pawnVal(k, id)}</button></div>`;
-      b = Object.keys(S.inv).filter(id => pawnVal('inv', id)).map(id => row('inv', id, iic(id, 30), ITEMS[id].n, S.inv[id])).join('') + Object.keys(S.food).map(id => row('food', id, fic(id, 30), FOODS[id].n, S.food[id])).join('') + Object.keys(S.art).map(a => row('art', a, aic(a, 30), ARTS[a].n, S.art[a])).join('')
+      b = Object.keys(S.inv).filter(id => pawnVal('inv', id)).sort(matSort).map(id => row('inv', id, iic(id, 30), ITEMS[id].n, S.inv[id])).join('') + Object.keys(S.food).map(id => row('food', id, fic(id, 30), FOODS[id].n, S.food[id])).join('') + Object.keys(S.art).map(a => row('art', a, aic(a, 30), ARTS[a].n, S.art[a])).join('')
         || '<div style="font-size:12px;color:#8ba3c7">내놓을 물건이 없다.</div>'; }
     open('pawn', `${ttl('반지의 전당포')}<div class="sub">가진 골드 <span class="num" style="color:#ffd978">${S.gold}</span></div><div class="tabs">${tb}</div>${b}`);
   },
@@ -1121,7 +1123,7 @@ ${o.m ? `<div class="ings">${sel.split('+').map(id => fic(id, 20) + `<span style
 <div class="grid">${g || '<div style="grid-column:1/-1;font-size:12px;color:#8ba3c7">비어 있다.</div>'}</div>${d}`);
   },
   seed(i) {
-    const ids = Object.keys(S.seed);
+    const ids = Object.keys(S.seed).filter(id => S.seed[id]).sort(matSort);
     open('seed', `${ttl('심기')}${ids.length ? ids.map(id => `<button class="row" data-a="sow" data-x="${i},${id}" style="text-align:left;color:inherit">${sic(id, 30)}<span class="g">${ITEMS[id].n} 씨앗<small>${S.seed[id]}알</small></span>${tag(ITEMS[id].d, ITEMS[id].v[ITEMS[id].d])}</button>`).join('') : '<div class="box">씨앗이 없다.</div>'}
 ${S.up.multi ? '<div class="sub">빈 칸에 한꺼번에 심는다</div>' : ''}`);
   },
@@ -1329,7 +1331,7 @@ const jname = (k, id) => k === 'inv' ? ITEMS[id].n : k === 'pot' ? pname(pp(id))
 const jicon = (k, id, px) => k === 'inv' ? iic(id, px) : k === 'pot' ? pic(pp(id), px) : k === 'dish' ? dic(id, px) : fic(id, px);
 // 가진 것을 종류별로 늘어놓는다(저울과 상자가 같이 쓴다). 값이 없는 것(황금순, 고유 재료)은 뺀다
 function jrows(btn, ks) {   // ks: 받는 갈래. 저울은 재료만, 상자는 요리와 식재료만. 포션은 어디에도 못 넣는다(팔면 되고, 재료로 바꾸는 것은 방주환의 60 보상과 겹쳐서)
-  const sec = (t, k, ids) => { ids = ids.filter(id => jval(k, id) > 0); return ids.length ? `<div class="sub" style="margin-top:4px">${t}</div>` + ids.map(id => `<div class="row">${jicon(k, id, 30)}<span class="g">${jname(k, id)}<small>${jbag(k)[id]}개</small></span>${btn(k, id, jbag(k)[id])}</div>`).join('') : ''; };
+  const sec = (t, k, ids) => { ids = ids.filter(id => jval(k, id) > 0); if (k === 'inv') ids.sort(matSort); return ids.length ? `<div class="sub" style="margin-top:4px">${t}</div>` + ids.map(id => `<div class="row">${jicon(k, id, 30)}<span class="g">${jname(k, id)}<small>${jbag(k)[id]}개</small></span>${btn(k, id, jbag(k)[id])}</div>`).join('') : ''; };
   return [['재료', 'inv'], ['요리', 'dish'], ['식재료', 'food']].filter(x => ks.includes(x[1])).map(x => sec(x[0], x[1], Object.keys(jbag(x[1])))).join('') || '<div class="sub" style="padding:8px 0">올릴 것이 없다.</div>';
 }
 const jscUsed = () => S.jsc && S.jsc.d === S.day ? S.jsc.n : 0;

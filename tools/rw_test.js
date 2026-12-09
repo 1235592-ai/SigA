@@ -18,7 +18,7 @@ const test = `
   out['연보레: 넣은 포션이 그대로 남는다(하루는 끝난다)'] = c.fail && c.pot === 2;
   out['가이츠+연보레: 둘 다 듣는다'] = !d.fail && d.open && d.pot === 2;
   // 수련
-  const tr = (ids, k, gr) => { base(ids); S.cp = 10; S.max = 100; S.mp = 100; MG = { k, g: k === 'body' ? 'bag' : 'seq', e: 1, done: 0 }; const b0 = S[TRAIN[k].stat]; mgEnd(gr); return r1(S[TRAIN[k].stat] - b0); };
+  const tr = (ids, k, gr) => { base(ids); S.cp = 10; S.max = 50; S.mp = 50; MG = { k, g: k === 'body' ? 'bag' : 'seq', e: 1, done: 0 }; const b0 = S[TRAIN[k].stat]; mgEnd(gr); return r1(S[TRAIN[k].stat] - b0); };
   out['테오도르 없음: 신체 어중간은 절반'] = tr([], 'body', .5) === .5;
   out['테오도르: 신체 어중간이 잘함만큼'] = tr(['theo'], 'body', .5) === 1;
   out['테오도르: 신체 망침은 그대로 0'] = tr(['theo'], 'body', 0) === 0;

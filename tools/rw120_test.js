@@ -7,13 +7,20 @@ g.fetch = () => new Promise(() => { }); g.addEventListener = () => { }; g.histor
 const src = ['data', 'dishes', 'tastes', 'mapdata', 'people', 'talk', 'talk2', 'talk3', 'story', 'pl-files', 'places', 'main', 'mini'].map(n => f.readFileSync(R + '/js/' + n + '.js', 'utf8').replace(/^'use strict';/, '')).join('\n');
 const test = `
 ;(() => { const out = {}, rnd = Math.random;
-  const base = (ids, day) => { S = fresh(); newDay(); S.day = day || 30; S.max = 100; S.mp = 100; S.story = {}; ids.forEach(id => S.story[id] = { 30: 1, 60: 1, 90: 1, 120: 20 }); S.aff = {}; ids.forEach(id => S.aff[id] = 120); talkS = null; win = null; };
+  const base = (ids, day) => { S = fresh(); newDay(); S.day = day || 30; S.max = 100; S.mp = 100; S.story = {}; ids.forEach(id => S.story[id] = { 30: 1, 60: 1, 90: 1, 120: 20 }); S.aff = {}; ids.forEach(id => S.aff[id] = 120); S.g90 = { daniel: 1, geiz: 1, sosia: 1, jaun: 1 }; talkS = null; win = null; };
   // 가이츠
-  const tr = (ids, k, gr, sw) => { base(ids); if (sw) S.sw = { k: sw, d: S.day }; MG = { k, g: k === 'body' ? 'bag' : 'seq', e: 1, done: 0 }; const b0 = S[TRAIN[k].stat]; mgEnd(gr); return r1(S[TRAIN[k].stat] - b0); };
+  const tr = (ids, k, gr, sw) => { base(ids); S.max = S.mp = 30; if (sw) S.sw = { k: sw, d: S.day }; MG = { k, g: k === 'body' ? 'bag' : 'seq', e: 1, done: 0 }; const b0 = S[TRAIN[k].stat]; mgEnd(gr); return r1(S[TRAIN[k].stat] - b0); };
   out['가이츠: 마력 수련 어중간이 잘함만큼'] = tr(['geiz'], 'mana', .5) === 1;
   out['가이츠: 신체 어중간은 테오도르 없이는 절반'] = tr(['geiz'], 'body', .5) === .5;
   out['가이츠: 망침이 어중간으로(신체·마력), 더 오르지 않는다'] = tr(['geiz'], 'body', 0) === .5 && tr(['geiz'], 'mana', 0) === .5 && tr(['geiz', 'theo'], 'body', 0) === .5;
   base(['geiz'], 20); MG = { k: 'mana', g: 'seq', e: 1, done: 0 }; const m0 = S.max; mgEnd(0); out['가이츠: 120을 본 날에는 아직 안 듣는다'] = S.max === m0;
+  // 수련 계단, 극, 90 장비 (2026-12-10)
+  const tg = v => { base([]); S.cp = v; MG = { k: 'body', g: 'bag', e: 1, done: 0 }; mgEnd(1); return r1(S.cp - v); };
+  out['수련: 59까지 1, 60에 1.5, 90에 2, 150에 3'] = tg(0) === 1 && tg(59) === 1 && tg(60) === 1.5 && tg(90) === 2 && tg(150) === 3;
+  base([]); S.story = { daniel: { 90: S.day } }; S.g90 = {}; S.scene = 'park'; S.met.daniel = 1; meet('daniel'); const g0 = !(S.gear && S.gear.g90tag);
+  talkS = null; win = null; S.day++; meet('daniel'); const g1 = S.gear && S.gear.g90tag === 1 && talkS && talkS.q.length + 1 >= 2; talkS = null; win = null; meet('daniel'); const g2 = S.gear.g90tag === 1;
+  const c0 = S.cp; A.gearuse('g90tag'); out['90 장비: 본 날은 안 주고, 다음 날 처음 걸면 한 번만 준다. 쓰면 전투력 +30'] = g0 && g1 && g2 && r1(S.cp - c0) === 30 && !S.gear.g90tag;
+  out['90 장비: 넷 다 장비로 찾아진다'] = Object.values(G90).every(o => GEAR(o.k) === o && o.say.length === 2);
   // 햄치즈
   out['햄치즈: 수련 1.5배'] = tr([], 'body', 1, 'ham') === 1.5 && tr([], 'mana', 1, 'jam') === 1;
   // 연어
