@@ -19,7 +19,8 @@ const test = `
   // 가중: 호감이 가장 높은·낮은 사람
   const cnt2 = {}; for (let i = 0; i < 14000; i++) { base(); ids.forEach((id, k) => { openUp(id, 'name'); S.aff[id] = 10 + k; }); S.aff[ids[0]] = 0; S.aff[ids[13]] = 50; S.best = {}; const t = humTip(); const id = ids.find(x => KTALK.humming.tips[x].includes(t)); cnt2[id] = (cnt2[id] || 0) + 1; }
   out['가중(맨 앞이 가장 낮음, 맨 뒤가 가장 높음)'] = ids.map(id => Math.round(cnt2[id] / 14) / 10 + '%').join(' ');
-  base(); ids.forEach(id => openUp(id, 'name')); let n = 0; while (humTip() !== '더 아는 게 없어.' && n < 200) n++; out['다 떨어질 때까지 들은 수'] = n;
+  base(); ids.forEach(id => openUp(id, 'name')); let n = 0; while (humTip() !== null && n < 200) n++; out['다 떨어질 때까지 들은 수'] = n;
+  { ensureWeek(); const h = S.wk.hum, k = h.c ? '0.4.' + h.c + '.4' : h.d + '.4'; S.pot[k] = 1; const g0 = S.gold; humGive(); out['귀띔이 없으면 골드를 한 번 더(' + h.g + ')'] = S.gold - g0 === h.g * 2 && talkS.q.concat(talkS.line).join('').includes('들어온 정보가 없네') || [S.gold - g0, h.g, talkS.line]; }
   S.day = 3; out['수요일 스탠딩'] = standOn('humming') + ' / 다른 날 ' + (S.day = 4, standOn('humming')) + ' / 박다니엘 ' + standOn('daniel');
   console.log(JSON.stringify(out, null, 1)); })();`;
 new Function(src + test)();

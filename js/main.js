@@ -90,7 +90,7 @@ function humTip() {
     if (affOf(id) >= cap(id) || T.like.every(k => tr[k])) return heard(id, 'h') ? null : 'h';
     const first = !S.best[id] && Math.random() < .3 ? 'b' : 'l', other = first === 'b' ? 'l' : S.best[id] ? null : 'b';
     return !heard(id, first) ? first : other && !heard(id, other) ? other : null; };
-  const open = ids.map(id => [id, kind(id)]).filter(x => x[1]); if (!open.length) return '더 아는 게 없어.';
+  const open = ids.map(id => [id, kind(id)]).filter(x => x[1]); if (!open.length) return null;
   const low = open.filter(([id]) => affOf(id) < cap(id)).map(([id]) => affOf(id)), hi = Math.max(...low), lo = Math.min(...low), bag = [];
   open.forEach(x => { bag.push(x); if (affOf(x[0]) < cap(x[0]) && (affOf(x[0]) === hi || affOf(x[0]) === lo)) bag.push(x); });
   const [id, k] = pickOf(bag); return mark(id, k);
@@ -103,7 +103,8 @@ function humTalk() {
 }
 function humGive() {
   const h = S.wk.hum, k = potFit(h)[0]; if (!k || h.done) return SND.no();
-  give(S.pot, k, -1); S.gold += h.g; h.done = 1; cnt('hum', 1); const tip = humTip(); hud(); save(); win = null; talk('humming', KEEP.humming.n, [KTALK.humming.done[0], KTALK.humming.tip[0], tip, KTALK.humming.next[0]]);
+  give(S.pot, k, -1); S.gold += h.g; h.done = 1; cnt('hum', 1); const tip = humTip(), H = KTALK.humming; if (!tip) S.gold += h.g;   // 해 줄 귀띔이 없으면 의뢰 값만큼 골드를 더 준다
+  hud(); save(); win = null; talk('humming', KEEP.humming.n, tip ? [H.done[0], H.tip[0], tip, H.next[0]] : [H.done[0], H.none[0], H.next[0]]);
 }
 const give = (o, k, n) => { o[k] = (o[k] || 0) + n; if (o[k] <= 0) delete o[k]; };
 // 쌓아 세는 것(구역 장비가 뜨는 조건): train 수련 '잘함', chip 딴 칩, junk 만물상에서 바꾼 횟수, hum 허밍버드 의뢰
