@@ -162,7 +162,7 @@ function mix(ids, eff) {
 
 // ---------- 요리
 // 식재료는 가게 것(FOODS, S.food)과 밭 작물 일부(FARMFOOD, S.inv). 요리는 재료 이름표를 가나다순으로 이은 열쇠로 찾는다
-const DISH = Object.assign({}, DISHX); DISHES.forEach(d => DISH[d.k] = d);
+const DISH = Object.assign({}, DISHX, PLAIN); DISHES.forEach(d => DISH[d.k] = d);
 const fname = id => (FOODS[id] || ITEMS[id]).n;
 const fhave = id => (FOODS[id] ? S.food[id] : S.inv[id]) || 0;
 const fgive = (id, n) => give(FOODS[id] ? S.food : S.inv, id, n);
@@ -170,13 +170,14 @@ const fcost = id => FOODS[id] ? FOODG[id] : ITEMS[id].g;
 const fleft = id => fhave(id) - C.f.filter(x => x === id).length;
 const dkey = ids => ids.slice().sort().join('+');
 const failP = n => COOK.fail * n * Math.max(COOK.floor, 1 - S.sk * COOK.skcut);
-const dval = k => k === 'burnt' ? COOK.burnt : k === 'mix' ? COOK.mix : Math.round(k.split('+').reduce((a, id) => a + fcost(id), 0) * COOK.markup) + COOK.plus;
+const dval = k => k === 'burnt' ? COOK.burnt : k === 'mix' ? COOK.mix : PLAIN[k] ? COOK.plain : Math.round(k.split('+').reduce((a, id) => a + fcost(id), 0) * COOK.markup) + COOK.plus;
 function cook() {
   if (!C.f.length) return;
   const key = dkey(C.f), p = failP(C.f.length); let got, m;
   C.f.forEach(id => fgive(id, -1)); SND.brew();
   if (key === 'oil' || Math.random() < p) { got = 'burnt'; m = '새까맣게 탔다. <b>탄 요리</b>가 남았다.'; sfx('cook-bad', 1); }
   else if (DISH[key]) { got = key; m = `<b>${DISH[key].n}</b> — ${DISH[key].d}` + (S.cook[key] ? '' : ' 도감에 적었다.'); S.cook[key] = 1; sfx('cook-ok', 1); }
+  else if (plainOf(C.f)) { got = plainOf(C.f); (S.plain = S.plain || {})[key] = got; m = `<b>${PLAIN[got].n}</b> — ${PLAIN[got].d}`; sfx('cook-ok', 1); }   // 틀 요리: 도감에 안 오른다
   else { got = 'mix'; S.junk[key] = 1; m = '<b>잡탕</b>이 됐다. 이 조합은 요리가 아니다.'; sfx('plop2', 1); }
   give(S.dish, got, 1);
   C.f = C.f.filter(id => fhave(id) > 0);
@@ -200,7 +201,7 @@ const tasteOf = id => TASTE[id].same ? TASTE[TASTE[id].same] : TASTE[id];
 // 그 사람에게 이 요리가 어떤지: * 가장 좋아함, h 좋아함, - 그저 그럼, x 싫어함
 function grade(id, k) {
   const t = tasteOf(id);
-  if (k === 'burnt') return 'x'; if (k === 'mix') return '-';
+  if (k === 'burnt') return 'x'; if (k === 'mix' || PLAIN[k]) return '-';
   return t.best === k ? '*' : t.like.includes(k) ? 'h' : t.hate.includes(k) || (t.hate1 && !k.includes('+')) ? 'x' : '-';
 }
 const MARK = { '*': ['★', '#ffd978', '가장 좋아하는 것'], h: ['♥', '#ff6fa0', '좋아하는 것'], '-': ['–', '#8ba3c7', '그저 그런 것'], x: ['✕', '#ff8f80', '싫어하는 것'] };
@@ -954,6 +955,7 @@ ${sel && ITEMS[sel] ? `<div class="row" style="border-left:3px solid ${DIRS[ITEM
     let pv, big = '';
     if (!C.f.length) pv = '<div style="font-size:13px;color:#b9c6dc">가방에서 식재료를 눌러 넣는다. 세 칸까지.</div>';
         else if (d && knowD(key)) { pv = `<div style="font-size:17px;font-weight:700;color:#fff0c4">${d.n}</div><div style="font-size:12px;color:#b9c6dc;margin-top:2px">${d.d}</div>`; big = dic(key, 40); }
+    else if (S.plain && S.plain[key]) { const g = PLAIN[S.plain[key]]; pv = `<div style="font-size:15px;font-weight:700">${g.n}</div><div style="font-size:12px;color:#b9c6dc">${g.d}</div>`; big = dic(g.k, 40); }
     else if (S.junk[key]) { pv = `<div style="font-size:15px;font-weight:700">잡탕</div><div style="font-size:12px;color:#b9c6dc">해 봤던 조합이다. 요리가 아니다.</div>`; big = dic('mix', 40); }
     else { pv = '<div class="unk num" style="font-size:17px">???</div><div style="font-size:12px;color:#b9c6dc;margin-top:2px">처음 만드는 요리</div>'; big = '<b class="unk num">?</b>'; }
     let slots = '';
@@ -977,7 +979,7 @@ ${sel && (FOODS[sel] || ITEMS[sel]) ? `<div class="row"><div class="g"><b>${fnam
   },
   gift(id) {
     const done = S.gifted[id] === S.day, xdone = S.extra[id] === S.day, tr = S.tried[id] || {};
-    const last = k => k === 'mix' || k === 'burnt' ? 1 : 0;   // 잡탕과 탄 요리는 늘 요리 맨 아래
+    const last = k => k === 'mix' || k === 'burnt' ? 2 : PLAIN[k] ? 1 : 0;   // 잡탕과 탄 요리는 늘 요리 맨 아래
     const ds = Object.keys(S.dish).sort((a, b) => last(a) - last(b)).map(k => `<div class="row">${dic(k, 30)}<span class="g">${DISH[k].n}<small>${DISH[k].d} · ${S.dish[k]}개</small></span>${mark(tr[k])}<button class="btn y" data-a="give" data-x="${id},d:${k}" ${done ? 'disabled' : ''}>주기</button></div>`).join('');
     const ps = Object.keys(S.pot).map(k => { const p = pp(k); return `<div class="row">${pic(p, 30)}<span class="g">${pname(p)}${ctext(p)}<small>${S.pot[k]}병</small></span><b class="mark"></b><button class="btn y" data-a="give" data-x="${id},${k}" ${done ? 'disabled' : ''}>주기</button></div>`; }).join('');
     const as = Object.keys(S.art).map(a => `<div class="row">${aic(a, 30)}<span class="g">${ARTS[a].n}<small>${S.art[a]}개</small></span><button class="btn y" data-a="xgive" data-x="${id},${a}" ${xdone ? 'disabled' : ''}>주기</button></div>`).join('');
@@ -1974,7 +1976,7 @@ pad.addEventListener('contextmenu', e => e.preventDefault());
 const KD = { ArrowDown: 0, ArrowLeft: 1, ArrowRight: 2, ArrowUp: 3 };
 addEventListener('keydown', e => { if (e.target.tagName === 'TEXTAREA') return; if (e.target.tagName === 'INPUT') { if (e.key === 'Enter') e.target.blur(); return; } if (win === 'mg') mgKey(e); if (e.key in KD) { held = KD[e.key]; e.preventDefault(); } else if (e.key === 'z' || e.key === 'Enter' || e.key === ' ') press('a'); else if (e.key === 'x' || e.key === 'Escape') press('b'); });
 addEventListener('keyup', e => { if (e.key in KD && held === KD[e.key]) held = null; });
-const ICONS = [...new Set(Object.values(ITEMS).map(i => i.ic).concat(BOTTLE.map(b => 'potion/' + b), ['misc/plant-seed', 'misc/padlock'], MOBS.map(m => 'mob/' + m), Object.values(SLOT.sym).map(v => v[0]).filter(Boolean), GOV.map(o => o.ic), ZGEAR.map(o => o.ic), [DETOX.ic, 'misc/two-coins'], Object.values(ARTS).map(a => a.ic), Object.values(FOODS).map(f => f.ic), DISHES.map(d => d.ic), Object.values(DISHX).map(d => d.ic)))];
+const ICONS = [...new Set(Object.values(ITEMS).map(i => i.ic).concat(BOTTLE.map(b => 'potion/' + b), ['misc/plant-seed', 'misc/padlock'], MOBS.map(m => 'mob/' + m), Object.values(SLOT.sym).map(v => v[0]).filter(Boolean), GOV.map(o => o.ic), ZGEAR.map(o => o.ic), [DETOX.ic, 'misc/two-coins'], Object.values(ARTS).map(a => a.ic), Object.values(FOODS).map(f => f.ic), DISHES.map(d => d.ic), Object.values(DISHX).map(d => d.ic), Object.values(PLAIN).map(d => d.ic), Object.values(G90).map(o => o.ic)))];
 const loadIcon = p => fetch('assets/icons/' + p + '.svg').then(r => r.text()).then(t => { SVG[p] = t.replace('<svg ', '<svg width="256" height="256" '); }).catch(() => { });
 load();
 Promise.all(ICONS.map(loadIcon).concat(FILES.concat(PLFILES, Object.keys(PEOPLE).concat(Object.keys(KEEP), Object.keys(CAST)).map(k => 'people/' + k)).map(p => new Promise(r => { const i = new Image(); i.onload = () => { IMG[p.replace('objects/', 'objects/')] = i; r(); }; i.onerror = r; i.src = 'assets/' + p + '.png'; })))).then(() => {

@@ -147,7 +147,27 @@ const NICKS = ['새벽반D급', '포션없인못살아', '균열퇴근러', '10�
 const FARMSELL = ['rice', 'potato', 'tomato', 'strawberry', 'lemon', 'greens'];
 const CARTSELL = ['noodle', 'bread', 'tofu'], WITCHFOOD = ['oil', 'sugar', 'choco'];   // 야시장 먹거리 포장마차 / 마녀 가게 재료 칸(늘 판다). 남은 다섯(고기·생선·해산물·달걀·우유)이 식재료 좌판
 const FOODG = { meat: 14, fish: 10, seafood: 14, egg: 4, rice: 4, potato: 4, milk: 5, sugar: 4, tofu: 5, noodle: 5, bread: 5, oil: 4, tomato: 6, choco: 10, strawberry: 10, lemon: 8, greens: 5, tuna: 60, truffle: 60 };
-const COOK = { slot: 3, fail: .25, skcut: .02, floor: .2, markup: 1.15, plus: 2, burnt: 1, mix: 5 };  // 재료 하나에 실패 25%. 기술력 1마다 2%씩 덜고, 원래의 5분의 1 밑으로는 안 내려간다
+const COOK = { slot: 3, fail: .25, skcut: .02, floor: .2, markup: 1.15, plus: 2, burnt: 1, mix: 5, plain: 8 };  // 재료 하나에 실패 25%. 기술력 1마다 2%씩 덜고, 원래의 5분의 1 밑으로는 안 내려간다
+// 틀 요리(2026-12-10, 사용자 확정). 이름 붙은 요리는 아니지만 갈래가 맞는 조합은 잡탕 대신 이것이 나온다. 도감에 안 오르고, 누구에게나 그저 그런 선물이다. 이름·갈래·값은 임시
+const PLAIN = {
+  'g-bowl': { n: '평범한 덮밥', ic: 'food/bowl-of-rice', d: '밥에 이것저것 얹은 것' }, 'g-noodle': { n: '평범한 볶음면', ic: 'food/noodles', d: '면에 이것저것 넣고 볶은 것' },
+  'g-sand': { n: '평범한 샌드위치', ic: 'food/bread-slice', d: '빵 사이에 이것저것 끼운 것' }, 'g-potato': { n: '평범한 감자 볶음', ic: 'food/potato', d: '감자에 이것저것 넣고 볶은 것' },
+  'g-fry': { n: '평범한 튀김', ic: 'food/fried-fish', d: '기름에 튀긴 것' }, 'g-stir': { n: '평범한 볶음', ic: 'food/wok', d: '이것저것 넣고 볶은 것' },
+  'g-stew': { n: '평범한 스튜', ic: 'food/soup', d: '우유를 붓고 끓인 것' }, 'g-salad': { n: '평범한 샐러드', ic: 'food/cabbage', d: '채소를 썰어 섞은 것' },
+  'g-sweet': { n: '평범한 간식', ic: 'food/cookie', d: '달게 만든 것' }
+};
+Object.keys(PLAIN).forEach(k => { PLAIN[k].k = k; PLAIN[k].c = '#b8b2a2'; });
+const PLK = { base: ['rice', 'noodle', 'bread', 'potato'], prot: ['meat', 'fish', 'seafood', 'egg', 'tofu', 'tuna'], veg: ['tomato', 'greens', 'turnip', 'gourd', 'bamboo', 'cloud', 'fberry', 'truffle', 'wheat'],
+  sweet: ['sugar', 'choco', 'strawberry'], both: ['milk', 'lemon'], bake: ['milk', 'lemon', 'bread', 'egg', 'wheat'], of: { rice: 'g-bowl', noodle: 'g-noodle', bread: 'g-sand', potato: 'g-potato' } };
+// 그 재료들이 어느 틀에 드는지(없으면 null → 잡탕). 얼룩버섯이 끼거나, 단것과 짠것이 섞이거나, 밑재료끼리만이면 틀이 없다
+function plainOf(ids) {
+  const u = [...new Set(ids)], has = L => u.some(x => L.includes(x)), all = L => u.every(x => L.includes(x)); if (u.length < 2 || u.includes('shroom')) return null;
+  if (has(PLK.sweet)) return all(PLK.sweet.concat(PLK.bake)) ? 'g-sweet' : null;
+  const core = has(PLK.prot) || has(PLK.veg), oil = u.includes('oil'), base = PLK.base.find(b => u.includes(b));
+  if (base) return core || oil ? PLK.of[base] : null;
+  if (!core) return null;
+  return oil ? 'g-fry' : u.includes('milk') ? 'g-stew' : has(PLK.prot) ? 'g-stir' : 'g-salad';
+}
 // ---------- 호감과 선물 (기획 「호감이 오르는 양」). 취향표는 js/tastes.js
 const AFF = { main: 120, sub: 60, talk: 2, ask: 4, req: 4, gift: { '*': 10, h: 4, '-': 2, x: 0 }, potion: [0, 2, 2, 4, 6], gate90: 90, gate60: 60 };
 // 관상 아티팩트: 지도윤의 세공점(10 상점가). per d 하루 1개, w 주 1개. 값은 임시
