@@ -291,6 +291,10 @@ function meet(id) {
   if (KEEP[id]) return meetKeep(id);
   if (CAST[id]) return meetCast(id);
   if (id === 'sosia' && dzOn()) { const z = dzOn(); return talk(id, shown(z.as), [z.line]); }   // 변장 중: 그 사람의 대사 한 마디만 되풀이한다
+  if (id === 'enjeo' && S.scene === 'junk' && !overTalk && S.met[id] !== undefined) {   // 엔저: 계산대를 돌아 옆에서 말을 걸면 더 줄 게 없다고 한다. 첫날만 셋째부터 네 줄이 더 있고, 다음 날부터는 첫 줄만 되풀이한다
+    const E = TALK.enjeo, f = S.flag; if (!f.ensd) f.ensd = S.day; const today = f.ensd === S.day; if (today) f.ensn = (f.ensn || 0) + 1; save();
+    const k = f.ensn - 3; return talk(id, id, [!today || k < 0 ? E.side[0] : k < E.side2.length ? E.side2[k] : txt(pickOf(E.end.filter(x => typeof x === 'string')))], 1);
+  }
   const T = TALK[id], n = id, tf = tfOf(id), ever = S.met[id] !== undefined, first = S.met[id] !== S.day;
   if (stEnd(id)) return talk(id, n, [STORY[id][stEnd(id)].end], 1);   // 스토리를 본 날은 그 스토리의 종료 대사만
   if (disg(id)) { const again = S.dsg === S.day; S.dsg = S.day; save(); return talk(id, n, [again ? DISG2 : pickOf(DISG)]); }
@@ -429,7 +433,7 @@ function talkDraw() {
   else if ((disg(id) || dzt) && !st) acts = `<div class="tacts"><button class="btn" data-a="talkend">떠나기</button></div>`;
   else if (talkS.ask && last) pick = talkS.ask.o.map((o, i) => `<button class="btn" data-a="pick" data-x="${i}">${o[0]}</button>`).join('');
   else if (talkS.menu === 'enc' && last) acts = `<div class="tacts"><button class="btn" data-a="talkend">돌아가기</button></div>`;
-  else if (talkS.menu && last) acts = `<div class="tacts">${S.gifted[id] !== S.day ? `<button class="btn y" data-a="gift" data-x="${id}">선물</button>` : S.extra[id] !== S.day && Object.keys(S.art).length ? `<button class="btn y" data-a="gift" data-x="${id}">장신구</button>` : '<button class="btn" disabled>선물함</button>'}${id === 'enjeo' && S.scene === 'junk' ? `<button class="btn" data-a="rereq">의뢰 <span class="num" style="color:#ffd978">${JUNK.req}</span></button>` : ''}${RWB[id] && rw(id) ? `<button class="btn" data-a="rw" data-x="${id}">${RWB[id]}</button>` : ''}<button class="btn" data-a="talkend">떠나기</button></div>`;
+  else if (talkS.menu && last) acts = `<div class="tacts">${S.gifted[id] !== S.day ? `<button class="btn y" data-a="gift" data-x="${id}">선물</button>` : S.extra[id] !== S.day && Object.keys(S.art).length ? `<button class="btn y" data-a="gift" data-x="${id}">장신구</button>` : '<button class="btn" disabled>선물함</button>'}${id === 'enjeo' && S.scene === 'junk' ? `<button class="btn" data-a="rereq">의뢰 갈기 <span class="num" style="color:#ffd978">${JUNK.req}</span></button>` : ''}${RWB[id] && rw(id) ? `<button class="btn" data-a="rw" data-x="${id}">${RWB[id]}</button>` : ''}<button class="btn" data-a="talkend">떠나기</button></div>`;
   // B 단추는 대화 상자에 가려서 안 눌리니 상자 모서리에 같은 일을 하는 단추를 둔다
   const once = talkS.once || ''; talkS.once = '';
   e.innerHTML = `<div class="tstage${talkS.gray ? ' gray' : ''}"${talkS.dark ? ' style="background:#05080f"' : ''}>${img ? `<img class="px" src="assets/stand/${img}.png" alt="">` : ''}${talkS.rain ? '<i class="tov rain"></i>' : ''}<i class="tov${talkS.dk ? ' dk' : ''}${once ? ' ' + once : ''}"></i>${st ? `<i class="bar t ${talkS.bar}"></i><i class="bar b ${talkS.bar}"></i>` : ''}${talkS.stat ? statHtml(id) : pick ? `<div class="tpick">${pick}</div>` : ''}</div><div class="tbox${talkS.gl ? ' glitch' : ''}"><b class="tname"${nm ? '' : ' style="visibility:hidden"'}>${nm || '-'}</b>${st ? '' : '<button class="tb" data-k="b" aria-label="상태창">B</button>'}<button class="ttext" data-a="talknext"><span${nar ? ' class="nar"' : ''}>${talkS.typ ? '' : line}</span>${acts || pick ? '' : '<i class="tnext">▼</i>'}</button>${acts}</div>`;
@@ -1569,7 +1573,8 @@ const A = {
     for (let i = 0; i < n; i++) { const [b, g] = jboxOut(k, id); give(b === 'inv' ? S.inv : b === 'seed' ? S.seed : S.food, g, 1); const nm = b === 'food' ? FOODS[g].n : ITEMS[g].n + (b === 'seed' ? ' 씨앗' : ''), q = L.find(e => e[0] === b + g); q ? q[1]++ : L.push([b + g, 1, b === 'food' ? fic(g, 22) : b === 'seed' ? sic(g, 22) : iic(g, 22), nm]); }
     give(bag, id, -n); jboxL = L; cnt('junk', 1); sfx('plop'); save(); W.jbox(); },
   // 의뢰 갱신: 엔저에게 수수료를 내면 일반 의뢰 둘이 새것으로 바뀐다. 이미 들어준 것이었어도 둘이 새로 온다
-  rereq() { if (!talkS || talkS.who !== 'enjeo') return; if (S.gold < JUNK.req) { SND.no(); return say('골드가 모자라다.'); }
+  rereq() { if (!talkS || talkS.who !== 'enjeo') return; if (!S.flag.rereq) { S.flag.rereq = 1; save(); talkS.q = [TALK.enjeo.rehow[0]]; return talkNext(); }   // 처음 누르면 돈을 안 받고 무엇인지 말해 준다
+    if (S.gold < JUNK.req) { SND.no(); return say('골드가 모자라다.'); }
     S.gold -= JUNK.req; S.req = [genG(), genG()].concat(S.req.filter(q => (q.ty || 'g') !== 'g')); sfx('coin'); lastGold = S.gold; hud(); save(); talkS.q = [pickOf(TALK.enjeo.rereq)]; talkNext(); },
   invite(id) { if ((S.rank || 0) < INVITE.r || S.invd === S.day || S.gold < INVITE.g || !PEOPLE[id] || PEOPLE[id].fix) return SND.no(); S.gold -= INVITE.g; S.invd = S.day; S.invite = { d: S.day + 1, id }; sfx('buy'); lastGold = S.gold; hud(); save(); W.desk('s'); },
   aid() { if (S.flag.aid || S.gold > AID.under) return SND.no(); S.flag.aid = 1; S.gold += AID.g; sfx('coins'); lastGold = S.gold; hud(); save(); W.desk(); },
