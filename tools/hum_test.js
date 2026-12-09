@@ -9,7 +9,7 @@ const test = `
 ;(() => { const out = {}; const ids = Object.keys(PEOPLE);
   const base = () => { S = fresh(); newDay(); S.aff = {}; S.best = {}; S.tried = {}; S.ht = {}; };
   base(); out['이름을 아는 사람이 없으면'] = humTip();
-  base(); openUp('bore', ''); ['daniel', 'geiz'].forEach(id => openUp(id, 'name')); const seen = {}; for (let i = 0; i < 20; i++) { const t = humTip(); seen[t.slice(0, 4)] = (seen[t.slice(0, 4)] || 0) + 1; } out['이름 연 두 사람만, 들은 줄은 다시 안 함'] = JSON.stringify(seen);
+  base(); openUp('bore', ''); ['daniel', 'geiz'].forEach(id => openUp(id, 'name')); const seen = {}; for (let i = 0; i < 20; i++) { const t = humTip() || '없음'; seen[t.slice(0, 4)] = (seen[t.slice(0, 4)] || 0) + 1; } out['이름 연 두 사람만, 들은 줄은 다시 안 함'] = JSON.stringify(seen);
   // 종류 비율: 가장 좋아하는 것을 안 준 사람 하나
   let c = { b: 0, l: 0, h: 0 }; for (let i = 0; i < 4000; i++) { base(); openUp('noah', 'name'); const t = humTip(); c['blh'[KTALK.humming.tips.noah.indexOf(t)]]++; } out['안 줬을 때 첫 귀띔 b/l/h'] = JSON.stringify(c);
   c = { b: 0, l: 0, h: 0 }; for (let i = 0; i < 1000; i++) { base(); openUp('noah', 'name'); S.best.noah = 1; const t = humTip(); c['blh'[KTALK.humming.tips.noah.indexOf(t)]]++; } out['가장 좋아하는 것을 준 뒤'] = JSON.stringify(c);
