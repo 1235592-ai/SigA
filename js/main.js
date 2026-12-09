@@ -859,7 +859,7 @@ function drink(k) {
   else if (p.c === '04') { S.boost++; m = '솥에 기운이 감돈다.'; }
   else if (p.c === '01') { S.zeal = { d: S.day, lv: Math.max(p.ct, zealNow()) }; m = '몸이 달아오른다. 하루 동안 지속된다.'; }
   else if (p.c === '45') { S.resist = { d: S.day, lv: Math.max(p.ct, resistLv()) }; m = ['', '약한 독 내성', '독 내성', '강한 독 내성', '강한 독 내성'][p.ct] + '이 생겼다. 하루 동안 지속된다.'; }
-  else if (OPP.includes(p.c)) { const [key, label] = { '03': ['cp', '전투력'], '14': ['sk', '기술력'], '25': ['max', '마력량'] }[p.c], g = Math.max(.1, r1(S[key] * (.01 + Math.random() * .01))); S[key] = r1(S[key] + g); m = `${label} +${g}`; }   // 성장: 극. 한 병에 1~2%, 몰아 마셔도 줄지 않는다
+  else if (OPP.includes(p.c)) { const [key, label] = { '03': ['cp', '전투력'], '14': ['sk', '기술력'], '25': ['max', '마력량'] }[p.c], g = Math.max(.1, r1(S[key] * XGROW)); S[key] = r1(S[key] + g); m = `${label} +${g}`; }   // 성장: 극. 한 병에 5% 고정, 몰아 마셔도 줄지 않는다
   else if (p.c === '024') { m = [grow('cp', '전투력', p.ct), grow('max', '마력량', p.ct), grow('sk', '기술력', p.ct)].join(' '); }
   else if (p.c === '135') { S.lure = { d: S.day, lv: Math.max(p.ct, lureNow()) }; m = '달큰한 향이 퍼진다. 하루 동안 지속된다.'; }
   else if (p.c === '13') {

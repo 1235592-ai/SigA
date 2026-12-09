@@ -111,7 +111,9 @@ const GAIN = [0, 1, 2, 4, 7];        // 성장 계열이 올려 주는 양
 const MPBACK = [0, 10, 20, 35, 60];  // 마력 회복량
 const COST = { brew: 6, scan: 3 };
 // 수련(6구역 각원 수련실): 한 번에 마력량의 rate 만큼(적어도 min) 마력을 쓰고 gain 만큼 오른다. 마력이 바닥나면 다른 일처럼 절반·4분의 1·10분의 1. 투지 포션은 등급만큼 더 얹는다. 숫자는 임시
-const TRAIN = { body: { n: '신체 수련', stat: 'cp', label: '전투력', gain: 1 }, mana: { n: '마력 수련', stat: 'max', label: '마력량', gain: 1 }, rate: .3, min: 10, zeal: [0, .25, .5, 1, 1.5] };
+const TRAIN = { body: { n: '신체 수련', stat: 'cp', label: '전투력', gain: 1 }, mana: { n: '마력 수련', stat: 'max', label: '마력량', gain: 1 }, rate: .3, min: 10, zeal: [0, .25, .5, 1, 1.5], from: 60, per: 30, add: .5 };   // 오르는 양: 그 능력치가 from부터 per마다 add씩 는다(60에 1.5, 90에 2. 사용자 확정 2026-12-10)
+const trainGain = t => t.gain + TRAIN.add * Math.max(0, Math.floor((S[t.stat] - TRAIN.from) / TRAIN.per) + 1);
+const XGROW = .05;   // 성장: 극 한 병이 올리는 비율(고정. 사용자 확정 2026-12-10)
 // 수련 미니게임(2026-12-07. 숫자는 전부 임시. 사용자가 해 보면서 맞춘다). 결과는 잘함 1 / 어중간 .5 / 망침 0. 한 판은 10초 안
 // k: 어느 수련인지. good·ok: 잘함·어중간의 문턱(게임마다 재는 것이 다르다)
 const MINI = {
