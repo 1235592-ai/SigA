@@ -157,8 +157,9 @@ function mix(ids, eff) {
   let m = -1; net.forEach((x, i) => { if (x >= TH[0] && (m < 0 || x > net[m])) m = i; });
   const ts = net.map(tier); if (ts[0] && ts.every(t => t === ts[0])) return { net, m, t: ts[0], c: 'all', ct: ts[0] };   // 여섯이 전부 같은 등급: 만능. 전부 최상급이면 엘릭서
   let c = null, cm = 0;
-  const best = (L, th) => L.forEach(k => { const q = Math.min(...[...k].map(i => net[+i])); if (q >= th && q > cm) { cm = q; c = k; } });
-  best(OPP, TH[3]); if (!c) best(TRI, TH[1]); if (!c) best(PAIRS, TH[0]);   // (엘릭서 >) 극 > (만능 >) 삼각 > 두 방향. 등급은 가장 낮은 방향을 따른다
+  // 조합은 낮은 쪽이 높은 쪽의 절반 이상일 때만 붙는다(두 방향·삼각. 2026-12-11). 한쪽만 높으면 그 방향 단독 포션이 된다
+  const best = (L, th, half) => L.forEach(k => { const xs = [...k].map(i => net[+i]), q = Math.min(...xs); if (q >= th && q > cm && (!half || q >= Math.max(...xs) * HALF)) { cm = q; c = k; } });
+  best(OPP, TH[3]); if (!c) best(TRI, TH[1], 1); if (!c) best(PAIRS, TH[0], 1);   // (엘릭서 >) 극 > (만능 >) 삼각 > 두 방향. 등급은 가장 낮은 방향을 따른다
   return { net, m, t: m < 0 ? 0 : tier(net[m]), c, ct: c ? tier(cm) : 0 };
 }
 
@@ -258,10 +259,17 @@ function pickAsk(id) {
 // 상태: 드물게 하루 하나가 뜬다(날짜로 정해진다). perm 은 늘 떠 있다. 보이는지는 마력량에 달렸다
 function stateNow(id) {
   const T = TALK[id]; if (!T || !T.st || (S.stcure && S.stcure.d === S.day && S.stcure.id[id])) return null; const ks = Object.keys(T.st).filter(k => !T.st[k].perm); if (!ks.length) return null;
-  const R = rng(sd() + S.day * 53 + Object.keys(TALK).indexOf(id) * 7 + 11), k = R() < STATE.p ? ks[Math.floor(R() * ks.length)] : null; return k && T.st[k].stick && tfOf(id)['see:' + k] && !(S.stsee && S.stsee.d === S.day && S.stsee.id[id]) ? null : k;   // stick: 한 번 본 뒤로는 늘 떠 있는 상태라 날마다 뽑지 않는다(본 그날은 그대로 둔다)
+  const R = rng(sd() + S.day * 53 + Object.keys(TALK).indexOf(id) * 7 + 11), k0 = R() < STATE.p ? ks[Math.floor(R() * ks.length)] : null, k = k0 || (eyeOn(id) ? ks[Math.floor(R() * ks.length)] : null); return k && T.st[k].stick && tfOf(id)['see:' + k] && !(S.stsee && S.stsee.d === S.day && S.stsee.id[id]) ? null : k;   // stick: 한 번 본 뒤로는 늘 떠 있는 상태라 날마다 뽑지 않는다(본 그날은 그대로 둔다)
 }
 const stPerm = (id, k) => TALK[id].st[k].perm || !!(TALK[id].st[k].stick && tfOf(id)['see:' + k]);
-const stSees = (id, k) => { const s = TALK[id].st[k], g = STATG[STAT[id][0]]; return S.max >= (s.need !== undefined ? s.need : isFinite(g) ? g * STATE.half : 0); };
+// 개안 포션: 마신 날 처음 살핀 몇 사람(등급에 따라 EYEN)은 숨은 상태가 뜬다. 없던 상태는 생기고, 마력량이 모자라 안 보이던 것은 보인다. 이미 보이는 사람은 횟수를 안 쓴다
+function eyeTry(id) {
+  const e = S.eye, T = TALK[id]; if (!eyeLv() || e.id[id] || Object.keys(e.id).length >= EYEN[e.lv] || !PEOPLE[id] || !T || !T.st) return;
+  if ((S.stcure && S.stcure.d === S.day && S.stcure.id[id]) || !Object.keys(T.st).some(k => !T.st[k].perm)) return;
+  const cur = stateNow(id); if (cur && stSees(id, cur)) return;
+  e.id[id] = 1; save();
+}
+const stSees = (id, k) => { const s = TALK[id].st[k], g = STATG[STAT[id][0]]; return (eyeOn(id) && !s.perm) || S.max >= (s.need !== undefined ? s.need : isFinite(g) ? g * STATE.half : 0); };
 const stSeen = id => S.stsee && S.stsee.d === S.day && S.stsee.id[id], stSaid = id => S.stsaid && S.stsaid.d === S.day && S.stsaid.id[id];
 const stHit = (ans, p) => ans.some(a => a[0] === 'm' ? !p.c && p.m === +a[1] : p.c === a);
 // {it} 자리에 물건 이름을 넣고 뒤의 조사를 받침에 맞춘다(나무딱지예요 / 열독침이에요)
@@ -331,19 +339,23 @@ function meet(id) {
   // 상태 대사는 덤이다: 상태창에서 상태를 본 뒤 말을 걸면 나오고, 맞는 포션을 받을 때까지 다시 걸 때마다 나온다. 늘 있는 상태(perm)는 한 번만 말한다
   const cur = stateNow(id), stl = cur && stSeen(id) && !(S.stcure && S.stcure.d === S.day && S.stcure.id[id]), pm = Object.keys(T.st || {}).find(k => stPerm(id, k) && tf['see:' + k] && !tf['said:' + k]);
   const stLine = () => { if (pm) { tf['said:' + pm] = 1; return pickOf(T.st[pm].say); } return pickOf(T.st[cur].say); };
+  // 폭발 포션으로 머리가 바뀐 날: 메인·서브가 한 번씩 한마디 한다(초면에는 안 한다). 소시아는 제 머리와 같은 모양이면 다른 말을 한다
+  const hk = hairNow(), hsay = ever && hk && T.hair && !(S.hairsaid && S.hairsaid.d === S.day && S.hairsaid.id[id]);
+  const hairLine = () => { if (!S.hairsaid || S.hairsaid.d !== S.day) S.hairsaid = { d: S.day, id: {} }; S.hairsaid.id[id] = 1; return hk === 4 && T.hair4 ? T.hair4 : T.hair; };
   let L = [], ask = null;
   if (first) {
     S.met[id] = S.day; talkSnd(addAff(id, AFF.talk));
     if (!ever) { L = T.first.slice(); openUp(id, T.fo); if (L.length <= 2) L = L.concat(dayLines(id, 1)); }   // 초면: 첫인사와 일상 하나. 첫인사가 두 줄을 넘으면 일상은 뺀다
     else {   // 그 뒤: 인사 하나와 대사 하나. 대사 자리는 칸을 여는 말이 먼저고, 없으면 가끔 선택지, 아니면 일상
       L.push(S.scene === 'yard' && T.inv ? pickOf(T.inv) : tf.thx ? pickOf(T.thx) : lineOf(id, T.hi)); if (S.scene !== 'yard') delete tf.thx;   // 초대장으로 집 앞에 온 날은 인사가 그 대사다. 그 뒤 대사는 장소나 옆 사람을 타지 않는 것만 나온다(조건이 알아서 걸러진다)
+      if (hsay) L.push(hairLine());
       if (pm || stl) L.push(stLine());
       const inf = infoNow(id);
       if (inf.length) { const I = pickOf(inf); L.push(I[0]); openUp(id, I[1]); }
       else if (Math.random() < STATE.ask && (ask = pickAsk(id))) L = L.concat(ask.q);
       else L = L.concat(dayLines(id, 1));
     }
-  } else L = [pm || stl ? stLine() : lineOf(id, T.end)];   // 같은 날 다시 걸면 종료 대사만
+  } else L = [pm || stl ? stLine() : hsay ? hairLine() : lineOf(id, T.end)];   // 같은 날 다시 걸면 종료 대사만
   save(); talk(id, n, L, 1, ask);
 }
 function giveTo(id, k) {
@@ -428,12 +440,12 @@ function failOut() { const e = $('#win'); win = 'fading'; e.className = 'solid';
   requestAnimationFrame(() => requestAnimationFrame(() => { const d = e.firstChild; if (d) d.style.opacity = 1; })); setTimeout(() => { failHome(); settle(); }, 1100); }
 let meBack = null;   // 메뉴 상태창 목록에서 사람을 열었을 때 그 목록의 스크롤 자리
 let mapBack = null;   // 지도에서 탐색·토벌·마주침으로 들어갔으면, 끝나고 창을 닫을 때 그 구역 지도를 다시 연다
-function close() { meBack = null; mapPick = null; if (win === 'talk') cutBack(); if (win === 'codex' && C.back) { const b = C.back; C.back = 0; return b === 2 ? W.pot() : W.cook(); } if (!win) return;
+function close() { meBack = null; mapPick = null; const aft = win === 'talk' && talkS && !talkS.story ? talkS.after : null; if (aft) { talkS.after = null; talkS = null; } if (win === 'talk') cutBack(); if (win === 'codex' && C.back) { const b = C.back; C.back = 0; return b === 2 ? W.pot() : W.cook(); } if (!win) return;
   if (win === 'fading') return;
   if (win === 'hunted' && S.fail === S.day) { mapBack = null; return failOut(); }   // 토벌에 실패한 날은 여기서 끝난다
   if (mapBack !== null && win !== 'map' && win !== 'hunting') { const z = mapBack; mapBack = null; talkS = null; $('#mm').style.display = ''; W.map(z); return; }
     // 이미 닫혀 있으면 아무것도 안 한다(뒤로가기를 두 번 부르지 않게)
-  win = null; sel = null; $('#mm').style.display = ''; $('#win').style.display = 'none'; hud(); save(); setTimeout(() => { if (!win && history.state && history.state.w) history.back(); }, 0); }
+  win = null; sel = null; $('#mm').style.display = ''; $('#win').style.display = 'none'; hud(); save(); setTimeout(() => { if (!win && history.state && history.state.w) history.back(); }, 0); if (aft) aft(); }
 // 대화 화면: 장면을 가라앉히고 그 위에 스탠딩을 세운다. 그림은 assets/stand (한 칸이 화면 1픽셀). STAND 에 없는 사람은 스탠딩 없이 대사만 뜬다
 const STAND = { daniel: '박다니엘', geiz: '가이츠', theo: '테오도르', jaun: '허자운', sosia: '소시아',
   juhwan: '방주환', akasha: '헌터 아카샤', noah: '노아', enjeo: '엔저', sion: '시온', ain: '아인', juho: '박주호', bore: '연보레', zen: '젠', humming: '허밍버드', unha: '서운하' };
@@ -446,7 +458,7 @@ function talkNext() {
   if (talkS && (talkS.ch || talkS.sw)) return;
   if (talkS && talkS.ask && talkS.line !== undefined && !talkS.q.length) return;   // 선택지가 떠 있으면 골라야 넘어간다
   if (talkS && talkS.story) return talkS.q.length ? storyNext() : storyOut();
-  if (!talkS || !talkS.q.length) { talkS = null; return close(); }
+  if (!talkS || !talkS.q.length) { if (!(talkS && talkS.after)) talkS = null; return close(); }
   talkS.line = talkS.q.shift(); talkS.stat = 0; if (talkS.ask && !talkS.q.length) talkS.chw = 1; talkDraw();
 }
 function talkDraw() {
@@ -516,6 +528,14 @@ function storyPlay(id, lv, stat) {   // stat: 상태창을 연 채로 시작한�
   // 컷씬 들어가기: 화면이 어두워졌다가, 밝아지면서 위아래 검은 띠가 내려온다. 그동안은 눌러도 반응이 없다
   cutOn(1); later(() => { if (talkS !== ts || win !== 'talk') return cutOn(0); storyNext(); if (stat) { ts.stat = 1; talkDraw(); } cutOn(0); later(() => { ts.lock = 0; }, 450); }, 330);
 }
+// 회상 포션을 마신 날 잠자리에 들면 본 스토리 하나를 꿈으로 다시 본다. 어두운 화면 위에서 흐르고, 끝나면 여느 날처럼 정산으로 간다
+const dreamOn = () => S.dream === S.day, ORD = ['첫', '두', '세', '네', '다섯', '여섯'];
+function dreamPlay(id, lv) {
+  const ts = talkS = { who: id, name: null, q: STORY[id][lv].L.slice(), menu: 1, ask: null, story: { id, lv, fin: 1, re: 1 }, und: id === 'sosia' && lv === 120 ? 0 : 1, lock: 1, bar: 'in', dark: 1 };
+  if (id === 'sosia' && lv === 120) talkS.img = 'sion';
+  win = 'talk'; $('#mm').classList.remove('on'); $('#mm').style.display = 'none'; held = null; if (!(history.state && history.state.w)) history.pushState({ w: 1 }, '');
+  cutOn(1); later(() => { if (talkS !== ts || win !== 'talk') return cutOn(0); storyNext(); cutOn(0); later(() => { ts.lock = 0; }, 450); }, 330);
+}
 // 컷씬 안에서만 장소를 옮긴다. 원래 자리는 S.cutb 에 적어 두고 스토리가 끝나면(중간에 닫아도) 돌아온다. 옮겨 간 곳에는 사람을 세우지 않는다
 function cutGo(sc, x, y, d) { if (!S.cutb) S.cutb = [S.scene, S.px, S.py, S.dir]; S.scene = sc; S.px = x; S.py = y; S.dir = d; anim = null; }
 function cutBack() { if (!S.cutb) return; [S.scene, S.px, S.py, S.dir] = S.cutb; delete S.cutb; anim = null; }
@@ -524,12 +544,14 @@ const cutOn = on => { const c = $('#cut'); if (c) c.classList.toggle('on', !!on)
 // 컷씬 나가기: 띠가 걷히고, 어두워졌다 밝아지면 원래 자리다
 function storyOut() {
   const ts = talkS; if (!ts || ts.lock) return; ts.lock = 1; ts.bar = 'out'; talkDraw();
-  later(() => { if (talkS !== ts || win !== 'talk') return; cutOn(1); later(() => { if (talkS === ts && win === 'talk') { talkS = null; cutBack(); close(); } cutOn(0); }, 330); }, 380);
+  later(() => { if (talkS !== ts || win !== 'talk') return; cutOn(1); later(() => { if (talkS === ts && win === 'talk') { talkS = null; cutBack(); close(); if (ts.story.re) settle(); } cutOn(0); }, 330); }, 380);
 }
 function storyFx(code) {
+  const re = talkS.story && talkS.story.re;   // 회상: 장소는 안 옮기고(어두워졌다 밝아지기만), 기록을 남기는 효과는 다시 안 일어난다
   code.split(' ').forEach(c => {
+    if (re && (c === 'mpfull' || c === 'openname' || c === 'realname' || c === 'recipe')) return;
     if (c === 'shake') fxOn('#app', 'fx-shake'); else if (c === 'thud') { sfx('anvil', 0, .8); fxOn('#app', 'fx-big'); } else if (c === 'zap') { sfx('zap', 0, .6); talkS.once = 'flash'; }
-    else if (c === 'gym') cutGo('gym', 7, 7, 3); else if (c === 'flash' || c === 'fade') talkS.once = c; else if (c === 'dark1' || c === 'dark0') talkS.dk = c === 'dark1'; else if (c === 'gray1' || c === 'gray0') talkS.gray = c === 'gray1';
+    else if (c === 'gym') { if (re) talkS.once = 'fade'; else cutGo('gym', 7, 7, 3); } else if (c === 'flash' || c === 'fade') talkS.once = c; else if (c === 'dark1' || c === 'dark0') talkS.dk = c === 'dark1'; else if (c === 'gray1' || c === 'gray0') talkS.gray = c === 'gray1';
     else if (c === 'glitch1' || c === 'glitch0') { talkS.gl = c === 'glitch1'; if (talkS.gl) sfx('zap', 0, .35); } else if (c === 'rain') talkS.rain = 1; else if (c.slice(0, 4) === 'fast') talkS.typ = +c[4];
     else if (c.slice(0, 5) === 'name:') talkS.nm = c.slice(5) || null; else if (c.slice(0, 6) === 'stand:') talkS.img = c.slice(6) || null;
     else if (c === 'mpfull') { S.mp = cap(); hud(); } else if (c === 'openname') openUp('bore', 'name'); else if (c === 'realname') tfOf('daniel').real = 1; else if (c === 'recipe') storyRecipe(talkS.who);
@@ -538,11 +560,11 @@ function storyFx(code) {
 function storyNext() {
   let it = talkS.q.shift();
   while (it && it.fx) { storyFx(it.fx); it = talkS.q.shift(); }
-  if (it && it.by) it = (it.o[(S.sv || {})[it.by] | 0] || it.o[0])[1];
+  if (it && it.by) it = (it.o[(talkS.sv || S.sv || {})[it.by] | 0] || it.o[0])[1];
   if (!it) { storyDone(); return storyOut(); }
   talkS.sp = it[0]; talkS.line = it[1]; talkS.stat = 0; const nx = talkS.q[0];
   if (nx && nx.o && !nx.by) talkS.ch = talkS.q.shift();
-  else if (nx && nx.fx === 'cut') { talkS.q.shift(); const zs = huntsLeft(); if (zs.length) talkS.ch = { cut: zs, o: zs.map(z => [zname(z) + ' ' + huntsToday()[z].col + '색급', null]) }; }
+  else if (nx && nx.fx === 'cut') { talkS.q.shift(); const zs = talkS.story.re ? [] : huntsLeft(); if (zs.length) talkS.ch = { cut: zs, o: zs.map(z => [zname(z) + ' ' + huntsToday()[z].col + '색급', null]) }; }
   if (talkS.ch) talkS.chw = 1;
   if (!talkS.q.length && !talkS.ch) storyDone();
   talkDraw();
@@ -551,7 +573,7 @@ function storyNext() {
 function storyPick(i) {
   const c = talkS && !talkS.lock && !talkS.chw && talkS.ch; if (!c) return; talkS.ch = null;
   if (c.cut) { const z = c.cut[+i]; if (!S.hunted || S.hunted.d !== S.day) S.hunted = { d: S.day, z: {} }; S.hunted.z[z] = 1; }
-  else { if (c.key) (S.sv = S.sv || {})[c.key] = +i; talkS.q.unshift(c.o[+i][1]); if (c.o[+i][2]) talkS.q.unshift({ fx: c.o[+i][2] }); }
+  else { if (c.key) (talkS.story.re ? (talkS.sv = talkS.sv || Object.assign({}, S.sv)) : (S.sv = S.sv || {}))[c.key] = +i; talkS.q.unshift(c.o[+i][1]); if (c.o[+i][2]) talkS.q.unshift({ fx: c.o[+i][2] }); }
   save(); storyNext();
 }
 // ---------- 호감 60 보상: 60 스토리를 본 뒤로 켜진다. 단추형 일곱(대화 창 단추), 규칙형 일곱. 숫자는 전부 임시(기획 「호감 60 보상」)
@@ -642,7 +664,7 @@ function statHtml(id) {
     food = ['*', 'h', 'x'].filter(row).map(g => `<div class="sfood">${mark(g)}<span>${row(g)}</span></div>`).join('') || q;
     hearts = `<div class="shearts" role="img" aria-label="호감 하트 ${cap}개 중 ${v / 2}개">${hearts}</div>`; }
   let stl = '';
-  if (TALK[id] && TALK[id].st) { const T = TALK[id].st, cur = stateNow(id), vis = Object.keys(T).filter(k => (stPerm(id, k) || k === cur) && stSees(id, k)), can = Object.keys(T).some(k => stSees(id, k));
+  if (TALK[id] && TALK[id].st) { eyeTry(id); const T = TALK[id].st, cur = stateNow(id), vis = Object.keys(T).filter(k => (stPerm(id, k) || k === cur) && stSees(id, k)), can = Object.keys(T).some(k => stSees(id, k));
     vis.forEach(k => { if (T[k].stick) tfOf(id)['see:' + k] = 1; if (T[k].perm) tfOf(id)['see:' + k] = 1; else if (k === cur) { if (!S.stsee || S.stsee.d !== S.day) S.stsee = { d: S.day, id: {} }; S.stsee.id[id] = 1; } }); if (vis.length) save();
     stl = `<div class="line"><span>상태</span>${vis.length ? `<b>${vis.map(k => T[k].n).join(' ')}</b>` : can ? '<b>–</b>' : q}</div>`; }
   return `<div class="stat"><div class="sname">${name}</div>${hearts}
@@ -691,11 +713,14 @@ const SND = {
 // ---------- 밭
 const plotAt = (x, y) => PLOTS.findIndex(p => p[0] === x && p[1] === y);
 const live = () => S.plots.slice(0, nplot());
+// 결실 포션을 마신 날은 거둔 칸마다 씨앗이 같이 나올 수 있다(황금순 제외)
+const fruitNow = () => S.fruit && S.fruit.d === S.day ? S.fruit.lv : 0;
+const fruitSeed = id => { if (ITEMS[id].k === 'g' || Math.random() >= FRUITP[fruitNow()]) return 0; give(S.seed, id, 1); return 1; };
 function harvest(i) {
   let out = [];
   (S.up.multi ? live() : [S.plots[i]]).forEach(p => {
     if (!ripe(p)) return;
-    const n = yieldOf(p); give(S.inv, p.id, n); out.push(ITEMS[p.id].n + ' ' + n);
+    const n = yieldOf(p); give(S.inv, p.id, n); out.push(ITEMS[p.id].n + ' ' + n); if (fruitSeed(p.id)) out.push(ITEMS[p.id].n + ' 씨앗 1');
     p.id = null; p.st = 0; p.wet = false; p.mul = 0;
   });
   SND.pick(); say('거뒀다: ' + out.join(', ')); save();
@@ -710,33 +735,34 @@ function sow(i, id, m) {   // m: 심을 칸 수(1, 5, 'all'). 한 번에 심기�
 let plowS = -1;
 function unsow(i) { const p = S.plots[i]; if (!p.id || p.d !== S.day || p.st) return; give(S.seed, p.id, 1); const n = ITEMS[p.id].n; p.id = null; p.wet = false; p.mul = 0; SND.pick(); save(); close(); say(n + ' 씨앗을 도로 거뒀다.'); }
 function plow(i) { const p = S.plots[i]; if (!p.id || ripe(p)) return; if (plowS !== i) { plowS = i; return W.plot(i); } plowS = -1; p.id = null; p.st = 0; p.wet = false; p.mul = 0; SND.plant(); save(); close(); say('갈아엎었다.'); }
+// 밭에 뿌리는 포션(2026-12-11 개편): 생장(물+식물)은 자라게 하고, 지력(식물+대지)은 빈 칸을 기름지게 하고, 변이(식물+독)는 자라는 작물을 다른 방향의 같은 급 작물로 바꾼다. 식물 단독은 밭에 안 듣는다
+const mutOk = pl => !!pl.id && !ripe(pl) && ITEMS[pl.id].k !== 'g';
 function plotFx(p, pl) {
   const f = [];
-  if (p.m === 3 && pl.id && !ripe(pl)) f.push(hungry(pl) ? '' : '바로 자란다');
   if (p.c && !S.known[p.c]) f.push('???');
-  else if (p.c === '34' && pl.lv < 4 && p.ct >= pl.lv + 1) f.push('칸 단계 +1');
-  else if (p.c === '35') f.push('다음 수확 ×' + (1 + p.ct));
+  else if (p.c === '23' && pl.id && !ripe(pl)) f.push(hungry(pl) ? '' : '바로 자란다');
+  else if (p.c === '34' && !pl.id && pl.lv < 4 && p.ct >= pl.lv + 1) f.push('칸 단계 +1');
+  else if (p.c === '35' && mutOk(pl)) f.push(MUTK[p.ct].includes(ITEMS[pl.id].k) ? '다른 작물로 바뀐다' : '');
   return f;
 }
 function spray(i, k) {
-  const p = pp(k), pl = S.plots[i], out = [];
-  if (p.m === 3 && pl.id && !ripe(pl)) { const h = hungry(pl);
-    if (h && p.t < h) out.push('꿈쩍도 않는다. 더 센 것이 필요하다.');
-    else { pl.st = !h && p.t >= 2 ? need(pl) : pl.st + 1; out.push('쑥 자랐다.'); } }
-  if (p.c) {
-    const was = S.known[p.c]; S.known[p.c] = 1;
-    if (p.c === '34') { if (pl.lv < 4 && p.ct >= pl.lv + 1) { pl.lv++; out.push(`칸이 기름져졌다. ${pl.lv}단계.`); } else out.push('이 칸에는 더 센 것이 필요하다.'); }
-    else if (p.c === '35') { pl.mul = p.ct; out.push('다음 수확이 불어난다.'); }
-    else if (!was) out.push('흙에는 아무 일도 없다.');
-    if (!was) out.push(`<b>${COMBO[p.c][0]}</b> — ${COMBO[p.c][1]}`);
-  }
+  const p = pp(k), pl = S.plots[i], out = [], was = !p.c || S.known[p.c]; if (p.c) S.known[p.c] = 1;
+  if (p.c === '23' && pl.id && !ripe(pl)) { const h = hungry(pl);
+    if (h && p.ct < h) out.push('꿈쩍도 않는다. 더 센 것이 필요하다.');
+    else { pl.st = !h && p.ct >= 2 ? need(pl) : pl.st + 1; out.push('쑥 자랐다.'); } }
+  else if (p.c === '34' && !pl.id) { if (pl.lv < 4 && p.ct >= pl.lv + 1) { pl.lv++; out.push(`칸이 기름져졌다. ${pl.lv}단계.`); } else out.push('이 칸에는 더 센 것이 필요하다.'); }
+  else if (p.c === '35' && mutOk(pl)) { const it = ITEMS[pl.id];
+    if (!MUTK[p.ct].includes(it.k)) out.push('꿈쩍도 않는다. 더 센 것이 필요하다.');
+    else { const to = pickOf(Object.keys(ITEMS).filter(x => ITEMS[x].crop && ITEMS[x].k === it.k && ITEMS[x].d !== it.d)); pl.id = to; out.push(`${it.n}이(가) ${ITEMS[to].n}(으)로 바뀌었다.`); } }
+  else if (!was) out.push('흙에는 아무 일도 없다.');
+  if (!was) out.push(`<b>${COMBO[p.c][0]}</b> — ${COMBO[p.c][1]}`);
   give(S.pot, k, -1); save(); SND.water(); W.plot(i); say(out.join(' '));
 }
 
 // ---------- 마시기, 분석
 function grow(key, label, ct) {
   const g = r1(GAIN[ct] / (1 + S.tol[key])); S[key] = r1(S[key] + g); S.tol[key]++; S.drank[key] = 1;
-  return `${label} +${g}` + (S.tol[key] > 1 ? ' (몰아 마셔서 덜 올랐다)' : '');
+  return `${label} +${g}`;
 }
 // ---------- 백색급 채집: 구역 지도에서 고른다. 하루에 뜨는 구역은 날짜로 정해진다
 function riftsToday() { const R = rng(sd() + S.day * 13 + 5), z = Object.keys(WHITE).map(Number), n = 2 + (R() < .5 ? 1 : 0), out = []; for (let i = 0; i < n; i++) out.push(z.splice(Math.floor(R() * z.length), 1)[0]); return out; }
@@ -855,32 +881,30 @@ function encounter(z) {
 }
 // ---------- 수련
 const trainCost = () => Math.max(TRAIN.min, Math.round(S.max * TRAIN.rate));
-const lureNow = () => S.lure && S.lure.d === S.day ? S.lure.lv : 0;
+const luckNow = () => S.lure && S.lure.d === S.day ? S.lure.lv : 0;   // 행운(예전 호객. 저장 이름은 그대로 둔다)
 const zealNow = () => S.zeal && S.zeal.d === S.day ? S.zeal.lv : 0;
+const eyeLv = () => S.eye && S.eye.d === S.day ? S.eye.lv : 0, eyeOn = id => !!eyeLv() && !!S.eye.id[id];
+const seeOn = () => S.see === S.day, hairNow = () => S.hair && S.hair.d === S.day ? S.hair.k : 0;
+const NOFX = ['23', '34', '35', '15', 'all'];   // 마셔도 별일 없는 것. 이름을 아는 뒤로는 병이 줄지 않는다(잘못 눌러 버리지 않게)
+// 마시면 뜨는 말은 사용자가 정한 것(2026-12-11). 무엇에 쓰는지는 말해 주지 않는다
 function drink(k) {
   sfx('bottle');
   const p = pp(k);
   if (!p.c) return say('토벌 때 쓰는 약이다. 지금은 팔 수 있다.');
-  if (p.c === 'all') return say(p.ct === 4 ? '아직 쓸 곳을 모른다.' : '토벌 때 쓰는 약이다.');
-  const was = S.known[p.c]; let m;
-  if (p.c === '12') { S.mp = Math.min(cap(), S.mp + MPBACK[p.ct]); m = '마력이 찼다.'; }
-  else if (p.c === '23') { m = grow('max', '마력량', p.ct); }
-  else if (p.c === '02') m = grow('cp', '전투력', p.ct);
-  else if (p.c === '24') m = grow('sk', '기술력', p.ct);
-  else if (p.c === '04') { S.boost++; m = '솥에 기운이 감돈다.'; }
-  else if (p.c === '01') { S.zeal = { d: S.day, lv: Math.max(p.ct, zealNow()) }; m = '몸이 달아오른다. 하루 동안 지속된다.'; }
+  if (p.c === 'all' && p.ct === 4) return say('아직 쓸 곳을 모른다.');
+  const was = S.known[p.c]; let m = '별 효과가 없다.';
+  if (NOFX.includes(p.c)) { if (was) return say(m); }
+  else if (p.c === '12') { S.mp = Math.min(cap(), S.mp + Math.max(MPBACK[p.ct], Math.round(cap() * MPBACKR[p.ct]))); m = '마력이 회복되었다.'; }
+  else if (p.c === '01') { S.zeal = { d: S.day, lv: Math.max(p.ct, zealNow()) }; m = '힘이 솟는다.'; }
   else if (p.c === '45') { S.resist = { d: S.day, lv: Math.max(p.ct, resistLv()) }; m = ['', '약한 독 내성', '독 내성', '강한 독 내성', '강한 독 내성'][p.ct] + '이 생겼다. 하루 동안 지속된다.'; }
-  else if (OPP.includes(p.c)) { const [key, label] = { '03': ['cp', '전투력'], '14': ['sk', '기술력'], '25': ['max', '마력량'] }[p.c], g = Math.max(.1, r1(S[key] * XGROW)); S[key] = r1(S[key] + g); m = `${label} +${g}`; }   // 성장: 극. 한 병에 5% 고정, 몰아 마셔도 줄지 않는다
-  else if (p.c === '024') { m = [grow('cp', '전투력', p.ct), grow('max', '마력량', p.ct), grow('sk', '기술력', p.ct)].join(' '); }
-  else if (p.c === '135') { S.lure = { d: S.day, lv: Math.max(p.ct, lureNow()) }; m = '달큰한 향이 퍼진다. 하루 동안 지속된다.'; }
-  else if (p.c === '13') {
-    const u = PAIRS.filter(c => !S.known[c] && c !== '13');
-    if (!u.length) { S.known['13'] = 1; return say('더 떠오르는 것이 없다.'); }
-    const c = u[ri(u.length)]; S.known[c] = 1; m = `떠올랐다: <b>${COMBO[c][0]}</b> (${DIRS[+c[0]].n} + ${DIRS[+c[1]].n})`;
-  } else {
-    if (was) return say('마시는 물건이 아니다.');
-    m = p.c === '05' ? (S.mp = Math.max(0, S.mp - 5), '입안에서 터졌다. 마력 −5.') : '마셔 봤지만 몸에는 아무 일도 없다.';
-  }
+  else if (p.c === '05') { S.mp = Math.max(0, S.mp - 5); let h; do h = 1 + ri(HAIRN); while (h === hairNow()); S.hair = { d: S.day, k: h }; m = '입안에서 터졌다. 마력 −5.'; }   // 그날 머리가 다섯 가운데 하나로 바뀐다. 또 마시면 다른 머리가 된다
+  else if (p.c === '02') { S.eye = { d: S.day, lv: Math.max(p.ct, eyeLv()), id: eyeLv() ? S.eye.id : {} }; m = '눈이 밝아졌다. 보이지 않던 것이 보인다.'; }
+  else if (p.c === '13') { S.dream = S.day; m = '옛 생각이 난다.'; }
+  else if (p.c === '24') { S.fruit = { d: S.day, lv: Math.max(p.ct, fruitNow()) }; m = '어쩐지 수확이 기다려진다.'; }
+  else if (p.c === '04') { if (p.ct >= SEET) { S.see = S.day; m = '가려진 것들이 보인다.'; } }
+  else if (p.c === '024') { m = '온몸에 힘이 차오른다. ' + [grow('cp', '전투력', p.ct), grow('max', '마력량', p.ct), grow('sk', '기술력', p.ct)].join(' ') + (S.tol.cp > 1 ? ' (몰아 마셔서 덜 올랐다)' : ''); }
+  else if (p.c === '135') { S.lure = { d: S.day, lv: Math.max(p.ct, luckNow()) }; m = '어쩐지 운이 좋을 것 같다.'; }
+  else if (OPP.includes(p.c)) { const [key, label] = { '03': ['cp', '전투력'], '14': ['sk', '기술력'], '25': ['max', '마력량'] }[p.c], g = Math.max(.1, r1(S[key] * XGROW)); S[key] = r1(S[key] + g); m = `몸 깊은 곳에서 힘이 솟는다. ${label} +${g}`; }   // 성장: 극. 한 병에 5% 고정, 몰아 마셔도 줄지 않는다
   S.known[p.c] = 1;
   if (!was) m += ` <b>${COMBO[p.c][0]}</b> — ${COMBO[p.c][1]}`;
   give(S.pot, k, -1); sel = S.pot[k] ? k : null; save(); hud(); W.bag('p'); say(m);
@@ -919,7 +943,6 @@ function brew() {
     C.s.forEach(id => { give(S.inv, id, -1); S.seen[id] = 1; });
     S.sk = Math.round((S.sk + .2 * eff) * 100) / 100;
     if (r.m < 0) { bad++; continue; }
-    if (S.boost && r.c !== 'all') { S.boost--; r.t = Math.min(4, r.t + 1); if (r.c) r.ct = Math.min(4, r.ct + 1); }
     const n = Math.random() < Math.min(.4, .05 + S.sk * .005) ? 2 : 1; if (n > 1) luck = 1;
     give(S.pot, pk(r), n); made = r; got[pk(r)] = (got[pk(r)] || 0) + n;
   }
@@ -938,7 +961,7 @@ const W = {
     if (!C.s.length) pv = '<div style="font-size:13px;color:#b9c6dc">가방에서 재료를 눌러 넣는다.</div>';
     else if (r.m < 0) pv = '<div style="font-size:15px;font-weight:700">탁한 물</div>';
     else pv = `<div style="font-size:17px;font-weight:700;color:#fff0c4">${pname(r)}${ctext(r)}</div>
-<div style="font-size:12px;color:#b9c6dc;margin-top:2px">${r.c ? (S.known[r.c] ? COMBO[r.c][1] : '처음 보는 효과가 붙는다.') : '한 방향으로만 올라갔다.'}${S.boost ? ' 솥의 기운으로 한 등급 오른다.' : ''}</div>`;
+<div style="font-size:12px;color:#b9c6dc;margin-top:2px">${r.c ? (S.known[r.c] ? COMBO[r.c][1] : '처음 보는 효과가 붙는다.') : '한 방향으로만 올라갔다.'}</div>`;
     let slots = '';
     for (let i = 0; i < ns; i++) slots += C.s[i] ? `<button class="cell" data-a="out" data-x="${i}" style="border-color:#d5e6ff" aria-label="${ITEMS[C.s[i]].n} 빼기">${iic(C.s[i], 40)}</button>` : '<div class="cell" style="border-style:dashed"></div>';
     if (ns < 4) slots += `<div class="cell" style="border-style:dashed;flex-direction:column;font-size:10px;color:#7f93b3"><span>잠김</span></div>`;
@@ -1062,7 +1085,7 @@ ${betRow(spin)}
     const res = !h || play ? '' : { bj: '<b style="color:#ffd978">블랙잭</b>&nbsp;', win: '<b style="color:#97e676">이겼다</b>&nbsp;', sur: '<span style="color:#8ba3c7">포기</span>&nbsp;', lose: '<span style="color:#ff8f80">졌다</span>' }[h.res] + (h.pay ? gain(h.pay) : '');
     const B = KTALK.bernard, dl = !h ? (S.flag.bj ? B.deal[0] : B.first[0]) : play ? '' : h.res === 'bj' ? B.bj[0] : h.res === 'win' ? B.lose[0] : B.deal[0];
     open('bj', `<div class="bjdealer"><img class="px" src="assets/stand/bernard.png" alt=""></div><div class="sub" style="text-align:center;min-height:16px">${dl}</div><div class="ttl" style="margin-top:6px">블랙잭<span style="order:2;display:flex;gap:5px;align-items:center">${chipTag()}</span></div>
-<div class="felt"><div class="hand">${h ? h.d.map((c, i) => cardHtml(play && i ? null : c)).join('') : ''}${h && !play ? `<span class="tot num">${bjVal(h.d)}</span>` : ''}</div>
+<div class="felt"><div class="hand">${h ? h.d.map((c, i) => play && i ? (seeOn() ? cardHtml(c).replace('class="card', 'class="card see') : cardHtml(null)) : cardHtml(c)).join('') : ''}${h && !play ? `<span class="tot num">${bjVal(h.d)}</span>` : ''}</div>
 <div class="hand">${h ? h.p.map(cardHtml).join('') : ''}${h ? `<span class="tot num">${bjVal(h.p)}</span>` : ''}</div></div>
 <div class="slotres">${res}</div>
 ${play ? `<div class="acts4"><button class="btn y" data-a="bja" data-x="hit">받는다</button><button class="btn y" data-a="bja" data-x="stand">멈춘다</button><button class="btn" data-a="bja" data-x="dbl" ${two && S.chip >= h.bet ? '' : 'disabled'}>두 배</button><button class="btn" data-a="bja" data-x="sur" ${two ? '' : 'disabled'}>포기</button></div>`
@@ -1250,6 +1273,11 @@ ${rd.length ? '<div class="sub">살펴본 사람</div>' + ms.map(btn).join('') +
 ${dry && !S.up.water ? `<div class="line" style="color:#ff8f80"><span>물 안 준 칸</span><b class="num">${dry}칸</b></div>` : ''}</div>
 <button class="box gold big" data-a="settle">${K}잔다</button><button class="btn" data-a="close" style="height:44px">더 한다</button>`);
   },
+  dream(id) {   // 회상: 누구의 기억을 볼지, 어느 기억을 볼지. 안 본 기억은 ??? 이고 못 고른다
+    const dark = h => { open('dream', `<div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:6px">${h}</div>`, true); };
+    if (!id) return dark(`<div class="ttl" style="justify-content:center">누구 생각을 하며 잠들까?</div>` + Object.keys(PEOPLE).filter(p => STORY[p] && S.met[p] !== undefined).map(p => `<button class="btn" data-a="dream" data-x="${p}" style="height:38px">${shown(p)}</button>`).join('') + `<button class="btn" data-a="dreamoff" style="height:38px;margin-top:8px">그냥 잔다</button>`);
+    dark(`<div class="ttl" style="justify-content:center">${shown(id)}</div>` + Object.keys(STORY[id]).map((lv, i) => stLv(id, lv) ? `<button class="btn" data-a="dreamgo" data-x="${id},${lv}" style="height:38px">${ORD[i]} 번째 기억</button>` : `<button class="btn" disabled style="height:38px">???</button>`).join('') + `<button class="btn" data-a="dream" data-x="" style="height:38px;margin-top:8px">돌아가기</button>`);
+  },
   settle(L, earn) {
     open('settle', `<div class="ttl" style="margin-top:6px">${S.day - 1}일차 정산</div><div class="box gold">${K}${L.map(l => `<div class="line"><span>${l[0]}</span><b class="num" style="color:${l[2] || '#e2e9f7'}">${l[1]}</b></div>`).join('')}
 <div class="line" style="border:0;margin-top:6px;font-size:15px"><span>번 돈</span><b class="num" style="color:#ffd978">+${earn}</b></div></div>
@@ -1415,7 +1443,7 @@ function slotRoll() {
 }
 const symHtml = k => `<i>${SLOT.sym[k][0] ? ic(SLOT.sym[k][0], SLOT.sym[k][1], 40) : '7'}</i>`;
 function slotPull() {
-  const bet = betNow(); if (slotS.busy || !bet || S.chip < bet) return SND.no();
+  const bet = betNow(); if (slotS.busy || !bet || S.chip < bet || banned()) return SND.no();
   const res = slotRoll(); S.chip += bet * res.mul - bet; cnt('chip', bet * res.mul - bet); save();
   slotS.busy = 1; slotS.last = null; W.slot(res);
   const ks = Object.keys(SLOT.sym);
@@ -1426,7 +1454,8 @@ function slotPull() {
     setTimeout(() => { sfx('stop'); fxOn('.slotm', 'fx-bump'); }, 700 + i * 450);
   });
   sfx('lever'); fxOn('.slotm', 'fx-shake'); sfxTicks(1.55, .05, .12, .45);
-  setTimeout(() => { slotS.busy = 0; slotS.last = Object.assign(res, { bet }); if (win === 'slot') W.slot(); hud();
+  const out = jpHit('slot', res.mul > 0);
+  setTimeout(() => { slotS.busy = 0; slotS.last = Object.assign(res, { bet }); if (win === 'slot') W.slot(); hud(); if (out) later(eject, 1400);
     if (res.mul) { sfx(res.mul >= 30 ? 'win-big2' : res.mul >= 10 ? 'win-big1' : 'win', .1); sfx('chip', .25); fxOn('.slotm', res.mul >= 10 ? 'fx-big' : 'fx-shake'); } }, 1750);
 }
 
@@ -1439,6 +1468,13 @@ document.addEventListener('input', e => {
   const v = e.target.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 7); if (v !== e.target.value) e.target.value = v; betV = +v || 0;
   const b = document.querySelector('#win .stick'); if (b) { b.disabled = !betV || S.chip < betV; const sm = b.querySelector('small'); if (sm) sm.textContent = '칩 ' + betV; }
 });
+// 얼리 골드 퇴장(사용자, 2026-12-11): 슬롯 당첨, 블랙잭 21, 돌림판 2배가 연달아 세 번이면 베르나르가 내보내고 그날은 못 들어간다. 빙고는 바꿀 게임이라 안 건다
+const JPN = 3, banned = () => S.ban === S.day;
+function jpHit(g, hit) { if (!S.jp || S.jp.d !== S.day) S.jp = { d: S.day }; S.jp[g] = hit ? (S.jp[g] || 0) + 1 : 0; if (S.jp[g] < JPN) return false; S.ban = S.day; save(); return true; }
+function eject() {
+  if (S.scene !== 'casino') return; if (win) { win = null; $('#win').style.display = 'none'; $('#mm').style.display = ''; }
+  S.met.bernard = S.day; talk('bernard', CAST.bernard.n, KTALK.bernard.out); if (talkS) talkS.after = () => go('strip', 9, 5, 0);
+}
 const gain = n => `<span class="chipc"></span>&nbsp;<b class="num" style="color:#ffb0a8">+${n}</b>`;
 // ----- 블랙잭. 손패는 S.bj 에 들어 있고 누를 때마다 저장한다(되돌려 다시 뽑기 막기). 카드는 [끗수 1~13, 무늬 0~3]
 const bjCard = () => [1 + ri(13), ri(4)];
@@ -1447,11 +1483,12 @@ function bjEnd(kind) {
   const h = S.bj; h.st = 'done'; h.res = kind;
   h.pay = Math.floor(h.bet * ({ bj: BJ.bj, win: BJ.win, sur: BJ.sur }[kind] || 0)); S.chip += h.pay; cnt('chip', h.pay - h.bet); save(); hud(); W.bj();
   sfx({ bj: 'bj-21', win: 'bj-win' }[kind] || 'bj-lose', .35); if (kind === 'bj' || kind === 'win') sfx('chip', .5);
+  if (jpHit('bj', kind === 'bj')) later(eject, 1600);
 }
 function bjDealer() { const h = S.bj; sfx('card-place'); while (bjVal(h.d) < BJ.stand) { h.d.push(bjCard()); sfx('card-place', (h.d.length - 2) * .16); } const p = bjVal(h.p), d = bjVal(h.d); bjEnd(d > 21 || p >= d ? 'win' : 'lose'); }
 function bjAfter() { const v = bjVal(S.bj.p); if (v > 21) return bjEnd('lose'); if (v === 21) return bjEnd('bj'); save(); W.bj(); }
 const BJA = {
-  deal() { const bet = betNow(); if (!bet || S.chip < bet || (S.bj && S.bj.st === 'play')) return SND.no(); S.chip -= bet; S.bj = { bet, p: [bjCard(), bjCard()], d: [bjCard(), bjCard()], st: 'play' }; S.flag.bj = 1; sfx('chip'); sfx('card-fan', .12); hud(); bjAfter(); },
+  deal() { const bet = betNow(); if (!bet || S.chip < bet || banned() || (S.bj && S.bj.st === 'play')) return SND.no(); S.chip -= bet; S.bj = { bet, p: [bjCard(), bjCard()], d: [bjCard(), bjCard()], st: 'play' }; S.flag.bj = 1; sfx('chip'); sfx('card-fan', .12); hud(); bjAfter(); },
   hit() { S.bj.p.push(bjCard()); sfx('card-place'); bjAfter(); },
   stand() { bjDealer(); },
   dbl() { const h = S.bj; if (h.p.length !== 2 || S.chip < h.bet) return SND.no(); S.chip -= h.bet; h.bet *= 2; h.p.push(bjCard()); sfx('chip'); sfx('card-place', .1); hud(); const v = bjVal(h.p); v > 21 ? bjEnd('lose') : v === 21 ? bjEnd('bj') : bjDealer(); },
@@ -1468,11 +1505,11 @@ function wheelDraw(cv) {
   x.beginPath(); x.arc(0, 0, 10, 0, 7); x.fillStyle = '#d9a83e'; x.fill(); x.stroke();
 }
 function wheelSpin() {
-  const bet = betNow(); if (wheelS.busy || !bet || S.chip < bet) return SND.no();
-  const i = ri(WHEEL.length), pay = Math.floor(bet * WHEEL[i]); S.chip += pay - bet; cnt('chip', pay - bet); save();   // 결과를 먼저 정해 저장하고 돌린다
+  const bet = betNow(); if (wheelS.busy || !bet || S.chip < bet || banned()) return SND.no();
+  const i = ri(WHEEL.length), pay = Math.floor(bet * WHEEL[i]); S.chip += pay - bet; cnt('chip', pay - bet); save(); const out = jpHit('wheel', WHEEL[i] >= 2);   // 결과를 먼저 정해 저장하고 돌린다
   const step = 360 / WHEEL.length, to = 360 - (i + .5) * step, cur = ((wheelS.rot % 360) + 360) % 360;
   wheelS.rot += 360 * 4 + ((to - cur + 360) % 360); wheelS.busy = 1; wheelS.last = null; W.wheel(1);
-  sfxTicks(2.55, .04, .42, .55); setTimeout(() => { wheelS.busy = 0; wheelS.last = { m: WHEEL[i], pay }; hud(); if (win === 'wheel') W.wheel(); const m = WHEEL[i]; m ? sfx(m >= 2 ? 'wheel-win' : m > 1 ? 'win-small' : 'result') : sfx('wheel-lose'); if (m > 1) sfx('chip', .2); }, 2700);
+  sfxTicks(2.55, .04, .42, .55); setTimeout(() => { wheelS.busy = 0; wheelS.last = { m: WHEEL[i], pay }; hud(); if (win === 'wheel') W.wheel(); const m = WHEEL[i]; m ? sfx(m >= 2 ? 'wheel-win' : m > 1 ? 'win-small' : 'result') : sfx('wheel-lose'); if (m > 1) sfx('chip', .2); if (out) later(eject, 1400); }, 2700);
 }
 // ----- 숫자 빙고. 판은 S.bg. 딜러 – 나 – 딜러 차례로 숫자를 부르고 한 줄이 되면 이긴다
 const BLINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
@@ -1529,12 +1566,12 @@ function riftToday() { const R = rng(sd() + S.day * 7 + 3), ids = Object.keys(IT
 const reshop = () => ({ farmshop: W.farmshop, rift: W.rift, vulcan: W.vulcan }[win] || (() => W.witch('m')))();
 
 // ---------- 마켓 셈
-const prob = o => Math.max(.03, Math.min(.97, .7 * Math.pow(lval(o.k) / o.g, 1.5) * ldem(o.k) * (rw('noah') ? 1.25 : 1) * (1 + [0, .3, .6, 1, 1.5][lureNow()])));
+const prob = o => !isD(o.k) && pp(o.k).c === '15' && o.g <= lval(o.k) * CHARMX ? 1 : Math.max(.03, Math.min(.97, .7 * Math.pow(lval(o.k) / o.g, 1.5) * ldem(o.k) * (rw('noah') ? 1.25 : 1)));   // 매혹: 기준 값의 CHARMX 배까지는 굴리지 않고 팔린다
 function settle() {
-  const L = []; let earn = 0;
+  const L = [], lk = LUCKG[luckNow()]; let earn = 0;   // 행운: 그날 팔린 것마다 웃돈이 붙는다
   S.list = S.list.filter(o => {
     const n = isD(o.k) ? lname(o.k) : pname(pp(o.k));
-    if (Math.random() < prob(o)) { earn += o.g; L.push([n, '+' + o.g, '#ffd978']); return false; }
+    if (Math.random() < prob(o)) { const g = Math.round(o.g * (1 + lk)); earn += g; L.push([n, '+' + g, '#ffd978']); return false; }
     L.push([n, '안 팔림', '#8ba3c7']); return true;
   });
   let grew = 0, nripe = 0, got = [];
@@ -1545,7 +1582,7 @@ function settle() {
   });
   if (S.up.harv) live().forEach(p => {
     if (!ripe(p)) return;
-    const id = p.id, n = yieldOf(p); give(S.inv, id, n); got.push(ITEMS[id].n + ' ' + n);
+    const id = p.id, n = yieldOf(p); give(S.inv, id, n); got.push(ITEMS[id].n + ' ' + n); if (fruitSeed(id)) got.push(ITEMS[id].n + ' 씨앗 1');   // 결실: 자고 일어날 때 거둔 것도 친다
     p.id = null; p.st = 0; p.mul = 0;
     p.j = 0;
   });
@@ -1570,7 +1607,7 @@ const A = {
     // 내성 없이 13구역에 가면 장면만 보여 주고(누가 서 있는지 보이게 천천히 훑는다) 원래 있던 곳으로 돌려보낸다
     if (PLACES[sc] && MAPN[PLACES[sc].at].gas && !resistOn()) { gas = { t0: performance.now(), back }; SND.no(); }
   },
-  close, bag: t => { if (!t) sel = null; W.bag(t); }, market: t => W.market(t), menu: () => W.menu(), brew, settle,
+  close, bag: t => { if (!t) sel = null; W.bag(t); }, market: t => W.market(t), menu: () => W.menu(), brew, settle: () => dreamOn() ? W.dream() : settle(), dream: id => W.dream(id), dreamoff: () => settle(), dreamgo: x => { const [id, lv] = x.split(','); dreamPlay(id, lv); },
   potmode(m) { C.mode = m; sel = null; m === 'c' ? W.cook() : W.pot(); },
   cook, codex: t => W.codex(t), dex() { C.back = 1; W.codex('d'); }, formula() { C.back = 2; W.codex('c'); },
   fput(id) { sel = id; if (C.f.length < COOK.slot && !C.f.includes(id) && fleft(id) > 0) { C.f.push(id); SND.put(); } else SND.no(); W.cook(); },
@@ -1868,7 +1905,7 @@ function drawMap(sel, at) {
       [...s].forEach((ch, k) => [...MFONT[ch]].forEach((bit, q) => { if (bit === '1') p(a - (w >> 1) + k * 4 + q % 3, b + 4 + (q / 3 | 0), on ? '#ffffff' : here ? '#ffb347' : dim ? '#56657f' : '#a9c0e2'); })); }
   });
 }
-function go(sc, x, y, d) { SND.door(); if (sc === 'junk' && S.jday !== S.day) { S.jday = S.day; cnt('junkd', 1); } S.scene = sc; S.px = x; S.py = y; S.dir = d; anim = null; save(); enterNote(sc); }
+function go(sc, x, y, d) { if (sc === 'casino' && banned()) { sfx('locked'); return say('오늘은 들어갈 수 없다.'); } SND.door(); if (sc === 'junk' && S.jday !== S.day) { S.jday = S.day; cnt('junkd', 1); } S.scene = sc; S.px = x; S.py = y; S.dir = d; anim = null; save(); enterNote(sc); }
 // 120 보상을 알려 주는 말: 그 뒤 처음 들어갈 때 한 번
 const NOTE = {
   gym: ['geiz', 'munhyuk', ['오셨습니까. 지난번에 줄이 끊어진 샌드백은 새것으로 바꿔 달았습니다.', '그 헌터가 배상금을 과하게 보냈지 뭡니까. 남은 돈으로 다른 기구까지 전부 새로 들였습니다.', '새 기구는 자세를 잡아 주니까 크게 틀리는 일은 줄어들 겁니다. 마력 수련 쪽 기구도 마찬가지입니다.']],
@@ -1906,7 +1943,8 @@ function frame() {
   const camMax = (sc.w || 12) * 16 - 192, gk = gas ? Math.min(1, Math.max(0, (now - gas.t0 - 500) / (GASMS - 1000))) : 0;
   const cam = gas ? Math.round(camMax * gk) : Math.round(Math.max(0, Math.min(camMax, x * 16 + 8 - 96)));
   cx.save(); cx.translate(-cam, 0); sc.bg();
-  const j = IMG['jinwi/walk'], L = sc.objs(); L.push([j, Math.round(x * 16 - 4), Math.round(y * 16 + 15), 1]);
+  // 폭발 포션을 마신 날은 머리가 바뀌어 있다
+  const j = IMG[hairNow() ? 'jinwi/hair' + hairNow() : 'jinwi/walk'] || IMG['jinwi/walk'], L = sc.objs(); L.push([j, Math.round(x * 16 - 4), Math.round(y * 16 + 15), 1]);
   L.sort((a, b) => (a[4] ?? a[2]) - (b[4] ?? b[2])).forEach(([im, ox, b, me]) => {
     if (!im) return;
     if (!me) return cx.drawImage(im, ox, b - im.height);
@@ -1960,7 +1998,7 @@ function skins() {
 skins();
 
 // ---------- 시작
-const FILES = ['tiles/grass', 'tiles/path', 'tiles/wood', 'tiles/wall', 'tiles/soil', 'tiles/soil-wet', 'jinwi/walk',
+const FILES = ['tiles/grass', 'tiles/path', 'tiles/wood', 'tiles/wall', 'tiles/soil', 'tiles/soil-wet', 'jinwi/walk', 'jinwi/hair1', 'jinwi/hair2', 'jinwi/hair3', 'jinwi/hair4', 'jinwi/hair5',
   'objects/house/window', 'objects/room/door', 'objects/room/bookshelf', 'objects/room/potion-shelf', 'objects/room/drawer', 'objects/room/workbench', 'objects/room/cauldron', 'objects/room/bed',
   'objects/farm/tree', 'objects/farm/bush', 'objects/farm/crate', 'objects/farm/fence-gate', 'objects/farm/fence-h', 'objects/farm/well', 'objects/farm/scarecrow', 'objects/farm/watering-can',
   ...[...new Set(Object.values(ITEMS).filter(i => i.crop).flatMap(i => ['objects/crops/' + i.crop + '-1', 'objects/crops/' + i.crop + '-2', 'objects/crops/' + seedSpr(i), 'objects/crops/sprout-' + i.sp]))]];
@@ -1994,7 +2032,7 @@ Promise.all(ICONS.map(loadIcon).concat(FILES.concat(PLFILES, Object.keys(PEOPLE)
   if (PLACES[S.scene] && MAPN[PLACES[S.scene].at].gas && !resistOn()) { S.scene = 'shops'; [S.px, S.py, S.dir] = PLACES.shops.enter; }   // 내성 없이 13구역에서 끝난 저장
   requestAnimationFrame(frame);
   const st = new URLSearchParams(location.search).get('st'); if (st && STAND[st]) talk(st, STAND[st], ['(임시 대사) 대화 화면 시안이다. 누르면 다음으로 넘어간다.', '(임시 대사) 두 번째 줄.']);   // 확인용: ?st=사람
-  S.known.all = 1; ensureWeek(); if (S.fail === S.day) { failHome(); settle(); }   // 토벌에 실패하고 창을 안 닫은 채 나갔던 저장
+  S.known.all = 1; ensureWeek(); if (S.scene === 'casino' && banned()) { S.scene = 'strip'; S.px = 9; S.py = 5; S.dir = 0; } if (S.fail === S.day) { failHome(); settle(); }   // 토벌에 실패하고 창을 안 닫은 채 나갔던 저장
   if (S.scene === 'room' && !S.seen.intro && S.day === 1 && !Object.keys(S.pot).length && !S.seen.wflower) { S.seen.intro = 1; save(); say('공방이다. 솥 앞에서 A를 누르면 달인다. 침대에서 자면 하루가 넘어간다.'); }   // 새 게임을 처음 열었을 때 공방에서 한 번만
 });
 SFXN.forEach(n => sfxLoad(n).catch(() => { }));   // 효과음은 처음에 한꺼번에 받아 둔다

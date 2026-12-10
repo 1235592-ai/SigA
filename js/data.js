@@ -90,29 +90,39 @@ const PAIRS = ['01', '12', '23', '34', '45', '05', '02', '13', '24', '35', '04',
 // 극(OPP, 성장: 극): 마주 보는 두 방향이 함께 맨 위 문턱(최상급)을 넘어야 나온다. 등급이 따로 없다. 삼각(TRI): 한 칸씩 건너뛴 세 방향이 모두 중급 문턱을 넘는다. 등급은 가장 낮은 방향을 따른다
 // 솥은 극 > 삼각 > 두 방향 > 단일 순으로 본다(2026-12-07)
 const OPP = ['03', '14', '25'], TRI = ['024', '135'];
-const COMBO = {
-  '01': ['투지', '그날 수련으로 얻는 양이 오른다.'],
-  '12': ['마력 회복', '마시면 마력이 찬다.'],
-  '23': ['성장', '마시면 마력량이 오른다. 몰아 마시면 덜 오른다.'],
-  '34': ['지력', '밭에 뿌리면 그 칸이 영영 기름져진다. 단계가 오를수록 더 센 것이 필요하다.'],
-  '45': ['내성', '독과 안개를 버틴다.'],
-  '05': ['폭발', '던지는 물건이다. 토벌에서 쓴다.'],
-  '15': ['매혹', '값나가는 상품이다. 마시는 물건이 아니다.'],
-  '03': ['전투 극', '마시면 전투력이 비율로 오른다.'], '14': ['기술 극', '마시면 기술력이 비율로 오른다.'], '25': ['마력 극', '마시면 마력량이 비율로 오른다.']   // 성장: 극
+const COMBO = {   // [이름, 설명]. 설명은 여느 물건 설명처럼만 적는다. 정확한 쓰임은 마셔 보거나 뿌려 보고 찾는다(2026-12-11 개편)
+  '01': ['투지', '투지를 끌어올리는 포션.'],
+  '12': ['마력 회복', '마력을 회복시키는 포션.'],
+  '23': ['생장', '식물을 빨리 자라게 하는 포션.'],
+  '34': ['지력', '땅의 힘을 끌어올리는 포션.'],
+  '45': ['내성', '독을 견디게 해 주는 포션.'],
+  '05': ['폭발', '충격을 받으면 터지는 포션.'],
+  '15': ['매혹', '사람을 홀리는 향이 나는 포션.'],
+  '02': ['개안', '보이지 않던 것이 보이게 만드는 포션.'],
+  '13': ['회상', '지난 기억을 떠올리게 하는 포션.'],
+  '24': ['결실', '열매를 맺게 돕는 포션.'],
+  '35': ['변이', '생물의 성질을 뒤바꾸는 포션.'],
+  '04': ['투시', '가려진 것 너머를 비춰 보는 포션.'],
+  '024': ['단련', '몸과 마력을 함께 단련시키는 포션.'],
+  '135': ['행운', '운이 따르게 하는 포션.'],
+  '03': ['전투 극', '한계를 넘어서게 하는 포션.'], '14': ['기술 극', '한계를 넘어서게 하는 포션.'], '25': ['마력 극', '한계를 넘어서게 하는 포션.']   // 성장: 극
 };
-(function () {
-  const s = 'eyIwMiI6IFsi64uo66CoIiwgIuuquOydtCDri6zslYTsmKzrnpDri6TqsIAg6rCA65287JWJ64qU64ukLiDsoITtiKzroKXsnbQg7Jik66W464ukLiJdLCAiMTMiOiBbIuqwnOyViCIsICLriIjsnbQg66eR7JWE7KeE64ukLiDslYTsp4Eg66qo66W064qUIOyhsO2VqSDtlZjrgpjqsIAg65ag7Jik66W464ukLiJdLCAiMjQiOiBbIuyImeugqCIsICLshpDrgZ3snbQg7LCo67aE7ZW07KeE64ukLiDquLDsiKDroKXsnbQg7Jik66W464ukLiJdLCAiMzUiOiBbIuuzgOydtCIsICLrsK3sl5Ag67+M66as66m0IOq3uCDsubjsnZgg64uk7J2MIOyImO2ZleydtCDrtojslrTrgpzri6QuIl0sICIwNCI6IFsi7J2R7LaVIiwgIuyGpeyXkCDqsJDrj4jri6QuIOuLpOydjOyXkCDri6zsnbTripQg7Y+s7IWY7J20IO2VnCDrk7HquIkg7JyE66GcIOuCmOyYqOuLpC4iXSwgIjAyNCI6IFsi67aI6rW0IiwgIuyTsOufrOyniCDqs6DruYTrpbwg7ZWcIOuyiCDrhJjquLTri6QuIO2GoOuyjOyXkOyEnCDsk7Tri6QuIl0sICIxMzUiOiBbIuydgOyLoCIsICLquLDsspnqs7wg64OE7IOI6rCAIOyngOybjOynhOuLpC4g7YOQ7IOJ7JeQ7IScIOyLuOyasOyngCDslYrqs6Ag7KeA64KY6rCE64ukLiJdfQ==';
-  Object.assign(COMBO, JSON.parse(decodeURIComponent(escape(atob(s)))));
-})();
-(function () { Object.assign(COMBO, JSON.parse(decodeURIComponent(escape(atob('eyIwMjQiOiBbIuuLqOugqCIsICLsoITtiKzroKUsIOuniOugpeufiSwg6riw7Iig66Cl7J20IO2VqOq7mCDsmKTrpbjri6QuIl0sICIxMzUiOiBbIuunjOuKpSIsICLthqDrsozsl5DshJwg7Ja065akIOyCrOygleyXkOuPhCDrk6PripTri6QuIl19'))))); })();   // 삼각 둘. 내용은 게임에서 찾는다
-(function () { Object.assign(COMBO, JSON.parse(decodeURIComponent(escape(atob('eyIxMzUiOiBbIu2YuOqwnSIsICLri6ztgbDtlZwg7Zal7JeQIOyCrOuejOydtCDrqqjsnbjri6QuIOq3uOuCoCDsp4Tsl7TtlZwg6rKD7J20IOyemCDtjJTrprDri6QuIl19'))))); })();   // 만능 포션과 겹치던 것을 바꿨다(2026-12-07)
-COMBO.all = ['만능', '어디에나 듣는 약이다.'];   // 여섯 방향이 전부 같은 등급일 때. 전부 최상급이면 엘릭서(효과는 아직 없다)
+COMBO.all = ['만능', '어디에나 듣는 포션.'];   // 여섯 방향이 전부 같은 등급일 때. 전부 최상급이면 엘릭서(효과는 아직 없다)
 const GAIN = [0, 1, 2, 4, 7];        // 성장 계열이 올려 주는 양
-const MPBACK = [0, 10, 20, 35, 60];  // 마력 회복량
+const MPBACK = [0, 10, 20, 35, 60], MPBACKR = [0, .1, .2, .3, .5];  // 마력 회복량: 고정량과 통의 비율 가운데 큰 쪽
 const COST = { brew: 6, scan: 3 };
 // 수련(6구역 각원 수련실): 한 번에 마력량의 rate 만큼(적어도 min) 마력을 쓰고 gain 만큼 오른다. 마력이 바닥나면 다른 일처럼 절반·4분의 1·10분의 1. 투지 포션은 등급만큼 더 얹는다. 숫자는 임시
 const TRAIN = { body: { n: '신체 수련', stat: 'cp', label: '전투력', gain: 1 }, mana: { n: '마력 수련', stat: 'max', label: '마력량', gain: 1 }, rate: .3, min: 10, zeal: [0, .25, .5, 1, 1.5], from: 60, per: 30, add: .5 };   // 오르는 양: 그 능력치가 from부터 per마다 add씩 는다(60에 1.5, 90에 2. 사용자 확정 2026-12-10)
 const trainGain = t => t.gain + TRAIN.add * Math.max(0, Math.floor((S[t.stat] - TRAIN.from) / TRAIN.per) + 1);
+// 포션 개편(2026-12-11). 숫자는 Claude 안
+const HALF = .5;                       // 조합은 낮은 쪽이 높은 쪽의 절반 이상일 때만 붙는다(두 방향·삼각)
+const EYEN = [0, 1, 2, 4, 99];         // 개안: 그날 처음 살핀 몇 사람까지 상태가 뜨는지
+const FRUITP = [0, .25, .5, .75, 1];   // 결실: 거둔 칸마다 씨앗이 같이 나올 확률
+const MUTK = [[], ['b'], ['b', 'm'], ['b', 'm', 'd'], ['b', 'm', 'd']];   // 변이: 등급마다 듣는 작물 종류(일반 / 섞인 것 / 진한 것). 황금순에는 안 듣는다
+const SEET = 3;                        // 투시: 상급 이상만 듣는다
+const LUCKG = [0, 0, .2, .35, .5];     // 행운: 그날 팔린 것에 붙는 웃돈(삼각이라 하급이 없다)
+const CHARMX = 2;                      // 매혹: 기준 값의 이 배수까지는 반드시 팔린다
+const HAIRN = 5;                       // 폭발: 그날 바뀌는 머리 가짓수(assets/jinwi/hair1~5.png)
 const XGROW = .05;   // 성장: 극 한 병이 올리는 비율(고정. 사용자 확정 2026-12-10)
 // 수련 미니게임(2026-12-07. 숫자는 전부 임시. 사용자가 해 보면서 맞춘다). 결과는 잘함 1 / 어중간 .5 / 망침 0. 한 판은 10초 안
 // k: 어느 수련인지. good·ok: 잘함·어중간의 문턱(게임마다 재는 것이 다르다)
