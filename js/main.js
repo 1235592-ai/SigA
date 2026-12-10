@@ -793,6 +793,8 @@ const huntCp = () => r1(S.cp + (huntS.comp && COMP.fight.includes(huntS.comp) ? 
 const huntStage = (h, cp) => cp < h.cp ? -1 : cp >= h.cp * HUNT.step[1] ? 2 : cp >= h.cp * HUNT.step[0] ? 1 : 0;
 const sitHit = (ans, k, t) => { if (!k) return false; const p = pp(k); if (p.c === 'all') return p.ct < 4 && p.ct + 1 >= t;   // 만능은 어느 사정에나 맞고 한 등급 위로 쳐 준다
   return ans[0] === 'm' ? p.m === +ans[1] && p.t >= t : p.c === ans && p.ct >= t; };
+// 종류는 맞는데 등급이 모자라서 안 들은 포션인지
+const sitWeak = (ans, k, t) => !!k && !sitHit(ans, k, t) && (sitHit(ans, k, 0) || pp(k).c === 'all');
 function hunt() {
   if (!huntS) return; const z = huntS.z, o = huntsToday()[z]; if (!huntOpen(z)) return; const h = HUNT[o.col];
   const lead = !!huntS.lead, gak = !!S.gak && !lead, st = huntStage(h, huntCp()); if (st < 0 && !lead) return SND.no();
@@ -802,7 +804,8 @@ function hunt() {
   if (!S.hunted || S.hunted.d !== S.day) S.hunted = { d: S.day, z: {} }; S.hunted.z[z] = 1;
   if (c) { if (!S.called || S.called.d !== S.day) S.called = { d: S.day, id: {} }; S.called.id[c] = 1; addAff(c, HUNT.affUp); tfOf(c).hunt = 1; }
   // 포션을 가져갔으면 결과 창에서 맞게 가져갔는지 한 줄로 알려 준다(성공·실패 각각 둘 다 맞음 / 하나 맞음 / 안 맞음)
-  const potSay = usedPot.length ? HUNT.potsay[won ? 0 : 1][nh >= 2 ? 0 : nh ? 1 : 2] : '';
+  const nw = o.sit.filter((s, i) => sitWeak(s[1], huntS.pot[i], h.tier)).length;
+  const potSay = !usedPot.length ? '' : nw ? HUNT.potweak[nh ? 0 : 1] : HUNT.potsay[won ? 0 : 1][nh >= 2 ? 0 : nh ? 1 : 2];
   let gc = 0;
   if (won) {
     const mul = (c && COMP.gather.includes(c) ? 1.5 : 1) * (lead ? 2 : 1) * (gak && c && COMP.fight.includes(c) ? 1.5 : 1), add = (id, n) => { n = Math.max(1, Math.round(n * mul)); give(S.inv, id, n); const q = got.find(g => g[0] === id); q ? q[1] += n : got.push([id, n, iic(id, 30), ITEMS[id].n]); };
