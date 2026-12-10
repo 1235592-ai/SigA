@@ -360,15 +360,16 @@ function meet(id) {
 }
 function giveTo(id, k) {
   if (S.gifted[id] === S.day) return;
-  const T = TALK[id], tf = tfOf(id); let n, line, sk, rg;   // rg: 반응 소리
+  const T = TALK[id], tf = tfOf(id); let n, line, sk, rg, pg = 0;   // rg: 반응 소리, pg: 준 포션의 등급
   if (isD(k)) { const dk = k.slice(2), g = grade(id, dk); rg = g; n = AFF.gift[g]; line = dk === 'burnt' ? txt(T.gift.x[0]) : lineOf(id, T.gift[g]);   // 탄 요리에는 싫어함의 첫 줄만 쓴다(둘째 줄부터는 그 사람이 싫어하는 맛 얘기라서)
     (S.tried[id] = S.tried[id] || {})[dk] = g; if (g === '*') S.best[id] = 1; if (g === 'x') tf.hate = 1; sk = dk === 'burnt' || dk === 'mix' ? dk : 'd:' + DISH[dk].n; }
   else { const p = pp(k), cur = stateNow(id), st = cur && T.st[cur];
     if (st && st.ans && stHit(st.ans, p)) { n = STATE.aff; rg = '*'; line = pickOf(st.ok); tf.cure = 1; if (!S.stcure || S.stcure.d !== S.day) S.stcure = { d: S.day, id: {} }; S.stcure.id[id] = 1; }   // 상태에 맞는 포션: 하급이어도 크게 오른다
-    else { n = AFF.potion[Math.max(p.t, p.ct || 0)]; line = lineOf(id, T.gift.p); sk = p.c ? 'c' + p.c : 'm' + p.m; }
+    else { n = AFF.potion[Math.max(p.t, p.ct || 0)]; line = lineOf(id, T.gift.p); sk = p.c ? 'c' + p.c : 'm' + p.m; pg = p.c ? p.ct : p.t; }
     if (id === 'jaun' && p.c === '15') S.flag.charm = 1; }
   const sv = sk && T.gift.sp && T.gift.sp[sk]; let L = [line];   // 그 물건을 받았을 때만 하는 말
-  if (sv) { L = sv.first ? (tf['sp:' + sk] ? [pickOf(sv.again)] : sv.first.slice()) : [pickOf(sv)]; tf['sp:' + sk] = 1; }
+  // { low, up, t, aff }: 등급이 t 이상이거나 호감이 aff 이상이면 up, 아니면 low(없으면 여느 포션 대사). js/talk4.js
+  if (sv) { L = sv.first ? (tf['sp:' + sk] ? [pickOf(sv.again)] : sv.first.slice()) : sv.up ? ((sv.t && pg >= sv.t) || (sv.aff && affOf(id) >= sv.aff) ? [pickOf(sv.up)] : sv.low ? [pickOf(sv.low)] : L) : [pickOf(sv)]; tf['sp:' + sk] = 1; }
   lgive(k, -1); S.gifted[id] = S.day; affSnd(addAff(id, n), rg); save();
   win = null; talk(id, PEOPLE[id].n, L, 1);
 }

@@ -6,7 +6,7 @@ g.NOWAIT = 1;
 g.document = dummy(); g.window = g; g.localStorage = { getItem: () => null, setItem() { } }; g.requestAnimationFrame = () => 0; g.Image = function () { return dummy(); };
 g.fetch = () => new Promise(() => { }); g.addEventListener = () => { }; g.history = { state: { w: 1 }, pushState() { }, back() { } }; g.location = { search: '' }; g.navigator = {}; g.innerWidth = 412; g.innerHeight = 860; g.performance = g.performance || { now: () => 0 };
 g.setTimeout = fn => { fn(); return 0; }; g.setInterval = () => 0; g.clearInterval = () => { }; g.clearTimeout = () => { };
-const src = ['data', 'dishes', 'tastes', 'mapdata', 'people', 'talk', 'talk2', 'talk3', 'story', 'pl-files', 'places', 'main', 'mini'].map(n => f.readFileSync(R + '/js/' + n + '.js', 'utf8').replace(/^'use strict';/, '')).join('\n;');
+const src = ['data', 'dishes', 'tastes', 'mapdata', 'people', 'talk', 'talk2', 'talk3', 'talk4', 'story', 'pl-files', 'places', 'main', 'mini'].map(n => f.readFileSync(R + '/js/' + n + '.js', 'utf8').replace(/^'use strict';/, '')).join('\n;');
 const test = `
 ;(() => { const bad = []; const ok = (c, t) => { if (!c) bad.push(t); }; let last = ''; const say0 = say; say = t => { last = t; };
   S = fresh(); newDay(); S.sk = 0; S.max = 100; S.mp = 100;
