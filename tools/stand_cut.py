@@ -88,8 +88,8 @@ for n in BG:
     Image.fromarray(rgba).save('%s/%s.png'%(out,n)); print('  ',rgba.shape[1],'x',rgba.shape[0])
 # 사용자가 이미 투명하게 따서 준 그림: 한 칸 4픽셀을 원래 도트 크기로 줄이고 빈 둘레만 잘라 낸다. 다른 손질은 안 한다
 READY=['humming','theo','geizoff','sosiacoat','unha','juhwan']   # juhwan 방주환(2026-12-10, 사용자가 투명하게 딴 새 그림으로 바꿨다. 두 팔을 머리 뒤로 올린 것). unha 서운하(2026-12-09). 테오도르는 2026-12-08 에 사용자가 투명하게 딴 새 그림(파란 셔츠)으로 바꿨다. geizoff 방독면 벗은 가이츠, sosiacoat 가운 입은 소시아(2026-12-09, 스토리용)
-# 서운하(2026-12-10): 스탠딩 머리가 따뜻한 회색이라 도트(푸른 기 도는 회색 #bbbbcc·#9191ac·#636375)와 차이가 커서, 밝기는 그대로 두고 푸른 기를 섞었다(사용자)
-HAIR={'unha':{(0xb4,0xaf,0xaa):(0xa9,0xab,0xc4),(0x98,0x94,0x92):(0x8a,0x8c,0xa8),(0x79,0x76,0x73):(0x6a,0x6c,0x88),(0x5a,0x54,0x50):(0x4a,0x4c,0x64)}}; HAIRMIN=40
+# 서운하(2026-12-10): 스탠딩 머리가 따뜻한 회색이라 도트(푸른 기 도는 회색 #bbbbcc·#9191ac·#636375)와 차이가 커서, 푸른 기를 섞었다(사용자). 처음 것은 너무 밝은 파랑이라고 해서 조금 어둡게, 채도를 약간 눌렀다
+HAIR={'unha':{(0xb4,0xaf,0xaa):(0x9c,0x9d,0xb0),(0x98,0x94,0x92):(0x80,0x81,0x97),(0x79,0x76,0x73):(0x62,0x63,0x79),(0x5a,0x54,0x50):(0x45,0x46,0x58)}}; HAIRMIN=40
 for n in READY:
     a=np.array(Image.open('assets/src/stand/%s.png'%n).convert('RGBA')); H,W=a.shape[0]//4,a.shape[1]//4
     c=a[:H*4,:W*4].reshape(H,4,W,4,4)[:,1,:,1].copy(); c[c[...,3]<128]=0
