@@ -196,3 +196,7 @@ https://game-icons.net 의 아이콘이다. CC BY 3.0 (https://creativecommons.o
 | gear | circuitry | lorc |
 | gear | police-badge | andymeneely |
 | gear | eyedropper | lorc |
+| gear | arm-bandage | delapouite |
+| gear | belt-buckles | lorc |
+| gear | ring | delapouite |
+| gear | double-necklace | delapouite |

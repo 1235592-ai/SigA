@@ -29,7 +29,7 @@ const RIFTMAT = {
 // 마주치기에서 건네는 것의 비율(%): mat 가게 일반 재료 / crop 기본·섞인 것 작물 / white 백색급 재료(구역 상관없이) / deep 진한 작물 / by 한 방향 부산물
 const ENCGIVE = [['mat', 40], ['crop', 35], ['white', 10], ['deep', 10], ['by', 5]];
 const WHITE = { 3: 'hotsting', 4: 'mistfeather', 5: 'mossscale', 7: 'ashwing', 8: 'barkshell', 12: 'rustcog' };
-const GATHER = { rate: .3, min: 10, n: [2, 3], cp: .3, max: .3, deep: .1, rare: .1 };   // 마력 비율, 재료 개수, 오르는 능력치, 진한 작물(완제)·부산물이 나올 확률. 씨앗은 백색급에서 안 나온다
+const GATHER = { rate: .2, min: 6, n: [2, 3], cp: .3, max: .3, deep: .1, rare: .1 };   // 마력 비율, 재료 개수, 오르는 능력치, 진한 작물(완제)·부산물이 나올 확률. 씨앗은 백색급에서 안 나온다
 const GROWNEED = { d: [2, 2], g: [3, 4] };   // 작물 종류: [생장 포션 등급, 물만으로 자라는 칸 단계] (임시)
 const ITEMS = {
   // 불
@@ -112,7 +112,7 @@ const GAIN = [0, 1, 2, 4, 7];        // 성장 계열이 올려 주는 양
 const MPBACK = [0, 10, 20, 35, 60], MPBACKR = [0, .1, .2, .3, .5];  // 마력 회복량: 고정량과 통의 비율 가운데 큰 쪽
 const COST = { brew: 6, scan: 3 };
 // 수련(6구역 각원 수련실): 한 번에 마력량의 rate 만큼(적어도 min) 마력을 쓰고 gain 만큼 오른다. 마력이 바닥나면 다른 일처럼 절반·4분의 1·10분의 1. 투지 포션은 등급만큼 더 얹는다. 숫자는 임시
-const TRAIN = { body: { n: '신체 수련', stat: 'cp', label: '전투력', gain: 1 }, mana: { n: '마력 수련', stat: 'max', label: '마력량', gain: 1 }, rate: .3, min: 10, zeal: [0, .25, .5, 1, 1.5], from: 60, per: 30, add: .5 };   // 오르는 양: 그 능력치가 from부터 per마다 add씩 는다(60에 1.5, 90에 2. 사용자 확정 2026-12-10)
+const TRAIN = { body: { n: '신체 수련', stat: 'cp', label: '전투력', gain: 1 }, mana: { n: '마력 수련', stat: 'max', label: '마력량', gain: 1 }, rate: .2, min: 6, zeal: [0, .25, .5, 1, 1.5], from: 60, per: 30, add: .5 };   // 오르는 양: 그 능력치가 from부터 per마다 add씩 는다(60에 1.5, 90에 2. 사용자 확정 2026-12-10)
 const trainGain = t => t.gain + TRAIN.add * Math.max(0, Math.floor((S[t.stat] - TRAIN.from) / TRAIN.per) + 1);
 // 포션 개편(2026-12-11). 숫자는 Claude 안
 const HALF = .5;                       // 조합은 낮은 쪽이 높은 쪽의 절반 이상일 때만 붙는다(두 방향·삼각)
@@ -203,7 +203,8 @@ const CHIP = { buy: 10, sell: 20 };   // 1골드에 칩 10개, 칩 20개에 1골
 const PRIZES = [
   { k: 'gold', n: '황금순 씨앗', c: 2000, per: 'd', to: 'seed' },
   { k: 'tuna', n: '묵린만 참치', c: 600, to: 'food' },
-  { k: 'truffle', n: '검은 송로', c: 600, to: 'food' }
+  { k: 'truffle', n: '검은 송로', c: 600, to: 'food' },
+  { k: 'suit', n: '관리청 지급 방호복', c: 100000, to: 'gear', per: 'once' }
 ];
 // 슬롯: [무늬, 확률, 배수(돌려받는 총액)]. 나머지는 꽝. 기대값 117%
 const SLOT = { sym: { bell: ['slot/ringing-bell', '#ffd978'], star: ['slot/round-star', '#9cd0ff'], seven: [null, '#ff6a5a'], bar: ['slot/gold-bar', '#ffb347'], cherry: ['slot/cherry', '#ff8fb0'] },
@@ -257,9 +258,9 @@ Object.assign(ITEMS, JUNKMAT);
 const JUNK = { scale: 2, top: 6, o: 300, box: [.4, 1], rich: 60, rare: .08, cheap: 5, req: 10, reqmax: 5, note: 5, shelf: ['pin', 'pendant', 'brooch', 'ring'] };
 // 물물교환 창구(유리 진열장). need: w 백색급 재료 / m 섞인 작물 / p 중급 이상 한 방향 포션, n 개
 const JCASE = [
-  { k: 'erasedust', need: 'w', n: 2 }, { k: 'flipshard', need: 'm', n: 3 }, { k: 'hazegem', need: 'p', n: 1 }, { k: 'detox', need: 'p', n: 2 }
+  { k: 'erasedust', need: 'w', n: 2 }, { k: 'flipshard', need: 'm', n: 3 }, { k: 'hazegem', need: 'p', n: 1 }, { k: 'detox', need: 'p', n: 2 }, { k: 'mscale', need: 'x', n: 3, once: 1, old: 'scale' }
 ];
-const JNEED = { w: '백색급 재료', m: '섞인 작물', p: '중급 포션' };
+const JNEED = { w: '백색급 재료', m: '섞인 작물', p: '중급 포션', x: '최상급 포션' };
 const DETOX = { k: 'detox', n: '해독 환', fx: 'detox', ic: 'junk/pill', c: '#9be0b0', d: '몸에 밴 약기운을 씻어 낸다' };
 // 구역 장비: 조건을 채우면 야시장 돗자리 좌판에 깔린다(조건은 main.js 의 ZCOND, 화면에 안 적는다). 1단계 수련·칩 / 2단계 만물상·허밍버드 / 3단계 벌컨·호감(중반에서 살짝 후반)
 const ZGEAR = [
@@ -269,9 +270,11 @@ const ZGEAR = [
   { k: 'relic', n: '이름 없는 성유물', g: 8000, st: 'sk', v: 8, ic: 'gear/gem-chain', c: '#d6a4ff', d: '13구역에서 건너온 것. 쓰임새는 아무도 모른다' },
   { k: 'dagger', n: '출처 모를 단검', g: 8000, st: 'cp', v: 20, ic: 'gear/plain-dagger', c: '#b9c6dc', d: '레이븐 바에서 손을 탄 물건' },
   { k: 'glove', n: '벌컨제 연금 장갑', g: 18000, st: 'sk', v: 12, ic: 'gear/gloves', c: '#7fe0c8', d: '벌컨이 단골에게 준다고 만든 것이 어째선지 여기 있다' },
+  { k: 'vest', n: '훈련용 보호 조끼', g: 5000, st: 'cp', v: 15, ic: 'gear/armor-vest', c: '#b9c6dc', d: '각원 적응반에서 쓰던 것이 흘러나왔다' },   // 관리청에서 옮겨 옴(2026-12-11). 균열을 몇 번 깨면 깔린다
+  { k: 'plate', n: '특급 방호구', g: 200000, st: 'cp', v: 60, ic: 'gear/chest-armor', c: '#ffb347', d: '자색급 현장에서 쓰던 것. 어떻게 여기까지 왔는지는 아무도 모른다' },   // 관리청에서 옮겨 옴. 자색급을 한 번 깨면 깔린다
   { k: 'tubes', n: '검진실 눈금 시험관', g: 18000, st: 'sk', v: 12, ic: 'gear/test-tubes', c: '#bfe6ff', d: '관리청 검진실 비품. 폐기 딱지가 붙어 있다' }
 ];
-const ZG = { train: 30, chip: 3000, junk: 20, hum: 4, aff: 30, who: ['ain', 'sosia', 'sion'] };   // 뜨는 조건의 숫자(임시)
+const ZG = { train: 30, chip: 3000, junk: 20, hum: 4, hwin: 3, aff: 30, who: ['ain', 'sosia', 'sion'] };   // 뜨는 조건의 숫자(임시)
 // 메인 호감 90 장비(2026-12-10, 사용자 확정). 90 스토리를 본 다음 날부터 처음 말을 걸면 두 줄을 하고 건넨다. 가방의 장비 칸에 들어간다. 대사는 사용자가 봤다
 const G90 = {
   daniel: { k: 'g90tag', n: '연맹 시절 인식표', st: 'cp', v: 30, ic: 'gear/price-tag', c: '#b9c6dc', d: '박다니엘이 연맹 때 받은 것. 마력이 아직 남아 있다',
@@ -283,7 +286,7 @@ const G90 = {
   jaun: { k: 'g90pip', n: '구월 서포터용 피펫', st: 'sk', v: 15, ic: 'gear/eyedropper', c: '#7fe0c8', d: '구월에서 서포터에게 나눠 주는 것',
     say: ['진위 씨. 저번에는 제 얘기만 길게 했죠. 들어 주셔서 고마웠어요.', '구월에서 서포터한테 나눠 주는 피펫인데요, 저는 포션을 만들 일이 없어서 그대로 두고 있었거든요. 진위 씨가 쓰시면 좋을 것 같아요.'] }
 };
-const GEAR = k => GOV.find(o => o.k === k) || ZGEAR.find(o => o.k === k) || Object.values(G90).find(o => o.k === k) || (k === 'detox' ? DETOX : null);
+const GEAR = k => GOV.find(o => o.k === k) || ZGEAR.find(o => o.k === k) || XGEAR.find(o => o.k === k) || Object.values(G90).find(o => o.k === k) || (k === 'detox' ? DETOX : null);
 
 // ---------- 토벌 (2026-12-07. 숫자는 전부 임시)
 // 색마다: 전투력 문턱, 약의 요구 등급, 드는 마력, 그 색에 부를 수 있는 동행 등급, 오르는 전투력, 실적
@@ -314,14 +317,21 @@ const MOBS = ['hydra', 'direwolf', 'evil-bat', 'scorpion', 'octopus', 'masked-sp
 // 납품 칸: t 그 등급 이상의 포션(방향 무관) / c 그 조합(ct 등급 이상) / in 그 조합들 가운데 하나 / g 같은 g 칸끼리는 그 값(m 방향, c 조합)이 겹치면 안 된다
 // 관리청 상점(창구의 구매 칸). r: 살 수 있는 등급(RANKS 번호). 한 번 사면 품절. 사면 가방의 장비 칸에 들어가고, 쓰면 그 능력치가 영구로 오르고 사라진다
 // 팔찌의 2000골드·마력량 10만 사용자가 정했다. 나머지 이름·값은 Claude가 정한 임시 값(값은 그 등급에서 진열 다섯 칸을 스무날쯤 판 벌이). 오르는 양은 2026-12-10에 올렸다(그 시기에 수련만 한 일주일어치쯤. 사용자가 보고 넣으라고 함)
+// 2026-12-11: 관리청 것은 전부 마력량으로 바꿨다(사용자). 토벌 → 실적 → 승급 → 마력 장비로 통이 커지게. 찾기 쉬운 목검만 남기고, 조끼·방호복·계량기·방호구는 좌판·얼리 골드·만물상으로 옮겼다
 const GOV = [
-  { k: 'band', n: '보급형 마력 팔찌', r: 0, g: 2000, st: 'max', v: 10, ic: 'gear/bracer', c: '#8fd0ff', d: '신입에게 권하는 관리청 보급품' },
-  { k: 'wsword', n: '각원 적응반 목검', r: 0, g: 800, st: 'cp', v: 5, ic: 'gear/gladius', c: '#c9a06a', d: '각원 적응반에서 처음 쥐여 주는 것' },   // 2026-12-10 추가. 청색 문턱을 돈으로 넘는 길(이름·값은 임시)
-  { k: 'vest', n: '훈련용 보호 조끼', r: 1, g: 5000, st: 'cp', v: 15, ic: 'gear/armor-vest', c: '#b9c6dc', d: '각원 적응반에서 쓰는 것과 같은 물건' },
-  { k: 'suit', n: '관리청 지급 방호복', r: 2, g: 12000, st: 'cp', v: 30, ic: 'gear/kevlar-vest', c: '#7d9bd6', d: '라이선스가 있어야 살 수 있다' },
-  { k: 'scale', n: '정밀 마력 계량기', r: 3, g: 30000, st: 'sk', v: 15, ic: 'gear/weight-scale', c: '#ffd978', d: '눈금 하나가 마력 한 방울' },
-  { k: 'cuff', n: '고농도 축전 팔찌', r: 4, g: 80000, st: 'max', v: 80, ic: 'gear/bracers', c: '#d6a4ff', d: '상급 헌터용. 마력을 따로 담아 둔다' },
-  { k: 'plate', n: '특급 방호구', r: 5, g: 200000, st: 'cp', v: 60, ic: 'gear/chest-armor', c: '#ffb347', d: '자색급 현장에 들어가는 사람에게만 판다' }
+  { k: 'band', n: '보급형 마력 띠', r: 0, g: 2000, st: 'max', v: 10, ic: 'gear/bracer', c: '#8fd0ff', d: '신입에게 권하는 관리청 보급품' },
+  { k: 'wsword', n: '각원 적응반 목검', r: 0, g: 800, st: 'cp', v: 5, ic: 'gear/gladius', c: '#c9a06a', d: '각원 적응반에서 처음 쥐여 주는 것' },   // 청색 문턱을 돈으로 넘는 길
+  { k: 'armband', n: '훈련용 축전 완장', r: 1, g: 5000, st: 'max', v: 15, ic: 'gear/arm-bandage', c: '#9cc0ff', d: '각원 훈련생이 차는 것과 같은 물건' },
+  { k: 'belt', n: '관리청 지급 축전 벨트', r: 2, g: 12000, st: 'max', v: 25, ic: 'gear/belt-buckles', c: '#7d9bd6', d: '라이선스가 있어야 살 수 있다' },
+  { k: 'mring', n: '정밀 축전 반지', r: 3, g: 30000, st: 'max', v: 40, ic: 'gear/ring', c: '#ffd978', d: '작아도 마력이 꽤 들어간다' },
+  { k: 'cuff', n: '고농도 축전 팔찌', r: 4, g: 80000, st: 'max', v: 60, ic: 'gear/bracers', c: '#d6a4ff', d: '상급 헌터용. 마력을 따로 담아 둔다' },
+  { k: 'mneck', n: '특급 축전 목걸이', r: 5, g: 200000, st: 'max', v: 100, ic: 'gear/double-necklace', c: '#ffb347', d: '자색급 현장에 들어가는 사람에게만 판다' }
+];
+// 관리청에서 옮겨 온 장비 둘: 방호복은 얼리 골드 경품(칩), 계량기는 만물상 물물교환. 한 번만 얻는다(관리청에서 이미 산 저장은 다시 안 뜬다). 칩 값과 내야 할 포션은 Claude 임시
+const XGEAR = [
+  { k: 'suit', n: '관리청 지급 방호복', st: 'cp', v: 30, ic: 'gear/kevlar-vest', c: '#7d9bd6', d: '누가 판돈 대신 맡기고 찾아가지 않은 것' },
+  { k: 'mscale', n: '정밀 마력 계량기', st: 'sk', v: 15, ic: 'gear/weight-scale', c: '#ffd978', d: '눈금 하나가 마력 한 방울' },
+  { k: 'scale', n: '정밀 마력 계량기', st: 'sk', v: 15, ic: 'gear/weight-scale', c: '#ffd978', d: '눈금 하나가 마력 한 방울' }   // 예전 저장의 가방에 남은 것(재료 scale 과 이름이 겹쳐 새 열쇠는 mscale)
 ];
 const GOVST = { max: '마력량', cp: '전투력', sk: '기술력' };
 const INVITE = { r: 3, g: 3000 };   // 초대장: B급부터, 하루 한 장. 고른 사람이 내일 집 앞에 온다. 값은 임시
