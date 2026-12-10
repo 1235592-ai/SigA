@@ -93,25 +93,29 @@ const OPP = ['03', '14', '25'], TRI = ['024', '135'];
 const COMBO = {
   '01': ['투지', '그날 수련으로 얻는 양이 오른다.'],
   '12': ['마력 회복', '마시면 마력이 찬다.'],
-  '23': ['성장', '마시면 마력량이 오른다. 몰아 마시면 덜 오른다.'],
+  '23': ['성장', '아직 쓸 곳이 없다.'],   // 2026-12-10: 마셔서 능력치가 영영 오르는 포션을 없앴다(사용자: 수련실이 있는데 마셔서 올릴 까닭이 없다). 성장·단련·숙련·삼각 단련은 새 쓰임을 정할 때까지 효과가 없다. 극은 남아 있다
   '34': ['지력', '밭에 뿌리면 그 칸이 영영 기름져진다. 단계가 오를수록 더 센 것이 필요하다.'],
   '45': ['내성', '독과 안개를 버틴다.'],
   '05': ['폭발', '던지는 물건이다. 토벌에서 쓴다.'],
   '15': ['매혹', '값나가는 상품이다. 마시는 물건이 아니다.'],
   '03': ['전투 극', '마시면 전투력이 비율로 오른다.'], '14': ['기술 극', '마시면 기술력이 비율로 오른다.'], '25': ['마력 극', '마시면 마력량이 비율로 오른다.']   // 성장: 극
 };
-(function () {
-  const s = 'eyIwMiI6IFsi64uo66CoIiwgIuuquOydtCDri6zslYTsmKzrnpDri6TqsIAg6rCA65287JWJ64qU64ukLiDsoITtiKzroKXsnbQg7Jik66W464ukLiJdLCAiMTMiOiBbIuqwnOyViCIsICLriIjsnbQg66eR7JWE7KeE64ukLiDslYTsp4Eg66qo66W064qUIOyhsO2VqSDtlZjrgpjqsIAg65ag7Jik66W464ukLiJdLCAiMjQiOiBbIuyImeugqCIsICLshpDrgZ3snbQg7LCo67aE7ZW07KeE64ukLiDquLDsiKDroKXsnbQg7Jik66W464ukLiJdLCAiMzUiOiBbIuuzgOydtCIsICLrsK3sl5Ag67+M66as66m0IOq3uCDsubjsnZgg64uk7J2MIOyImO2ZleydtCDrtojslrTrgpzri6QuIl0sICIwNCI6IFsi7J2R7LaVIiwgIuyGpeyXkCDqsJDrj4jri6QuIOuLpOydjOyXkCDri6zsnbTripQg7Y+s7IWY7J20IO2VnCDrk7HquIkg7JyE66GcIOuCmOyYqOuLpC4iXSwgIjAyNCI6IFsi67aI6rW0IiwgIuyTsOufrOyniCDqs6DruYTrpbwg7ZWcIOuyiCDrhJjquLTri6QuIO2GoOuyjOyXkOyEnCDsk7Tri6QuIl0sICIxMzUiOiBbIuydgOyLoCIsICLquLDsspnqs7wg64OE7IOI6rCAIOyngOybjOynhOuLpC4g7YOQ7IOJ7JeQ7IScIOyLuOyasOyngCDslYrqs6Ag7KeA64KY6rCE64ukLiJdfQ==';
-  Object.assign(COMBO, JSON.parse(decodeURIComponent(escape(atob(s)))));
-})();
-(function () { Object.assign(COMBO, JSON.parse(decodeURIComponent(escape(atob('eyIwMjQiOiBbIuuLqOugqCIsICLsoITtiKzroKUsIOuniOugpeufiSwg6riw7Iig66Cl7J20IO2VqOq7mCDsmKTrpbjri6QuIl0sICIxMzUiOiBbIuunjOuKpSIsICLthqDrsozsl5DshJwg7Ja065akIOyCrOygleyXkOuPhCDrk6PripTri6QuIl19'))))); })();   // 삼각 둘. 내용은 게임에서 찾는다
-(function () { Object.assign(COMBO, JSON.parse(decodeURIComponent(escape(atob('eyIxMzUiOiBbIu2YuOqwnSIsICLri6ztgbDtlZwg7Zal7JeQIOyCrOuejOydtCDrqqjsnbjri6QuIOq3uOuCoCDsp4Tsl7TtlZwg6rKD7J20IOyemCDtjJTrprDri6QuIl19'))))); })();   // 만능 포션과 겹치던 것을 바꿨다(2026-12-07)
+// 숨겨 두었던 조합(사용자가 2026-12-10에 게임에서 다 찾았다. 이제 가리지 않는다). 설명은 꾸미지 않고 하는 일만 적는다(사용자 지적)
+Object.assign(COMBO, {
+  '02': ['단련', '아직 쓸 곳이 없다.'],
+  '13': ['개안', '마시면 아직 모르는 조합 하나를 알게 된다.'],
+  '24': ['숙련', '아직 쓸 곳이 없다.'],
+  '35': ['변이', '밭에 뿌리면 그 칸의 다음 수확이 늘어난다.'],
+  '04': ['응축', '마시면 다음에 달이는 포션이 한 등급 위로 나온다.'],
+  '024': ['단련', '아직 쓸 곳이 없다.'],
+  '135': ['호객', '마시면 그날 진열한 것이 잘 팔린다.']
+});
 COMBO.all = ['만능', '어디에나 듣는 약이다.'];   // 여섯 방향이 전부 같은 등급일 때. 전부 최상급이면 엘릭서(효과는 아직 없다)
 const GAIN = [0, 1, 2, 4, 7];        // 성장 계열이 올려 주는 양
 const MPBACK = [0, 10, 20, 35, 60];  // 마력 회복량
 const COST = { brew: 6, scan: 3 };
 // 수련(6구역 각원 수련실): 한 번에 마력량의 rate 만큼(적어도 min) 마력을 쓰고 gain 만큼 오른다. 마력이 바닥나면 다른 일처럼 절반·4분의 1·10분의 1. 투지 포션은 등급만큼 더 얹는다. 숫자는 임시
-const TRAIN = { body: { n: '신체 수련', stat: 'cp', label: '전투력', gain: 1 }, mana: { n: '마력 수련', stat: 'max', label: '마력량', gain: 1 }, rate: .3, min: 10, zeal: [0, .25, .5, 1, 1.5], from: 60, per: 30, add: .5 };   // 오르는 양: 그 능력치가 from부터 per마다 add씩 는다(60에 1.5, 90에 2. 사용자 확정 2026-12-10)
+const TRAIN = { body: { n: '신체 수련', stat: 'cp', label: '전투력', gain: 1 }, mana: { n: '마력 수련', stat: 'max', label: '마력량', gain: 1 }, rate: .3, min: 10, cap: 30, zeal: [0, .25, .5, 1, 1.5], from: 60, per: 30, add: .5 };   // 오르는 양: 그 능력치가 from부터 per마다 add씩 는다(60에 1.5, 90에 2. 사용자 확정 2026-12-10)
 const trainGain = t => t.gain + TRAIN.add * Math.max(0, Math.floor((S[t.stat] - TRAIN.from) / TRAIN.per) + 1);
 const XGROW = .05;   // 성장: 극 한 병이 올리는 비율(고정. 사용자 확정 2026-12-10)
 // 수련 미니게임(2026-12-07. 숫자는 전부 임시. 사용자가 해 보면서 맞춘다). 결과는 잘함 1 / 어중간 .5 / 망침 0. 한 판은 10초 안
@@ -290,13 +294,14 @@ const HUNT = {
 const GRANK = { '-': 0, F: 0, E: 1, D: 2, C: 3, B: 4, A: 5, S: 6, N: 7, X: 9 };
 const COMP = { fight: ['sosia', 'bore', 'zen', 'noah', 'ain'], gather: ['akasha', 'sion', 'juhwan', 'jaun', 'geiz', 'juho'] };   // 동행 갈래: 전투력 보조 / 채집량 상승
 // 사정: [문장, 답]. 답은 m0~m5(한 방향 포션: 불 공격, 바람 감각, 물 치유, 식물 생장, 대지 방어, 독 환혹) 또는 조합 번호. 답은 하나, 문장은 여럿
+// 2026-12-10: 답과 안 이어지는 문장 다섯을 뺐다(오래 버틴다 → 생장, 약점 파악·빠른 놈 → 향, 냉기 → 방어, 지쳐 있다 → 생장. 사용자 지적). 향·생장이 답인 사정은 지금 없다
 const SIT = {
   rift: [['이 균열에는 독 안개가 깔려 있어.', '45'], ['안쪽 공기가 탁해. 오래 마시면 쓰러질 거야.', '45'], ['이 개체는 폭발에 약하다더군.', '05'], ['껍질이 단단해. 안에서 터뜨려야 해.', '05'],
-    ['알려진 게 적어. 약점을 빠르게 파악해야 해.', 'm1'], ['발이 빠른 놈이야. 눈이 따라가야 해.', 'm1'], ['균열 입구에서부터 냉기가 느껴져.', 'm4'], ['안에서 돌이 쏟아진다는 보고가 있어.', 'm4'],
-    ['수가 너무 많아. 따돌릴 수단이 필요해.', 'm5'], ['무리를 지어 다녀. 흩어 놓아야 해.', 'm5'], ['안이 넓어서 오래 걸릴 거야.', 'm3'], ['며칠은 안에서 버텨야 할지도 몰라.', 'm3']],
+    ['안에서 돌이 쏟아진다는 보고가 있어.', 'm4'],
+    ['수가 너무 많아. 따돌릴 수단이 필요해.', 'm5'], ['무리를 지어 다녀. 흩어 놓아야 해.', 'm5']],
   team: [['방어를 담당할 전위가 부족해.', 'm4'], ['앞에 설 사람이 없어.', 'm4'], ['공략대에 치유사가 없어서 곤란해.', 'm2'], ['치료 맡던 사람이 빠졌어.', 'm2'],
     ['토벌대 구성을 보니 공격력이 부족할 것 같네.', 'm0'], ['마무리를 지을 한 방이 없어.', 'm0'], ['마력이 부족할지도 모르겠어.', '12'], ['다들 연일 출동이라 마력이 바닥이야.', '12'],
-    ['신입이 많아서 다들 얼어 있어.', '01'], ['사기가 영 안 올라.', '01'], ['다들 지쳐 있어.', 'm3']]
+    ['신입이 많아서 다들 얼어 있어.', '01'], ['사기가 영 안 올라.', '01']]
 };
 const MOBS = ['hydra', 'direwolf', 'evil-bat', 'scorpion', 'octopus', 'masked-spider', 'sea-dragon', 'lizardman', 'crab', 'jellyfish', 'worm-mouth', 'toad-teeth'];   // 실루엣으로만 쓴다. 이름과 속성은 없다
 
