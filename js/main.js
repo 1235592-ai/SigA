@@ -159,8 +159,6 @@ function mix(ids, eff) {
   let c = null, cm = 0;
   const best = (L, th) => L.forEach(k => { const q = Math.min(...[...k].map(i => net[+i])); if (q >= th && q > cm) { cm = q; c = k; } });
   best(OPP, TH[3]); if (!c) best(TRI, TH[1]); if (!c) best(PAIRS, TH[0]);   // (엘릭서 >) 극 > (만능 >) 삼각 > 두 방향. 등급은 가장 낮은 방향을 따른다
-  // 한쪽만 훌쩍 높으면 조합으로 안 친다: 가장 높은 방향이 조합 등급보다 두 단계 넘게 높으면 한 방향 포션이다(바람 최상급에 물이 조금 섞였다고 마력 회복 하급이 되던 것. 사용자 지적, 2026-12-10)
-  if (c && !OPP.includes(c) && m >= 0 && tier(net[m]) - tier(cm) >= 2) c = null;
   return { net, m, t: m < 0 ? 0 : tier(net[m]), c, ct: c ? tier(cm) : 0 };
 }
 
@@ -856,7 +854,7 @@ function encounter(z) {
   talkS.dark = 1; talkDraw();   // 지금 선 장면이 아니라 다른 구역이라 배경은 검게 민다
 }
 // ---------- 수련
-const trainCost = () => Math.max(TRAIN.min, Math.min(TRAIN.cap, Math.round(S.max * TRAIN.rate)));   // 마력량의 30%지만 cap을 안 넘는다: 통이 커지면 하루에 수련할 수 있는 횟수가 는다(사용자, 2026-12-10)
+const trainCost = () => Math.max(TRAIN.min, Math.round(S.max * TRAIN.rate));
 const lureNow = () => S.lure && S.lure.d === S.day ? S.lure.lv : 0;
 const zealNow = () => S.zeal && S.zeal.d === S.day ? S.zeal.lv : 0;
 function drink(k) {
@@ -866,11 +864,15 @@ function drink(k) {
   if (p.c === 'all') return say(p.ct === 4 ? '아직 쓸 곳을 모른다.' : '토벌 때 쓰는 약이다.');
   const was = S.known[p.c]; let m;
   if (p.c === '12') { S.mp = Math.min(cap(), S.mp + MPBACK[p.ct]); m = '마력이 찼다.'; }
-  else if (p.c === '04') { S.boost++; m = '다음에 달이는 포션이 한 등급 오른다.'; }
+  else if (p.c === '23') { m = grow('max', '마력량', p.ct); }
+  else if (p.c === '02') m = grow('cp', '전투력', p.ct);
+  else if (p.c === '24') m = grow('sk', '기술력', p.ct);
+  else if (p.c === '04') { S.boost++; m = '솥에 기운이 감돈다.'; }
   else if (p.c === '01') { S.zeal = { d: S.day, lv: Math.max(p.ct, zealNow()) }; m = '몸이 달아오른다. 하루 동안 지속된다.'; }
   else if (p.c === '45') { S.resist = { d: S.day, lv: Math.max(p.ct, resistLv()) }; m = ['', '약한 독 내성', '독 내성', '강한 독 내성', '강한 독 내성'][p.ct] + '이 생겼다. 하루 동안 지속된다.'; }
   else if (OPP.includes(p.c)) { const [key, label] = { '03': ['cp', '전투력'], '14': ['sk', '기술력'], '25': ['max', '마력량'] }[p.c], g = Math.max(.1, r1(S[key] * XGROW)); S[key] = r1(S[key] + g); m = `${label} +${g}`; }   // 성장: 극. 한 병에 5% 고정, 몰아 마셔도 줄지 않는다
-  else if (p.c === '135') { S.lure = { d: S.day, lv: Math.max(p.ct, lureNow()) }; m = '오늘 진열한 것이 잘 팔린다.'; }
+  else if (p.c === '024') { m = [grow('cp', '전투력', p.ct), grow('max', '마력량', p.ct), grow('sk', '기술력', p.ct)].join(' '); }
+  else if (p.c === '135') { S.lure = { d: S.day, lv: Math.max(p.ct, lureNow()) }; m = '달큰한 향이 퍼진다. 하루 동안 지속된다.'; }
   else if (p.c === '13') {
     const u = PAIRS.filter(c => !S.known[c] && c !== '13');
     if (!u.length) { S.known['13'] = 1; return say('더 떠오르는 것이 없다.'); }
@@ -936,7 +938,7 @@ const W = {
     if (!C.s.length) pv = '<div style="font-size:13px;color:#b9c6dc">가방에서 재료를 눌러 넣는다.</div>';
     else if (r.m < 0) pv = '<div style="font-size:15px;font-weight:700">탁한 물</div>';
     else pv = `<div style="font-size:17px;font-weight:700;color:#fff0c4">${pname(r)}${ctext(r)}</div>
-<div style="font-size:12px;color:#b9c6dc;margin-top:2px">${r.c ? (S.known[r.c] ? COMBO[r.c][1] : '처음 보는 효과가 붙는다.') : '한 방향으로만 올라갔다.'}${S.boost ? ' 응축으로 한 등급 오른다.' : ''}</div>`;
+<div style="font-size:12px;color:#b9c6dc;margin-top:2px">${r.c ? (S.known[r.c] ? COMBO[r.c][1] : '처음 보는 효과가 붙는다.') : '한 방향으로만 올라갔다.'}${S.boost ? ' 솥의 기운으로 한 등급 오른다.' : ''}</div>`;
     let slots = '';
     for (let i = 0; i < ns; i++) slots += C.s[i] ? `<button class="cell" data-a="out" data-x="${i}" style="border-color:#d5e6ff" aria-label="${ITEMS[C.s[i]].n} 빼기">${iic(C.s[i], 40)}</button>` : '<div class="cell" style="border-style:dashed"></div>';
     if (ns < 4) slots += `<div class="cell" style="border-style:dashed;flex-direction:column;font-size:10px;color:#7f93b3"><span>잠김</span></div>`;
