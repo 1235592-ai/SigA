@@ -1049,8 +1049,8 @@ ${sel && (FOODS[sel] || ITEMS[sel]) ? `<div class="row"><div class="g"><b>${fnam
 <button class="btn y" data-a="buy" data-x="m,${id},1" ${S.gold < dc(ITEMS[id].g) ? 'disabled' : ''}>${dc(ITEMS[id].g)}</button></div>`).join(''));
   },
   chipx(mode) {
-    const rows = mode === 'in' ? [10, 100, 1000].map(g => `<div class="row"><span class="coin"></span><span class="g num">${g}</span>→ <span class="chipc"></span><b class="num" style="color:#ffb0a8">${g * CHIP.buy}</b><button class="btn y" data-a="chipx" data-x="in,${g}" ${S.gold < g ? 'disabled' : ''}>바꾼다</button></div>`)
-      : [200, 2000, 20000].map(c => `<div class="row"><span class="chipc"></span><span class="g num">${c}</span>→ <span class="coin"></span><b class="num" style="color:#ffd978">${c / chipSell()}</b><button class="btn y" data-a="chipx" data-x="out,${c}" ${S.chip < c ? 'disabled' : ''}>바꾼다</button></div>`);
+    const rows = mode === 'in' ? [10, 100, 1000, 10000, 100000].map(g => `<div class="row"><span class="coin"></span><span class="g num">${g}</span>→ <span class="chipc"></span><b class="num" style="color:#ffb0a8">${g * CHIP.buy}</b><button class="btn y" data-a="chipx" data-x="in,${g}" ${S.gold < g ? 'disabled' : ''}>바꾼다</button></div>`)
+      : [200, 2000, 20000, 200000, 2000000].map(c => `<div class="row"><span class="chipc"></span><span class="g num">${c}</span>→ <span class="coin"></span><b class="num" style="color:#ffd978">${c / chipSell()}</b><button class="btn y" data-a="chipx" data-x="out,${c}" ${S.chip < c ? 'disabled' : ''}>바꾼다</button></div>`);
     open('chipx', `${ttl(mode === 'in' ? '골드 → 칩' : '칩 → 골드')}<div class="sub" style="display:flex;gap:6px;align-items:center"><span class="coin"></span><span class="num" style="color:#ffd978">${S.gold}</span> ${chipTag()}</div>${rows.join('')}`);
     C.cx = mode;
   },
