@@ -423,12 +423,14 @@ function itags(id) {
 }
 
 // ---------- 화면 위쪽, 알림
+// 위쪽 줄의 골드·칩은 100만부터 M·B·T로 줄여 쓴다(사용자, 2026-12-12). 유효 숫자 셋, 내림. 창 안의 숫자는 그대로 다 쓴다
+const big = n => { if (!(n >= 1e6)) return '' + n; const u = n >= 1e12 ? 1e12 : n >= 1e9 ? 1e9 : 1e6, v = n / u, d = v >= 100 ? 0 : v >= 10 ? 1 : 2, f = 10 ** d; return (Math.floor(n / (u / f)) / f).toFixed(d) + (u === 1e12 ? 'T' : u === 1e9 ? 'B' : 'M'); };
 function hud() {
   const on = Math.ceil(S.mp / cap() * 10);
   let seg = ''; for (let i = 0; i < 10; i++) seg += `<span class="${i < on ? 'on' : S.mp <= 0 ? 'low' : ''}"></span>`;
   const pop = lastGold !== null && lastGold !== S.gold; if (pop) S.gold < lastGold ? SND.buy() : SND.coin(); lastGold = S.gold;
-  $('#hud').innerHTML = `<b class="num">${S.day}일차 ${WD[(S.day - 1) % 7]}</b><span style="flex:1"></span><span class="coin"></span><span class="num${pop ? ' pop' : ''}" style="color:#ffd978">${S.gold}</span>
-${S.chip ? `<span class="chipc" style="margin-left:4px"></span><span class="num" style="color:#ffb0a8">${S.chip}</span>` : ''}<span class="sub" style="margin-left:6px">MP</span><span class="seg" role="img" aria-label="마력 ${Math.floor(cap())} 중 ${Math.floor(S.mp)}">${seg}</span><span class="num">${Math.floor(S.mp)}<span style="color:#4d6f9f">/${Math.floor(cap())}</span></span>`;
+  $('#hud').innerHTML = `<b class="num" style="white-space:nowrap">${S.day}일차 ${WD[(S.day - 1) % 7]}</b><span style="flex:1"></span><span class="coin"></span><span class="num${pop ? ' pop' : ''}" style="color:#ffd978">${big(S.gold)}</span>
+${S.chip ? `<span class="chipc" style="margin-left:4px"></span><span class="num" style="color:#ffb0a8">${big(S.chip)}</span>` : ''}<span class="sub" style="margin-left:6px">MP</span><span class="seg" role="img" aria-label="마력 ${Math.floor(cap())} 중 ${Math.floor(S.mp)}">${seg}</span><span class="num">${Math.floor(S.mp)}<span style="color:#4d6f9f">/${Math.floor(cap())}</span></span>`;
 }
 let tt;
 function say(t) { if (performance.now() - sndT > 150) SND.note(); const e = $('#toast'); e.innerHTML = t; e.style.display = 'block'; clearTimeout(tt); tt = setTimeout(() => e.style.display = 'none', 2600); }
