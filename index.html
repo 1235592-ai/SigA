@@ -106,12 +106,18 @@ img.icn{display:block;flex:none}
 .mgcards{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .mgcards button{aspect-ratio:3/4;border:2px solid #4a4f60;background:#2b2f3d;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 -4px 0 #1b1e28}
 .mgcards button.f{background:#0e1626;border-color:#6fa0e0;box-shadow:none}.mgcards button.m{border-color:#d9a83e;opacity:.55}
-.wheelbox{position:relative;width:260px;height:270px;margin:4px auto 0;flex:none}
-.wheelbox canvas{position:absolute;left:0;top:10px;width:260px;height:260px;image-rendering:pixelated}
-.wheelbox:after{content:"";position:absolute;left:50%;top:0;margin-left:-10px;border:10px solid transparent;border-top:18px solid #ffe08a;filter:drop-shadow(0 2px 0 #1a1216)}
+.roulbox{width:250px;height:250px;margin:4px auto 0;flex:none}.roulbox canvas{width:250px;height:250px;image-rendering:pixelated}
+.rlbets{display:flex;gap:6px;align-items:center;flex:none}.rlbets .btn{flex:1}.rlbets span{font-size:11px;color:#8ba3c7;flex:none}
+.rlnums{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;flex:none;margin:4px 0}.rlnums .btn{min-width:0;height:32px;padding:0}
+.payline{font-size:11px;color:#8ba3c7;text-align:center;margin-top:4px;flex:none}
+.tile{padding:0;border:0;background:none;flex:none}
+.die{width:44px;height:44px;flex:none;background:#f6efe0;border:2px solid #1a1216;box-shadow:inset -2px -2px 0 #cfc4ac;display:grid;grid-template-columns:repeat(3,1fr);padding:5px;gap:3px}.die i{border-radius:50%}.die i.o{background:#1a1216}
 .bgrid{display:grid;grid-template-columns:repeat(3,72px);gap:6px;justify-content:center;flex:none;margin-top:6px}
 .bgrid button{height:72px;border:2px solid #1a1216;background:#f6efe0;color:#1a1216;font-size:26px;box-shadow:inset -3px -3px 0 #cfc4ac}
 .bgrid button.on{background:#e0463c;color:#fff;box-shadow:inset -3px -3px 0 #9a2a22}
+.bgrid.s{grid-template-columns:repeat(3,54px);gap:5px}.bgrid.s button{height:54px;font-size:21px}
+.bgrid button.gold{background:#ffd978;box-shadow:inset -3px -3px 0 #c9982e}.bgrid button.on.gold{background:#e0463c;color:#fff;box-shadow:inset 0 0 0 3px #ffd978}
+.bgrid button.sel{background:#9cd0ff;box-shadow:inset -3px -3px 0 #5f95c9}
 .bgrid button:disabled{opacity:1}
 .betin{display:flex;align-items:center;gap:8px;flex:none;height:44px;padding:0 12px;border:2px solid #2b3a57;background:#0e1626}
 .betin:focus-within{border-color:#d9a83e}.betin input{flex:1;min-width:0;background:none;border:0;outline:0;color:#ffd978;font-size:18px;text-align:right;font-family:inherit}.betin input:disabled{color:#5d6f8f}

@@ -22,7 +22,7 @@ const test = `
   S.mp = 10; dr('12', 4); ok(S.mp === 70, '마력 회복 최상급: 60 과 통의 절반 가운데 큰 쪽 ' + S.mp); S.max = 400; S.mp = 0; dr('12', 4); ok(S.mp === 200, '통이 크면 절반 ' + S.mp); S.max = 100;
   ok(/힘이 솟는다/.test(dr('01', 2)) && zealNow() === 2, '투지');
   S.mp = 50; ok(/입안에서 터졌다. 마력 −5/.test(dr('05', 1)) && hairNow() >= 1 && hairNow() <= 5 && S.mp === 45, '폭발 머리'); { const h = hairNow(); dr('05', 1); ok(hairNow() !== h, '또 마시면 다른 머리'); }
-  ok(/별 효과가 없다/.test(dr('04', 2)) && !seeOn(), '투시 중급은 안 듣는다'); ok(/가려진 것들이 보인다/.test(dr('04', 3)) && seeOn(), '투시 상급');
+  ok(/별 효과가 없다/.test(dr('04', 3)) && !seeOn(), '투시 상급은 안 듣는다'); ok(/가려진 것들이 보인다/.test(dr('04', 4)) && seeOn(), '투시 최상급');
   { const a = [S.cp, S.max, S.sk]; const t = dr('024', 2); ok(S.cp === a[0] + 2 && S.max === a[1] + 2 && S.sk === a[2] + 2 && /온몸에 힘이 차오른다. 전투력 \\+2/.test(t), '단련 ' + t); }
   ok(/어쩐지 운이 좋을 것 같다/.test(dr('135', 3)) && luckNow() === 3, '행운');
   { const c = S.cp; const t = dr('03', 4); ok(/몸 깊은 곳에서 힘이 솟는다. 전투력 \\+/.test(t) && S.cp > c, '극 ' + t); }
@@ -52,7 +52,7 @@ const test = `
   S.dream = S.day; S.story = { daniel: { 30: 1 } }; const d0 = S.day; W.dream(); W.dream('daniel'); dreamPlay('daniel', '30'); ok(win === 'talk' && talkS.story.re, '회상 시작');
   let n = 0; while (win === 'talk' && n++ < 300) { if (talkS.ch) { talkS.chw = 0; storyPick(0); } else talkNext(); } ok(S.day === d0 + 1 && win === 'settle', '회상이 끝나면 정산 ' + win + ' ' + n); ok(S.story.daniel[30] === 1, '회상은 기록을 안 바꾼다'); win = null;
   // 퇴장
-  S.scene = 'casino'; ok(!jpHit('slot', 1) && !jpHit('slot', 1) && !jpHit('wheel', 1) && jpHit('slot', 1) && banned(), '연달아 세 번'); S.ban = 0; S.jp = null;
+  S.scene = 'casino'; ok(!jpHit('slot', 1) && !jpHit('slot', 1) && !jpHit('rl', 1) && !jpHit('slot', 1) && !jpHit('slot', 1) && jpHit('slot', 1) && banned(), '슬롯 연달아 다섯 번'); S.ban = 0; S.jp = null; ok(!jpHit('rl', 1) && jpHit('rl', 1), '룰렛 숫자 두 번'); S.ban = 0; S.jp = null;
   jpHit('bj', 1); jpHit('bj', 0); jpHit('bj', 1); ok(!jpHit('bj', 1), '끊기면 다시 센다'); ok(jpHit('bj', 1), '21 세 번');
   eject(); ok(win === 'talk' && talkS.line === KTALK.bernard.out[0], '베르나르'); talkNext(); talkNext(); ok(S.scene === 'strip' && !win, '밖으로 ' + S.scene + win);
   go('casino', 8, 10, 3); ok(S.scene === 'strip' && /들어갈 수 없다/.test(last), '그날은 못 들어간다'); S.day++; go('casino', 8, 10, 3); ok(S.scene === 'casino', '다음 날은 들어간다');

@@ -1082,35 +1082,69 @@ ${betRow(spin)}
   },
   bj() {
     SFXN.forEach(n => sfxLoad(n).catch(() => { }));
-    const h = S.bj, play = h && h.st === 'play', two = play && h.p.length === 2;
-    const res = !h || play ? '' : { bj: '<b style="color:#ffd978">블랙잭</b>&nbsp;', win: '<b style="color:#97e676">이겼다</b>&nbsp;', sur: '<span style="color:#8ba3c7">포기</span>&nbsp;', lose: '<span style="color:#ff8f80">졌다</span>' }[h.res] + (h.pay ? gain(h.pay) : '');
+    const h = S.bj, play = h && h.st === 'play', two = play && h.p.length === 2; if (play && !h.nx) h.nx = bjCard();
+    const res = !h || play ? '' : { bj: '<b style="color:#ffd978">블랙잭</b>&nbsp;', win: '<b style="color:#97e676">이겼다</b>&nbsp;', push: '<span style="color:#cfe2ff">비겼다</span>&nbsp;', sur: '<span style="color:#8ba3c7">포기</span>&nbsp;', lose: '<span style="color:#ff8f80">졌다</span>' }[h.res] + (h.pay ? gain(h.pay) : '');
     const B = KTALK.bernard, dl = !h ? (S.flag.bj ? B.deal[0] : B.first[0]) : play ? '' : h.res === 'bj' ? B.bj[0] : h.res === 'win' ? B.lose[0] : B.deal[0];
     open('bj', `<div class="bjdealer"><img class="px" src="assets/stand/bernard.png" alt=""></div><div class="sub" style="text-align:center;min-height:16px">${dl}</div><div class="ttl" style="margin-top:6px">블랙잭<span style="order:2;display:flex;gap:5px;align-items:center">${chipTag()}</span></div>
-<div class="felt"><div class="hand">${h ? h.d.map((c, i) => play && i ? (seeOn() ? cardHtml(c).replace('class="card', 'class="card see') : cardHtml(null)) : cardHtml(c)).join('') : ''}${h && !play ? `<span class="tot num">${bjVal(h.d)}</span>` : ''}</div>
-<div class="hand">${h ? h.p.map(cardHtml).join('') : ''}${h ? `<span class="tot num">${bjVal(h.p)}</span>` : ''}</div></div>
+<div class="felt"><div class="hand">${h ? h.d.map((c, i) => play && i ? seeCard(c) : cardHtml(c)).join('') : ''}${h && !play ? `<span class="tot num">${bjVal(h.d)}</span>` : ''}</div>
+<div class="hand">${h ? h.p.map(cardHtml).join('') : ''}${play ? '<i style="width:8px"></i>' + seeCard(h.nx) : ''}${h ? `<span class="tot num">${bjVal(h.p)}</span>` : ''}</div></div>
 <div class="slotres">${res}</div>
 ${play ? `<div class="acts4"><button class="btn y" data-a="bja" data-x="hit">받는다</button><button class="btn y" data-a="bja" data-x="stand">멈춘다</button><button class="btn" data-a="bja" data-x="dbl" ${two && S.chip >= h.bet ? '' : 'disabled'}>두 배</button><button class="btn" data-a="bja" data-x="sur" ${two ? '' : 'disabled'}>포기</button></div>`
       : betRow() + `<div style="flex:1"></div><button class="box gold big stick" data-a="bja" data-x="deal" ${!betNow() || S.chip < betNow() ? 'disabled' : ''}>${K}돌린다<small class="num">칩 ${betNow()}</small></button>`}`, true);
   },
-  wheel(spin) {
-    SFXN.forEach(n => sfxLoad(n).catch(() => { }));
-    const L = wheelS.last;
-    open('wheel', `${ttl('돌림판')}<div class="sub" style="display:flex;gap:6px;align-items:center">${chipTag()}</div>
-<div class="wheelbox"><canvas id="wh" width="130" height="130" style="transform:rotate(${wheelS.rot}deg);transition:${spin ? 'transform 2.6s cubic-bezier(.15,.6,.2,1)' : 'none'}"></canvas></div>
-<div class="slotres">${spin || !L ? '' : L.m ? `<b style="color:${L.m > 1 ? '#ffd978' : '#cfe2ff'}">×${L.m}</b>&nbsp;${gain(L.pay)}` : '<span style="color:#8ba3c7">꽝</span>'}</div>
-${betRow(spin)}<div style="flex:1"></div>
-<button class="box gold big stick" data-a="wheelspin" ${spin || !betNow() || S.chip < betNow() ? 'disabled' : ''}>${K}돌린다<small class="num">칩 ${betNow()}</small></button>`, true);
-    const cv = $('#wh'); if (spin) { cv.style.transition = 'none'; cv.style.transform = `rotate(${wheelS.prev || 0}deg)`; wheelDraw(cv); requestAnimationFrame(() => requestAnimationFrame(() => { cv.style.transition = 'transform 2.6s cubic-bezier(.15,.6,.2,1)'; cv.style.transform = `rotate(${wheelS.rot}deg)`; })); } else wheelDraw(cv);
-    wheelS.prev = wheelS.rot;
+  cards() {   // 카드 탁자: 하던 판이 있으면 그 판으로, 없으면 고른다
+    if (S.bj && S.bj.st === 'play') return W.bj(); if (S.war && S.war.st === 'play') return W.war();
+    open('cards', `<div class="bjdealer"><img class="px" src="assets/stand/bernard.png" alt=""></div>${ttl('카드 탁자')}
+<button class="box big" data-a="cardsel" data-x="bj">${K}블랙잭</button><button class="box big" data-a="cardsel" data-x="war">${K}카지노 워</button>`, true);
   },
-  bingo() {
+  war() {
     SFXN.forEach(n => sfxLoad(n).catch(() => { }));
-    const g = S.bg, play = g && g.st === 'play'; bgWait();
-    const cells = g ? g.n.map((n, i) => `<button class="${g.m[i] ? 'on' : ''}" data-a="bgpick" data-x="${i}" ${play && g.step === 1 && !g.m[i] ? '' : 'disabled'}>${n}</button>`).join('') : [1, 2, 3, 4, 5, 6, 7, 8, 9].map(() => '<button disabled></button>').join('');
-    const res = !g ? '' : play ? (g.call ? `<span style="color:#cfe2ff">딜러: <b class="num">${g.call}</b></span>` : '') : g.pay ? `<b style="color:#ffd978">빙고</b>&nbsp;${gain(g.pay)}` : '<span style="color:#8ba3c7">꽝</span>';
-    open('bingo', `<div class="bjdealer"><img class="px" src="assets/stand/bernard.png" alt=""></div><div class="ttl" style="margin-top:6px">숫자 빙고<span style="order:2;display:flex;gap:5px;align-items:center">${chipTag()}</span></div>
-<div class="felt"><div class="bgrid" style="margin:0">${cells}</div></div><div class="slotres">${res}</div>
-${play ? '' : betRow() + `<div style="flex:1"></div><button class="box gold big stick" data-a="bgdeal" ${!betNow() || S.chip < betNow() ? 'disabled' : ''}>${K}판을 받는다<small class="num">칩 ${betNow()}</small></button>`}`, true);
+    const h = S.war, play = h && h.st === 'play';
+    const res = !h || play ? '' : { win: '<b style="color:#97e676">이겼다</b>&nbsp;', tie: '<b style="color:#ffd978">무승부</b>&nbsp;', fold: '<span style="color:#8ba3c7">포기</span>&nbsp;', lose: '<span style="color:#ff8f80">졌다</span>' }[h.res] + (h.pay ? gain(h.pay) : '');
+    open('war', `<div class="bjdealer"><img class="px" src="assets/stand/bernard.png" alt=""></div><div class="ttl" style="margin-top:6px">카지노 워<span style="order:2;display:flex;gap:5px;align-items:center">${chipTag()}</span></div>
+<div class="felt"><div class="hand">${h ? (play ? seeCard(h.d) : cardHtml(h.d)) : ''}</div><div class="hand">${h ? cardHtml(h.p) : ''}</div></div>
+<div class="payline">승부 ×${WAR.win} · 무승부 ×${WAR.tie} · 포기 ×${WAR.fold}</div><div class="slotres">${res}</div>
+${play ? `<div class="acts4" style="grid-template-columns:1fr 1fr 1fr"><button class="btn y" data-a="wara" data-x="go">승부</button><button class="btn" data-a="wara" data-x="tie" ${S.chip >= h.bet ? '' : 'disabled'}>무승부</button><button class="btn" data-a="wara" data-x="fold">포기</button></div>`
+      : betRow() + `<div style="flex:1"></div><button class="box gold big stick" data-a="wara" data-x="deal" ${!betNow() || S.chip < betNow() ? 'disabled' : ''}>${K}돌린다<small class="num">칩 ${betNow()}</small></button>`}`, true);
+  },
+  btable() {   // 빙고 탁자: 골드 빙고와 셧 더 박스
+    if (S.gb && S.gb.st === 'play') return W.gbingo(); if (S.sb && S.sb.st === 'play') return W.shut();
+    open('btable', `<div class="bjdealer"><img class="px" src="assets/stand/bernard.png" alt=""></div>${ttl('빙고 탁자')}
+<button class="box big" data-a="btsel" data-x="gb">${K}골드 빙고</button><button class="box big" data-a="btsel" data-x="shut">${K}셧 더 박스</button>`, true);
+  },
+  gbingo() {
+    SFXN.forEach(n => sfxLoad(n).catch(() => { }));
+    const g = S.gb, play = g && g.st === 'play', cov = g ? g.f.map(i => g.t[i]) : [];
+    const cells = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button class="${cov.includes(n) ? 'on' : ''}${g && g.g === n ? ' gold' : ''}" disabled>${n}</button>`).join('');
+    const tiles = g ? g.t.map((n, i) => g.f.includes(i) ? `<div class="card"><b>${n}</b></div>` : play ? `<button class="tile" data-a="gbflip" data-x="${i}">${seeOn() ? `<div class="card see"><b>${n}</b></div>` : '<div class="card bk"></div>'}</button>` : `<div class="card see"><b>${n}</b></div>`).join('') : '';
+    const res = !g || play ? '' : { both: '<b style="color:#ffd978">골드 빙고</b>&nbsp;', line: '<b style="color:#97e676">빙고</b>&nbsp;', gold: '<span style="color:#ffd978">골드 넘버</span>&nbsp;', none: '<span style="color:#8ba3c7">꽝</span>' }[g.res] + (g.pay ? gain(g.pay) : '');
+    open('gbingo', `<div class="bjdealer"><img class="px" src="assets/stand/bernard.png" alt=""></div><div class="ttl" style="margin-top:6px">골드 빙고<span style="order:2;display:flex;gap:5px;align-items:center">${chipTag()}</span></div>
+<div class="felt"><div class="bgrid s" style="margin:0">${cells}</div><div class="hand" style="justify-content:center">${tiles}</div></div>
+<div class="payline">빙고 ×${GBINGO.line} · 골드 넘버 ×${GBINGO.gold} · 골드 빙고 ×${GBINGO.both}</div><div class="slotres">${res}</div>
+${play ? '' : betRow() + `<div style="flex:1"></div><button class="box gold big stick" data-a="gba" data-x="deal" ${!betNow() || S.chip < betNow() ? 'disabled' : ''}>${K}판을 받는다<small class="num">칩 ${betNow()}</small></button>`}`, true);
+  },
+  shut() {
+    SFXN.forEach(n => sfxLoad(n).catch(() => { }));
+    const g = S.sb, play = g && g.st === 'play', tot = g && g.roll ? g.roll[0] + g.roll[1] : 0, sum = g ? g.sel.reduce((a, i) => a + g.n[i], 0) : 0;
+    const cells = g ? g.n.map((n, i) => `<button class="${g.m[i] ? 'on' : g.sel.includes(i) ? 'sel' : ''}" data-a="sbpick" data-x="${i}" ${play && g.need && !g.m[i] ? '' : 'disabled'}>${n}</button>`).join('') : SHUT.sq.map(n => `<button disabled>${n}</button>`).join('');
+    const res = !g ? '' : play ? (g.roll && !g.need && !g.did ? '<span style="color:#8ba3c7">덮을 수 없다</span>' : '') : g.pay ? `<b style="color:#ffd978">한 줄</b>&nbsp;${gain(g.pay)}` : '<span style="color:#8ba3c7">꽝</span>';
+    open('shut', `<div class="bjdealer"><img class="px" src="assets/stand/bernard.png" alt=""></div><div class="ttl" style="margin-top:6px">셧 더 박스<span style="order:2;display:flex;gap:5px;align-items:center">${chipTag()}</span></div>
+<div class="felt"><div class="bgrid s" style="margin:0">${cells}</div><div class="hand" style="justify-content:center;min-height:48px">${g && g.roll ? dieHtml(g.roll[0]) + dieHtml(g.roll[1]) + `<span class="tot num" style="margin-left:10px">${tot}</span>` : ''}</div></div>
+<div class="payline">두 번 안에 한 줄 ×${SHUT.pay}</div><div class="slotres">${res}</div>
+${play ? (g.need ? `<button class="box gold big stick" data-a="sba" data-x="cover" ${sum === tot ? '' : 'disabled'}>${K}덮는다<small class="num">${sum} / ${tot}</small></button>` : `<button class="box gold big stick" data-a="sba" data-x="roll">${K}굴린다<small class="num">${g.k + 1} / ${SHUT.rolls}</small></button>`)
+      : betRow() + `<div style="flex:1"></div><button class="box gold big stick" data-a="sba" data-x="deal" ${!betNow() || S.chip < betNow() ? 'disabled' : ''}>${K}판을 받는다<small class="num">칩 ${betNow()}</small></button>`}`, true);
+  },
+  roul(spin) {
+    SFXN.forEach(n => sfxLoad(n).catch(() => { }));
+    const L = rlS.last, b = rlBet, on = (t, n) => b.t === t && (t !== 'n' || b.n === n) ? ' y' : '';
+    open('roul', `${ttl('미니 룰렛')}<div class="sub" style="display:flex;gap:6px;align-items:center">${chipTag()}</div>
+<div class="roulbox"><canvas id="rl" width="250" height="250"></canvas></div>
+<div class="slotres">${spin || !L ? '' : `<b class="num" style="color:${L.r ? (L.r % 2 ? '#ff8f80' : '#cfe2ff') : '#97e676'}">${L.r}</b>&nbsp;${L.pay ? gain(L.pay) : ''}`}</div>
+<div class="rlbets"><button class="btn${on('odd')}" data-a="rlbet" data-x="odd" ${spin ? 'disabled' : ''}>홀 ×${ROUL.eo}</button><button class="btn${on('even')}" data-a="rlbet" data-x="even" ${spin ? 'disabled' : ''}>짝 ×${ROUL.eo}</button><span class="num">숫자 ×${ROUL.num}</span></div>
+<div class="rlnums">${ROUL.ring.slice().sort((x, y) => x - y).map(n => `<button class="btn${on('n', n)}" data-a="rlbet" data-x="n,${n}" ${spin ? 'disabled' : ''}>${n}</button>`).join('')}</div>
+${betRow(spin)}<div style="flex:1"></div>
+<button class="box gold big stick" data-a="rlspin" ${spin || !betNow() || S.chip < betNow() ? 'disabled' : ''}>${K}굴린다<small class="num">칩 ${betNow()}</small></button>`, true);
+    if (!spin) rlDraw($('#rl'), L ? rlAng(L.r) : null, RLR.in);
   },
   grocer(cart) {
     open(cart ? 'foodcart' : 'grocer', `${ttl(cart ? '야시장 · 먹거리 포장마차' : '야시장 · 식재료 좌판')}<div class="sub">가진 골드 <span class="num" style="color:#ffd978">${S.gold}</span></div>` + (cart ? CARTSELL : Object.keys(FOODS).filter(id => !FOODS[id].chip && !FARMSELL.concat(CARTSELL, WITCHFOOD).includes(id))).map(id => `<div class="row">${fic(id, 30)}<span class="g">${fname(id)}<small>가진 것 ${S.food[id] || 0}</small></span>
@@ -1435,7 +1469,8 @@ const chipSell = () => stLv('jaun', 120) ? CHIP.buy : CHIP.sell;   // 허자운 
 const chipTag = () => `<span class="chipc"></span><span class="num" style="color:#ffb0a8">${S.chip}</span>`;
 let slotS = { last: null, busy: 0 }, farmT = 's';   // farmT: 농자재상에서 마지막으로 본 칸
 // 슬롯 한 판: 결과를 먼저 정하고 칩을 주고받은 뒤 저장한다. 그다음에 릴을 돌려 보여 준다(되돌려 다시 뽑기 막기)
-function slotRoll() {
+const slotRoll = () => { let r = slotRoll0(); if (!r.mul && Math.random() < LUCKP.slot[luckNow()]) r = slotRoll0(); return r; };   // 행운: 꽝이면 안에서 한 번 더 뽑는다
+function slotRoll0() {
   let r = Math.random(), hit = null;
   for (const w of SLOT.win) { if (r < w[1]) { hit = w; break; } r -= w[1]; }
   const ks = Object.keys(SLOT.sym); let reels;
@@ -1470,9 +1505,9 @@ document.addEventListener('input', e => {
   const v = e.target.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 7); if (v !== e.target.value) e.target.value = v; betV = +v || 0;
   const b = document.querySelector('#win .stick'); if (b) { b.disabled = !betV || S.chip < betV; const sm = b.querySelector('small'); if (sm) sm.textContent = '칩 ' + betV; }
 });
-// 얼리 골드 퇴장(사용자, 2026-12-11): 슬롯 당첨, 블랙잭 21, 돌림판 2배가 연달아 세 번이면 베르나르가 내보내고 그날은 못 들어간다. 빙고는 바꿀 게임이라 안 건다
-const JPN = 3, banned = () => S.ban === S.day;
-function jpHit(g, hit) { if (!S.jp || S.jp.d !== S.day) S.jp = { d: S.day }; S.jp[g] = hit ? (S.jp[g] || 0) + 1 : 0; if (S.jp[g] < JPN) return false; S.ban = S.day; save(); return true; }
+// 얼리 골드 퇴장(사용자, 2026-12-11·12): 게임마다 JPN 횟수만큼 연달아 따면 베르나르가 내보내고 그날은 못 들어간다. 슬롯 당첨 5, 블랙잭 21 3, 룰렛 숫자 적중 2, 카지노 워 승부한 판 10, 골드 빙고 6
+const banned = () => S.ban === S.day;
+function jpHit(g, hit) { if (!S.jp || S.jp.d !== S.day) S.jp = { d: S.day }; S.jp[g] = hit ? (S.jp[g] || 0) + 1 : 0; if (!JPN[g] || S.jp[g] < JPN[g]) return false; S.ban = S.day; save(); return true; }
 function eject() {
   if (S.scene !== 'casino') return; if (win) { win = null; $('#win').style.display = 'none'; $('#mm').style.display = ''; }
   S.met.bernard = S.day; talk('bernard', CAST.bernard.n, KTALK.bernard.out); if (talkS) talkS.after = () => go('strip', 9, 5, 0);
@@ -1483,54 +1518,95 @@ const bjCard = () => [1 + ri(13), ri(4)];
 function bjVal(cs) { let t = 0, a = 0; cs.forEach(([r]) => { t += Math.min(r, 10); if (r === 1) a++; }); while (a && t + 10 <= 21) { t += 10; a--; } return t; }
 function bjEnd(kind) {
   const h = S.bj; h.st = 'done'; h.res = kind;
-  h.pay = Math.floor(h.bet * ({ bj: BJ.bj, win: BJ.win, sur: BJ.sur }[kind] || 0)); S.chip += h.pay; cnt('chip', h.pay - h.bet); save(); hud(); W.bj();
-  sfx({ bj: 'bj-21', win: 'bj-win' }[kind] || 'bj-lose', .35); if (kind === 'bj' || kind === 'win') sfx('chip', .5);
+  h.pay = Math.floor(h.bet * ({ bj: BJ.bj, win: BJ.win, push: BJ.push, sur: BJ.sur }[kind] || 0)); S.chip += h.pay; cnt('chip', h.pay - h.bet); save(); hud(); W.bj();
+  sfx({ bj: 'bj-21', win: 'bj-win', push: 'result' }[kind] || 'bj-lose', .35); if (kind === 'bj' || kind === 'win') sfx('chip', .5);
   if (jpHit('bj', kind === 'bj')) later(eject, 1600);
 }
-function bjDealer() { const h = S.bj; sfx('card-place'); while (bjVal(h.d) < BJ.stand) { h.d.push(bjCard()); sfx('card-place', (h.d.length - 2) * .16); } const p = bjVal(h.p), d = bjVal(h.d); bjEnd(d > 21 || p >= d ? 'win' : 'lose'); }
+const bjTake = h => { const c = h.nx || bjCard(); h.nx = null; return c; };   // 다음에 나올 장은 미리 뽑아 엎어 둔다(투시 날에는 비친다). 받는 쪽이 누구든 그 장부터 나간다
+function bjDealer() { const h = S.bj; sfx('card-place'); while (bjVal(h.d) < BJ.stand) { h.d.push(bjTake(h)); sfx('card-place', (h.d.length - 2) * .16); } const p = bjVal(h.p), d = bjVal(h.d); bjEnd(d > 21 || p > d ? 'win' : p === d ? 'push' : 'lose'); }
 function bjAfter() { const v = bjVal(S.bj.p); if (v > 21) return bjEnd('lose'); if (v === 21) return bjEnd('bj'); save(); W.bj(); }
 const BJA = {
-  deal() { const bet = betNow(); if (!bet || S.chip < bet || banned() || (S.bj && S.bj.st === 'play')) return SND.no(); S.chip -= bet; S.bj = { bet, p: [bjCard(), bjCard()], d: [bjCard(), bjCard()], st: 'play' }; S.flag.bj = 1; sfx('chip'); sfx('card-fan', .12); hud(); bjAfter(); },
-  hit() { S.bj.p.push(bjCard()); sfx('card-place'); bjAfter(); },
+  deal() { const bet = betNow(); if (!bet || S.chip < bet || banned() || (S.bj && S.bj.st === 'play')) return SND.no(); S.chip -= bet; S.bj = { bet, p: [bjCard(), bjCard()], d: [bjCard(), bjCard()], nx: bjCard(), st: 'play' }; S.flag.bj = 1; sfx('chip'); sfx('card-fan', .12); hud(); bjAfter(); },
+  hit() { const h = S.bj; h.p.push(bjTake(h)); h.nx = bjCard(); sfx('card-place'); bjAfter(); },
   stand() { bjDealer(); },
-  dbl() { const h = S.bj; if (h.p.length !== 2 || S.chip < h.bet) return SND.no(); S.chip -= h.bet; h.bet *= 2; h.p.push(bjCard()); sfx('chip'); sfx('card-place', .1); hud(); const v = bjVal(h.p); v > 21 ? bjEnd('lose') : v === 21 ? bjEnd('bj') : bjDealer(); },
+  dbl() { const h = S.bj; if (h.p.length !== 2 || S.chip < h.bet) return SND.no(); S.chip -= h.bet; h.bet *= 2; h.p.push(bjTake(h)); h.nx = bjCard(); sfx('chip'); sfx('card-place', .1); hud(); const v = bjVal(h.p); v > 21 ? bjEnd('lose') : v === 21 ? bjEnd('bj') : bjDealer(); },
   sur() { if (S.bj.p.length !== 2) return SND.no(); bjEnd('sur'); }
 };
+const seeCard = c => seeOn() ? cardHtml(c).replace('class="card', 'class="card see') : cardHtml(null);   // 엎은 패. 투시가 듣는 날에는 비친다
 const cardHtml = c => c ? `<div class="card ${c[1] < 2 ? 'r' : ''}"><b>${['', 'A', 2, 3, 4, 5, 6, 7, 8, 9, 10, 'J', 'Q', 'K'][c[0]]}</b><small>${'♥◆♠♣'[c[1]]}</small></div>` : '<div class="card bk"></div>';
-// ----- 돌림판
-let wheelS = { rot: 0, last: null, busy: 0 }, wheelImg = null;
-function wheelDraw(cv) {
-  const x = cv.getContext('2d'), R = 64, col = { 0: '#3a3f52', 1: '#e8dcc0', 1.5: '#ffb347', 2: '#e0463c' }, n = WHEEL.length;
-  x.translate(65, 65);
-  WHEEL.forEach((m, i) => { const a0 = (i / n) * 2 * Math.PI - Math.PI / 2, a1 = ((i + 1) / n) * 2 * Math.PI - Math.PI / 2; x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, R, a0, a1); x.closePath(); x.fillStyle = col[m]; x.fill(); x.strokeStyle = '#1a1216'; x.lineWidth = 1; x.stroke();
-    x.save(); x.rotate((a0 + a1) / 2); x.fillStyle = m === 0 || m === 2 ? '#fff' : '#1a1216'; x.font = '8px Galmuri'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(m ? '×' + m : '0', R - 13, 0); x.restore(); });
-  x.beginPath(); x.arc(0, 0, 10, 0, 7); x.fillStyle = '#d9a83e'; x.fill(); x.stroke();
+// ----- 미니 룰렛. 판 그림(assets/ui/roulette.png, 125칸)에 숫자 고리와 구슬을 그려 얹는다. 결과를 먼저 정해 저장하고 구슬을 굴린다
+let rlS = { last: null, busy: 0 }, rlBet = { t: 'odd', n: 0 }, rlImg = null;
+const RLR = { a: 52, b: 76, out: 90, in: 64 };   // 숫자 고리 안팎 반지름, 구슬이 도는 길, 칸에 앉는 자리(250칸 기준)
+const rlAng = r => (ROUL.ring.indexOf(r) + .5) / ROUL.ring.length * 2 * Math.PI - Math.PI / 2;
+function rlDraw(cv, ang, rad) {
+  if (!cv) return; const x = cv.getContext('2d'), n = ROUL.ring.length;
+  if (!rlImg) { rlImg = new Image(); rlImg.onload = () => { if (win === 'roul' && !rlS.busy) W.roul(); }; rlImg.src = 'assets/ui/roulette.png'; }
+  x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 250, 250); x.imageSmoothingEnabled = false; if (rlImg.complete && rlImg.width) x.drawImage(rlImg, 0, 0, 250, 250);
+  x.translate(125, 125);
+  ROUL.ring.forEach((v, i) => { const a0 = i / n * 2 * Math.PI - Math.PI / 2, a1 = (i + 1) / n * 2 * Math.PI - Math.PI / 2;
+    x.beginPath(); x.arc(0, 0, RLR.b, a0, a1); x.arc(0, 0, RLR.a, a1, a0, true); x.closePath(); x.fillStyle = v ? (v % 2 ? '#b8302a' : '#1c1722') : '#2f8a52'; x.fill(); x.strokeStyle = '#e6ae48'; x.lineWidth = 1.5; x.stroke();
+    x.save(); x.rotate((a0 + a1) / 2 + Math.PI / 2); x.fillStyle = '#fff'; x.font = '12px Galmuri'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(v, 0, -(RLR.a + RLR.b) / 2); x.restore(); });
+  if (ang != null) { const bx = Math.cos(ang) * rad, by = Math.sin(ang) * rad; x.beginPath(); x.arc(bx, by, 6, 0, 7); x.fillStyle = '#1a1216'; x.fill(); x.beginPath(); x.arc(bx, by, 4.5, 0, 7); x.fillStyle = '#fdf8ea'; x.fill(); }
 }
-function wheelSpin() {
-  const bet = betNow(); if (wheelS.busy || !bet || S.chip < bet || banned()) return SND.no();
-  const i = ri(WHEEL.length), pay = Math.floor(bet * WHEEL[i]); S.chip += pay - bet; cnt('chip', pay - bet); save(); const out = jpHit('wheel', WHEEL[i] >= 2);   // 결과를 먼저 정해 저장하고 돌린다
-  const step = 360 / WHEEL.length, to = 360 - (i + .5) * step, cur = ((wheelS.rot % 360) + 360) % 360;
-  wheelS.rot += 360 * 4 + ((to - cur + 360) % 360); wheelS.busy = 1; wheelS.last = null; W.wheel(1);
-  sfxTicks(2.55, .04, .42, .55); setTimeout(() => { wheelS.busy = 0; wheelS.last = { m: WHEEL[i], pay }; hud(); if (win === 'wheel') W.wheel(); const m = WHEEL[i]; m ? sfx(m >= 2 ? 'wheel-win' : m > 1 ? 'win-small' : 'result') : sfx('wheel-lose'); if (m > 1) sfx('chip', .2); if (out) later(eject, 1400); }, 2700);
+const rlWin = (b, r) => b.t === 'n' ? r === b.n : r > 0 && (r % 2 === 1) === (b.t === 'odd');
+function rlSpin() {
+  const bet = betNow(), b = rlBet; if (rlS.busy || !bet || S.chip < bet || banned()) return SND.no();
+  let r = ri(13); if (!rlWin(b, r) && Math.random() < LUCKP[b.t === 'n' ? 'num' : 'eo'][luckNow()]) r = ri(13);   // 행운: 빗나가면 안에서 한 번 더 굴린다
+  const hit = rlWin(b, r), pay = Math.floor(bet * (hit ? (b.t === 'n' ? ROUL.num : ROUL.eo) : r === 0 ? ROUL.zero : 0));
+  S.chip += pay - bet; cnt('chip', pay - bet); save(); const out = b.t === 'n' && jpHit('rl', hit);
+  rlS.busy = 1; rlS.last = null; W.roul(1);
+  const cv = $('#rl'), T = 3000, t0 = performance.now(), end = rlAng(r), from = end - (Math.PI * 2 * 5 + Math.random() * Math.PI * 2);
+  const step = () => { if (!rlS.busy) return; const p = Math.min(1, (performance.now() - t0) / T), e = 1 - (1 - p) ** 3, q = Math.max(0, (p - .7) / .3);
+    rlDraw(win === 'roul' ? $('#rl') : null, from + (end - from) * e, RLR.out + (RLR.in - RLR.out) * q * q * (3 - 2 * q)); if (p < 1) requestAnimationFrame(step); };
+  rlDraw(cv, from, RLR.out); requestAnimationFrame(step); sfxTicks(2.85, .04, .42, .55);
+  setTimeout(() => { rlS.busy = 0; rlS.last = { r, pay, hit }; hud(); if (win === 'roul') W.roul(); hit ? sfx(b.t === 'n' ? 'wheel-win' : 'win-small') : sfx(pay ? 'result' : 'wheel-lose'); if (pay > bet) sfx('chip', .2); if (out) later(eject, 1400); }, T + 150);
 }
-// ----- 숫자 빙고. 판은 S.bg. 딜러 – 나 – 딜러 차례로 숫자를 부르고 한 줄이 되면 이긴다
+// ----- 카지노 워. 손패는 S.war. 내 패를 보고 승부 / 무승부(판돈만큼 더 걸고 승부) / 포기
+const warV = c => c[0] === 1 ? 14 : c[0];
+function warEnd(res, pay, played) {
+  const h = S.war; h.st = 'done'; h.res = res; h.pay = Math.floor(pay); S.chip += h.pay; cnt('chip', h.pay - h.bet * (h.side ? 2 : 1)); save(); hud(); W.war();
+  sfx(res === 'win' || res === 'tie' ? 'bj-win' : res === 'fold' ? 'result' : 'bj-lose', .25); if (h.pay > h.bet) sfx('chip', .4);
+  if (played && jpHit('war', res === 'win' || res === 'tie')) later(eject, 1600);   // 포기한 판은 세지도 끊지도 않는다
+}
+const WARA = {
+  deal() { const bet = betNow(); if (!bet || S.chip < bet || banned() || (S.war && S.war.st === 'play')) return SND.no(); S.chip -= bet; S.war = { bet, p: bjCard(), d: bjCard(), st: 'play' }; sfx('chip'); sfx('card-place', .12); hud(); save(); W.war(); },
+  go(side) { const h = S.war, p = warV(h.p), d = warV(h.d); sfx('card-place'); warEnd(p > d ? 'win' : p === d && side ? 'tie' : 'lose', (p > d ? h.bet * WAR.win : 0) + (side && p === d ? h.bet * WAR.tie : 0), 1); },
+  tie() { const h = S.war; if (S.chip < h.bet) return SND.no(); S.chip -= h.bet; h.side = 1; sfx('chip'); WARA.go(1); },
+  fold() { warEnd('fold', S.war.bet * WAR.fold, 0); }
+};
+// ----- 골드 빙고. 판은 S.gb: g 골드 넘버, t 깔린 다섯 장, f 뒤집은 자리. 내 판은 1~9가 순서대로 놓여 있다
 const BLINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
 const bgLine = m => BLINES.some(l => l.every(i => m[i]));
-function bgCall() { const g = S.bg, free = g.m.map((v, i) => v ? -1 : i).filter(i => i >= 0), i = free[ri(free.length)]; g.m[i] = 2; g.step++; g.call = g.n[i]; sfx('bg-mark', 0, .45); bgCheck(); }
-function bgCheck() {
-  const g = S.bg;
-  if (bgLine(g.m)) { g.st = 'done'; g.pay = Math.floor(g.bet * BINGO.pay); S.chip += g.pay; cnt('chip', g.pay - g.bet); sfx('bg-win', .3); sfx('chip', .45); }
-  else if (g.step >= 3) { g.st = 'done'; g.pay = 0; sfx('bg-lose', .3); }
-  save(); hud(); if (win === 'bingo') W.bingo();
+function gbEnd() {
+  const g = S.gb, cov = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => g.f.some(i => g.t[i] === n)), ls = BLINES.filter(l => l.every(i => cov[i])), gl = ls.some(l => l.includes(g.g - 1));
+  g.res = gl ? 'both' : ls.length ? 'line' : cov[g.g - 1] ? 'gold' : 'none'; g.st = 'done';
+  g.pay = Math.floor(g.bet * ({ both: GBINGO.both, line: GBINGO.line, gold: GBINGO.gold }[g.res] || 0)); S.chip += g.pay; cnt('chip', g.pay - g.bet); save(); hud(); if (win === 'gbingo') W.gbingo();
+  ls.length ? (sfx('bg-win', .3), sfx('chip', .45)) : sfx(g.pay ? 'result' : 'bg-lose', .3);
+  if (jpHit('gb', ls.length > 0)) later(eject, 1600);
 }
-// 딜러의 첫 숫자는 판을 보여 준 뒤에 따로 칠한다(처음 칠해진 칸과 한꺼번에 뜨지 않게). 그 사이에 창을 닫았다 열어도 이어진다
-let bgT = 0;
-function bgWait() { const g = S.bg; if (!g || g.st !== 'play' || g.step !== 0 || bgT) return; bgT = setTimeout(() => { bgT = 0; if (S.bg === g && g.st === 'play' && g.step === 0) bgCall(); }, 800); }
-const BGA = {
-  deal() { const bet = betNow(); if (!bet || S.chip < bet || (S.bg && S.bg.st === 'play')) return SND.no(); S.chip -= bet;
+const GBA = {
+  deal() { const bet = betNow(); if (!bet || S.chip < bet || banned() || (S.gb && S.gb.st === 'play')) return SND.no(); S.chip -= bet;
     const n = [1, 2, 3, 4, 5, 6, 7, 8, 9]; for (let i = 8; i > 0; i--) { const j = ri(i + 1); [n[i], n[j]] = [n[j], n[i]]; }
-    S.bg = { bet, n, m: n.map(() => 0), step: 0, st: 'play' }; S.bg.m[ri(9)] = 1; hud(); sfx('chip'); save(); if (win === 'bingo') W.bingo(); },   // 판에는 한 칸만 칠해져 나온다. 딜러 차례는 W.bingo 가 조금 뒤에 부른다
-  pick(i) { const g = S.bg; if (!g || g.st !== 'play' || g.step !== 1 || g.m[+i]) return SND.no(); g.m[+i] = 3; g.step = 2; g.call = null; sfx('bg-mark', 0, .45); bgCheck(); if (g.st === 'play') { save(); setTimeout(() => { if (S.bg === g && g.st === 'play') bgCall(); }, 500); } }
+    S.gb = { bet, g: 1 + ri(9), t: n.slice(0, GBINGO.deal), f: [], st: 'play' }; hud(); sfx('chip'); sfx('card-fan', .12); save(); if (win === 'gbingo') W.gbingo(); },
+  flip(i) { const g = S.gb; if (!g || g.st !== 'play' || g.f.includes(i) || !(i >= 0 && i < g.t.length)) return SND.no(); g.f.push(i); sfx('bg-mark', 0, .45); if (g.f.length >= GBINGO.flip) gbEnd(); else { save(); W.gbingo(); } }
+};
+// ----- 셧 더 박스. 판은 S.sb: n 숫자 배치(마방진을 돌리거나 뒤집은 것), m 덮은 칸, roll 주사위, k 굴린 횟수, need 덮을 차례, sel 고른 칸
+const dieHtml = n => `<div class="die">${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => `<i class="${[[4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]][n - 1].includes(i) ? 'o' : ''}"></i>`).join('')}</div>`;
+const sbSets = (g, tot) => { const open = g.n.map((v, i) => g.m[i] ? -1 : i).filter(i => i >= 0), out = []; for (let b = 1; b < 1 << open.length; b++) { const s = open.filter((_, k) => b >> k & 1); if (s.reduce((a, i) => a + g.n[i], 0) === tot) out.push(s); } return out; };   // 합이 맞는 덮는 법 전부
+const sbWins = (g, tot) => sbSets(g, tot).some(s => { const m = g.m.slice(); s.forEach(i => m[i] = 1); return bgLine(m); });
+function sbEnd(won) { const g = S.sb; g.st = 'done'; g.need = 0; g.pay = won ? Math.floor(g.bet * SHUT.pay) : 0; S.chip += g.pay; cnt('chip', g.pay - g.bet); save(); hud(); if (win === 'shut') W.shut(); won ? (sfx('bg-win', .3), sfx('chip', .45)) : sfx('bg-lose', .3); }
+const SBA = {
+  deal() { const bet = betNow(); if (!bet || S.chip < bet || banned() || (S.sb && S.sb.st === 'play')) return SND.no(); S.chip -= bet;
+    const T = [[0, 1, 2, 3, 4, 5, 6, 7, 8], [6, 3, 0, 7, 4, 1, 8, 5, 2], [8, 7, 6, 5, 4, 3, 2, 1, 0], [2, 5, 8, 1, 4, 7, 0, 3, 6], [2, 1, 0, 5, 4, 3, 8, 7, 6], [6, 7, 8, 3, 4, 5, 0, 1, 2], [0, 3, 6, 1, 4, 7, 2, 5, 8], [8, 5, 2, 7, 4, 1, 6, 3, 0]][ri(8)];
+    S.sb = { bet, n: T.map(i => SHUT.sq[i]), m: [0, 0, 0, 0, 0, 0, 0, 0, 0], roll: null, k: 0, need: 0, sel: [], st: 'play' }; hud(); sfx('chip'); save(); if (win === 'shut') W.shut(); },
+  roll() { const g = S.sb; if (!g || g.st !== 'play' || g.need) return SND.no();
+    const dice = () => [1 + ri(6), 1 + ri(6)]; let d = dice(); g.k++;
+    if (g.k >= SHUT.rolls && !sbWins(g, d[0] + d[1]) && Math.random() < LUCKP.shut[luckNow()]) d = dice();   // 행운: 마지막 굴림이 빗나가면 안에서 한 번 더 굴린다
+    g.roll = d; g.sel = []; g.did = 0; g.need = sbSets(g, d[0] + d[1]).length ? 1 : 0; sfx('card-place'); sfx('card-place', .12);
+    if (!g.need && g.k >= SHUT.rolls) return sbEnd(0); save(); W.shut(); },
+  pick(i) { const g = S.sb; if (!g || g.st !== 'play' || !g.need || g.m[i]) return SND.no(); const at = g.sel.indexOf(i); at < 0 ? g.sel.push(i) : g.sel.splice(at, 1); sfx('bg-mark', 0, .3); W.shut(); },
+  cover() { const g = S.sb; if (!g || g.st !== 'play' || !g.need || g.sel.reduce((a, i) => a + g.n[i], 0) !== g.roll[0] + g.roll[1]) return SND.no();
+    g.sel.forEach(i => g.m[i] = 1); g.sel = []; g.need = 0; g.did = 1; sfx('bg-mark', 0, .45); if (bgLine(g.m)) return sbEnd(1); if (g.k >= SHUT.rolls) return sbEnd(0); save(); W.shut(); }
 };
 
 // ---------- 승급 납품: 칸마다 가진 포션을 하나씩 맞춘다. 되도록 많은 칸을 채우고, 같으면 싼 것부터 낸다
@@ -1657,7 +1733,9 @@ const A = {
     S.gold -= o[2]; give(o[0] === 'art' ? S.art : o[0] === 'seed' ? S.seed : S.inv, o[1], 1); if (!S.pwbuy || S.pwbuy.d !== S.day) S.pwbuy = { d: S.day, i: {} }; S.pwbuy.i[i] = 1; SND.buy(); hud(); save(); W.pawn('b'); },
   pzbuy(k) { const o = PRIZES.find(o => o.k === k); if (S.chip < o.c || (o.per === 'd' && S.pzbuy[k] === S.day) || (o.per === 'once' && S.pzbuy[k])) return SND.no(); S.chip -= o.c; give(o.to === 'gear' ? (S.gear = S.gear || {}) : o.to === 'seed' ? S.seed : S.food, k, 1); if (o.per) S.pzbuy[k] = S.day; hud(); save(); W.prize(); },
   slotpull: slotPull,
-  bja(k) { if (k !== 'deal' && !(S.bj && S.bj.st === 'play')) return; BJA[k](); }, wheelspin: wheelSpin, bgdeal: () => BGA.deal(), bgpick: i => BGA.pick(i),
+  bja(k) { if (k !== 'deal' && !(S.bj && S.bj.st === 'play')) return; BJA[k](); }, cardsel: k => (k === 'war' ? W.war : W.bj)(), btsel: k => (k === 'shut' ? W.shut : W.gbingo)(),
+  wara(k) { if (k !== 'deal' && !(S.war && S.war.st === 'play')) return; WARA[k](); }, gba(k, x) { GBA[k](); }, gbflip: i => GBA.flip(+i), sba: k => SBA[k](), sbpick: i => SBA.pick(+i),
+  rlbet(x) { const [t, n] = x.split(','); rlBet = { t, n: +n || 0 }; W.roul(); }, rlspin: rlSpin,
   wbuy(x) { const [m, t] = x.split(',').map(Number), p = { m, t, c: null, ct: 0 }, g = wprice(p); if (S.gold < g) return SND.no(); S.gold -= g; give(S.pot, pk(p), 1); cnt('shop', 1); hud(); save(); W.witch('p'); },
   wsell(k) { if (!S.pot[k]) return; S.gold += Math.round(val(pp(k)) * WITCH.buy); give(S.pot, k, -1); hud(); save(); W.witch('s'); },
   exp() { const t = $('#code'); t.value = btoa(unescape(encodeURIComponent(JSON.stringify(S)))); t.select(); say('코드를 만들었다. 복사해 둔다.'); },
@@ -1825,7 +1903,7 @@ Object.assign(ACTS, {
   jcase: ['유리 진열장', () => W.jcase()], jtrade: ['물물교환 저울', () => { jsel = null; W.jscale(); }], jbox: ['잡동사니 상자', () => { jboxL = null; W.jbox(); }], jnote: ['항아리 더미', () => jnote()],
   trainbag: [MINI.bag.n, () => W.train(MINI.bag.k, 'bag')], traindummy: [MINI.dummy.n, () => W.train(MINI.dummy.k, 'dummy')], traintarget: [MINI.target.n, () => W.train(MINI.target.k, 'target')], trainseq: [MINI.seq.n, () => W.train(MINI.seq.k, 'seq')], trainpair: [MINI.pair.n, () => W.train(MINI.pair.k, 'pair')], trainhold: [MINI.hold.n, () => W.train(MINI.hold.k, 'hold')],
   rank: ['홀로그램 판넬', () => rankWin()], guild: ['전광판', () => guildWin()],
-  bingo: ['빙고 탁자', () => W.bingo()], bj: ['블랙잭 탁자', () => W.bj()], wheel: ['돌림판', () => { wheelS.last = null; W.wheel(); }]
+  bingo: ['빙고 탁자', () => W.btable()], bj: ['카드 탁자', () => W.cards()], wheel: ['룰렛', () => { rlS.last = null; W.roul(); }]
 });
 const shut = n => ACTS[n] && ACTS[n][2] !== undefined && (S.day - 1) % 7 === ACTS[n][2];
 const actOf = a => a[2] !== undefined && (S.day - 1) % 7 === a[2] ? ['닫힌 가게', () => { sfx('locked'); say(a[3]); }] : a;
@@ -2011,7 +2089,7 @@ document.addEventListener('pointerdown', e => { downWin[e.pointerId] = win; }, t
 document.addEventListener('click', e => {
   if (performance.now() < swallowT) { swallowT = 0; e.preventDefault(); return; }
   const b = e.target.closest('[data-a],[data-k]'); if (!b || b.disabled) return;
-  if (b.dataset.k) press(b.dataset.k); else { if (!/^(put|brew|buy|settle|promo|cook|fput|fbuy|abuy|wbuy|wsell|slotpull|chipx|pzbuy|bja|wheelspin|bgdeal|bgpick|train|gather|mga|mgd|mgc|brewn)$/.test(b.dataset.a)) SND.tap(); A[b.dataset.a](b.dataset.x); }
+  if (b.dataset.k) press(b.dataset.k); else { if (!/^(put|brew|buy|settle|promo|cook|fput|fbuy|abuy|wbuy|wsell|slotpull|chipx|pzbuy|bja|wara|gba|gbflip|sba|sbpick|rlspin|train|gather|mga|mgd|mgc|brewn)$/.test(b.dataset.a)) SND.tap(); A[b.dataset.a](b.dataset.x); }
 });
 const pad = $('.dpad');
 // 십자키: 한 번 누르면 손가락을 뗄 때까지 이어진다. 손가락이 단추 밖으로 나가도 멈추지 않고, 십자키 가운데에서 본 방향으로 바뀐다
