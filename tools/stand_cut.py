@@ -16,7 +16,7 @@ FLIP=['bore']   # 좌우로 뒤집어 쓰는 그림(사용자 지시)
 KEEP={'ain':[23]}   # 아인 소매 끝
 # 머리카락 색들, 손대지 않을 얼굴 상자(원래 도트 좌표), 눌러 칠할 색
 HAIRFIX={'jaun':([(90,54,38),(12,7,6),(106,64,44),(72,43,30),(53,32,22),(33,20,14),(132,80,55)],(92,40,166,122),(12,7,6))}
-READY_=['humming','theo','geizoff','sosiacoat','unha','juhwan','papili']   # 맨 아래 READY 와 같다. 이 사람들은 배경 따기를 건너뛴다
+READY_=['humming','theo','geizoff','sosiacoat','unha','juhwan','papili','hornet']   # 맨 아래 READY 와 같다. 이 사람들은 배경 따기를 건너뛴다
 out=sys.argv[1] if len(sys.argv)>1 else 'assets/stand'
 for n in BG:
     if n in READY_: continue
@@ -87,7 +87,7 @@ for n in BG:
         else: print('   !! 덧칠 그림 크기가 안 맞음',pt.shape,rgba.shape)
     Image.fromarray(rgba).save('%s/%s.png'%(out,n)); print('  ',rgba.shape[1],'x',rgba.shape[0])
 # 사용자가 이미 투명하게 따서 준 그림: 한 칸 4픽셀을 원래 도트 크기로 줄이고 빈 둘레만 잘라 낸다. 다른 손질은 안 한다
-READY=['humming','theo','geizoff','sosiacoat','unha','juhwan','papili']   # papili 파필리(2026-12-29). juhwan 방주환(2026-12-10, 사용자가 투명하게 딴 새 그림으로 바꿨다. 두 팔을 머리 뒤로 올린 것). unha 서운하(2026-12-09). 테오도르는 2026-12-08 에 사용자가 투명하게 딴 새 그림(파란 셔츠)으로 바꿨다. geizoff 방독면 벗은 가이츠, sosiacoat 가운 입은 소시아(2026-12-09, 스토리용)
+READY=['humming','theo','geizoff','sosiacoat','unha','juhwan','papili','hornet']   # papili 파필리, hornet 호넷(2026-12-29. 화면보다 긴 그림을 안 자르고 넣었다. 자르는 건 index.html 의 .tstage 줄). juhwan 방주환(2026-12-10, 사용자가 투명하게 딴 새 그림으로 바꿨다. 두 팔을 머리 뒤로 올린 것). unha 서운하(2026-12-09). 테오도르는 2026-12-08 에 사용자가 투명하게 딴 새 그림(파란 셔츠)으로 바꿨다. geizoff 방독면 벗은 가이츠, sosiacoat 가운 입은 소시아(2026-12-09, 스토리용)
 # 서운하(2026-12-10): 스탠딩 머리가 따뜻한 회색이라 도트(푸른 기 도는 회색 #bbbbcc·#9191ac·#636375)와 차이가 커서, 푸른 기를 섞었다(사용자). 처음 것은 너무 밝은 파랑이라고 해서 조금 어둡게, 채도를 약간 눌렀다
 HAIR={'unha':{(0xb4,0xaf,0xaa):(0x9c,0x9d,0xb0),(0x98,0x94,0x92):(0x80,0x81,0x97),(0x79,0x76,0x73):(0x62,0x63,0x79),(0x5a,0x54,0x50):(0x45,0x46,0x58)}}; HAIRMIN=40
 for n in READY:

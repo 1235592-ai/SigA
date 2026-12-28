@@ -47,6 +47,7 @@ img.icn{display:block;flex:none}
 #win.talk{background:none}
 .tstage{position:relative;flex:none;width:100%;aspect-ratio:1;background:rgba(5,8,15,.6);overflow:hidden}
 .tstage img{position:absolute;left:50%;bottom:0;transform:translateX(-50%)}
+.tstage img[src$="stand/hornet.png"]{bottom:auto;top:max(4px,calc(100% - 500px))}/* 화면보다 긴 스탠딩: 머리를 위에 맞추고 아래는 화면 밖으로 넘긴다. 500 은 그림 높이 */
 .tstage img.dot{width:168px;height:154px;top:6%;bottom:auto;image-rendering:pixelated}
 .sep{height:2px;background:#3a557c;margin:4px 2px;flex:none}
 .tbox{position:relative;flex:1;min-height:0;margin:0;border-width:2px 0 0;text-align:left;display:flex;flex-direction:column;gap:8px;padding:14px 16px;font-size:15px;line-height:1.6;background:#0a0f1a}
