@@ -34,7 +34,8 @@
 | `stand/humming.png` | 허밍버드 |  | 256×406 |
 | `stand/bernard.png` | 베르나르 | 손에 카드 | 219×397 |
 | `stand/unha.png` | 서운하 | 서류철 | 213×392 |
-| `stand/papili.png` | 파필리 | 검은 드레스, 손끝에 나비 | 256×406 |
+| `stand/papili.png` | 파필리 | 검은 드레스, 손끝에 나비 | 259×406 |
 | `stand/hornet.png` | 호넷 | 흰 제복. 화면보다 길다 | 266×500 |
-| `stand/cheonroeje.png` | 천뢰제 | 금색 코트, 팔짱, 번개 문신. | 282×446 |
-| `stand/jinha.png` | 진하 | 회색 조끼, 넥타이 매만지는 손. 옅은 미소. | 256×406 |
+| `stand/cheonroeje.png` | 천뢰제 | 금색 코트, 팔짱, 번개 문신. | 272×447 |
+| `stand/jinha.png` | 진하 | 회색 조끼, 넥타이 매만지는 손. 옅은 미소. | 228×406 |
+| `stand/chupungwol.png` | 추풍월 | 베이지 재킷, 두 손 주머니. 활짝 웃음 | 258×475 |
